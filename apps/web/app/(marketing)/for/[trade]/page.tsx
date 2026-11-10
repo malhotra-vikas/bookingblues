@@ -94,7 +94,7 @@ export default async function TradePage({
             rel="noopener noreferrer"
             className="inline-flex items-center justify-center rounded-xl border border-slate-300 dark:border-slate-700 px-5 py-3 text-base font-semibold text-ink dark:text-slate-100 no-underline transition-all duration-300 hover:border-accent/40 hover:bg-accent-soft"
           >
-            Book a 15-min demo
+            Book a demo
           </a>
         </div>
       </header>

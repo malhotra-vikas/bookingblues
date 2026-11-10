@@ -250,7 +250,7 @@ export default async function ComparisonPage(): Promise<JSX.Element> {
         <p className="mt-6 text-sm text-muted text-center">
           Still deciding?{' '}
           <a href={BRAND.demoBookingUrl} target="_blank" rel="noopener noreferrer" className="underline">
-            Book a 15-min demo
+            Book a demo
           </a>{' '}
           and we&rsquo;ll show you a live booking.
         </p>

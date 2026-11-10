@@ -30,7 +30,7 @@ export default async function PricingPage(): Promise<JSX.Element> {
         <p className="mt-2 text-sm text-muted">
           {TRIAL_COPY.durationLabel}, no charge until day 8.{' '}
           <a href={BRAND.demoBookingUrl} target="_blank" rel="noopener noreferrer" className="underline">
-            Book a 15-min demo →
+            Book a demo →
           </a>
         </p>
       </header>
@@ -146,7 +146,7 @@ export default async function PricingPage(): Promise<JSX.Element> {
           </Link>{' '}
           or{' '}
           <a href={BRAND.demoBookingUrl} target="_blank" rel="noopener noreferrer" className="underline">
-            book a 15-min demo
+            book a demo
           </a>
           .
         </p>

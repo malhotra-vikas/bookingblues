@@ -90,7 +90,7 @@ export default async function HomePage(): Promise<JSX.Element> {
             <div className="flex flex-wrap gap-3 mb-4">
               <CtaPrimary href="/signup">Start free 7-day trial</CtaPrimary>
               <CtaSecondary href={BRAND.demoBookingUrl} external>
-                Book a 15-min demo
+                Book a demo
               </CtaSecondary>
             </div>
             <p className="text-xs text-slate-500">{TRIAL_COPY.cardOnFile}</p>
@@ -282,7 +282,7 @@ export default async function HomePage(): Promise<JSX.Element> {
           <div className="flex flex-wrap justify-center gap-3 mb-3">
             <CtaPrimary href="/signup">Start free 7-day trial</CtaPrimary>
             <CtaSecondary href={BRAND.demoBookingUrl} external>
-              Book a 15-min demo
+              Book a demo
             </CtaSecondary>
           </div>
           <p className="text-xs text-slate-500">

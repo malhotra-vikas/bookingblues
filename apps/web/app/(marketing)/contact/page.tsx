@@ -4,7 +4,7 @@ import { BRAND } from '../../../lib/brand';
 
 export const metadata: Metadata = {
   title: 'Contact — KeeprSteady',
-  description: `Book a 15-minute demo or email ${BRAND.salesEmail}. We answer in one business day.`,
+  description: `Book a demo or email ${BRAND.salesEmail}. We answer in one business day.`,
   alternates: { canonical: '/contact' },
 };
 
@@ -13,11 +13,11 @@ export default function ContactPage(): JSX.Element {
     <div className="px-6 py-12 max-w-3xl mx-auto">
       <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-ink">Get in touch</h1>
       <p className="mt-3 text-muted">
-        We typically reply within one business day. Faster: pick a slot below for a 15-minute demo.
+        We typically reply within one business day. Faster: pick a slot below to book a demo.
       </p>
 
       <section className="mt-10 rounded-2xl border border-slate-200/70 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 backdrop-blur shadow-card p-6">
-        <h2 className="text-lg font-semibold text-ink dark:text-slate-100">Book a 15-min demo</h2>
+        <h2 className="text-lg font-semibold text-ink dark:text-slate-100">Book a demo</h2>
         <p className="mt-1 text-sm text-muted">
           Live walkthrough of the AI booking flow, the dashboard, and the deposit setup. No card
           required.

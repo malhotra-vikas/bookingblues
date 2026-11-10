@@ -236,7 +236,7 @@ export function MissedCallsSurvey({ prefill }: MissedCallsSurveyProps): JSX.Elem
             rel="noopener noreferrer"
             className="rounded-md border border-slate-300 dark:border-slate-700 px-4 py-2 no-underline text-ink dark:text-slate-100"
           >
-            Book a 15-min demo
+            Book a demo
           </a>
         </div>
       </div>

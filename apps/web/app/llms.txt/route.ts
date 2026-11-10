@@ -34,7 +34,7 @@ Three monthly plans (Solo, Crew, Fleet), each with a 7-day free trial and no lon
 - [Home](${site}/): overview and how it works
 - [Pricing](${site}/pricing): plans and the 7-day free trial
 - [FAQ](${site}/faq): common questions
-- [Contact / Demo](${site}/contact): book a 15-minute demo
+- [Contact / Demo](${site}/contact): book a demo
 
 ## Pages by trade
 ${tradeLinks}

@@ -103,7 +103,7 @@ export default async function FaqPage(): Promise<JSX.Element> {
       <p className="mt-2 text-muted text-sm">
         Still have questions? <a href={`mailto:${BRAND.salesEmail}`} className="underline">{BRAND.salesEmail}</a> or{' '}
         <a href={BRAND.demoBookingUrl} target="_blank" rel="noopener noreferrer" className="underline">
-          book a 15-min demo
+          book a demo
         </a>
         .
       </p>
