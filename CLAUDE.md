@@ -783,6 +783,17 @@ Database migrations are **not** applied on deploy (there is no `db:migrate` scri
 
 Background workers: same Docker image as API, started with `node dist/jobs/worker.js`. Separate Railway service so we can scale independently.
 
+**Cron jobs** are separate Railway cron services in the BookingBlues project (config lives in Railway, not this repo). Each is image `curlimages/curl:8.11.1` (switched from `alpine:latest` 2026-11-10, so no `apk add curl` on every run) with start command `/bin/sh -c "curl -fsS -X POST \"$API_URL/v1/internal/<path>\" -H \"X-Cron-Secret:$CRON_SHARED_SECRET\""` (the secret stays an env reference). Redeploying a cron service does not run it; it waits for the next scheduled time.
+
+| Service | Schedule (UTC) | Endpoint |
+|---|---|---|
+| Appointment hold sweeper | `*/5 * * * *` | `/v1/internal/booking-holds/release` |
+| Retry failed webhooks | `*/10 * * * *` | `/v1/internal/webhooks/replay` |
+| Reminder-CRON | `*/15 * * * *` | `/v1/internal/appointment-reminders/run` |
+| Close Conversations Sweep | `0 * * * *` | `/v1/internal/conversations/close-stale` |
+| close-annual-windows | `0 0 * * *` | `/v1/internal/usage/close-annual-windows` (alias of reconcile-overage) |
+| Daily summaries | `0 13 * * *` | `/v1/internal/daily-summaries/run` |
+
 Rollbacks: keep last 3 successful deploys pinned. Migrations forward-only, so data rollbacks are forward-fix only.
 
 ---
