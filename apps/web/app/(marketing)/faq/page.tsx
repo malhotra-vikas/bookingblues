@@ -80,7 +80,7 @@ export default async function FaqPage(): Promise<JSX.Element> {
     },
     {
       q: 'Can an FMO roll KeeprSteady out to its agents?',
-      a: `Yes. Each agent in your downline gets their own ${BRAND.name} account, number and Google Calendar, and their clients' intake answers are visible only to that agent. There's no single dashboard across agents yet. Book a demo and we'll help you plan the rollout. Details: ${BRAND.domain}/for/fmos.`,
+      a: `Yes. FMOs use it mostly at event tables: a QR code on the table lets every walk-up your agents can't talk to right away scan, talk to KeeprSteady AI, give their intake and book a phone appointment, so busy agents don't lose people who walk away. It also books the calls agents miss at the office. Each agent in your downline gets their own ${BRAND.name} account, number, QR code and Google Calendar, and their clients' intake answers are visible only to that agent. There's no single dashboard across agents yet. Book a demo and we'll help you plan the rollout. Details: ${BRAND.domain}/for/fmos.`,
     },
     {
       q: 'Can callers reschedule by text?',

@@ -37,7 +37,7 @@ export function GET(): Response {
 - Never asks for a Medicare number (MBI) or Social Security number, and never gives plan advice or recommends a plan.
 - Intake answers are stored encrypted and shown only to the agent.
 - Callers opt in (press 1 or say yes) before the first text; STOP opts out.
-- For FMOs: each agent in the downline gets their own account, number and calendar.
+- For FMOs: the main use is event tables. A "scan to call" QR code on the table lets walk-ups the agents can't talk to right away get a text, give intake and book a phone appointment, so they don't walk away. Missed-call text-back is an add-on. Each agent in the downline gets their own account, number, QR code and calendar.
 
 ## Who it's for
 Small and mid-size US businesses that lose customers to voicemail because they can't answer every call: home-service trades (${TRADES.filter((t) => t.group === 'home').map((t) => t.pluralInSentence ?? t.plural.toLowerCase()).join(', ')}) and Medicare & insurance agents, agencies and FMOs.

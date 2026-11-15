@@ -142,7 +142,8 @@ export default async function HomePage(): Promise<JSX.Element> {
               label="Medicare & insurance"
               title="Independent agents, agencies and FMOs"
               points={[
-                'Collects intake: name, date of birth, doctors and prescriptions',
+                'A QR code on your event table books the walk-ups you can’t talk to yet',
+                'Collects intake: name, date of birth, doctors, prescriptions and other relevant info',
                 'Never asks for a Medicare or Social Security number, never gives plan advice',
                 'Books a phone appointment with your licensed agent',
               ]}
