@@ -9,9 +9,9 @@ import { BRAND, PLANS, TRIAL_COPY } from '../../lib/brand';
 import { getPlanPrices, getPromo, usd } from '../../lib/plans';
 
 export const metadata: Metadata = {
-  title: `${BRAND.name} — AI booking assistant for home-service businesses`,
+  title: `${BRAND.name} — AI booking assistant for home services & Medicare agents`,
   description:
-    `${BRAND.name} is an AI assistant for home-service businesses. When you can't answer a call, it texts the caller back, books the appointment, and adds it to your Google Calendar. Built for plumbers, HVAC, roofers, and electricians. Free 7-day trial.`,
+    `${BRAND.name} is an AI booking assistant for home-service businesses and Medicare & insurance agents. When you can't answer a call, it texts the caller back, books the appointment, and adds it to your Google Calendar. Built for plumbers, HVAC, roofers and electricians, and for Medicare agents, agencies and FMOs. Free 7-day trial.`,
   alternates: { canonical: '/' },
 };
 
@@ -26,7 +26,7 @@ export default async function HomePage(): Promise<JSX.Element> {
     operatingSystem: 'Web',
     url: site,
     description:
-      'AI dispatcher for home-service pros. When you miss a call, it texts the caller back in seconds, books the appointment, and adds it to your Google Calendar.',
+      'AI booking assistant for home-service pros and Medicare & insurance agents. When you miss a call, it texts the caller back in seconds, books the appointment, and adds it to your Google Calendar.',
     offers: PLANS.map((p) => ({
       '@type': 'Offer',
       name: `${p.name} plan`,
@@ -44,9 +44,9 @@ export default async function HomePage(): Promise<JSX.Element> {
     description: `${BRAND.name} turns a missed call into a booked appointment automatically over SMS.`,
     step: [
       { '@type': 'HowToStep', name: 'Miss a call', text: 'A customer calls and you can’t pick up; the call forwards to your KeeprSteady number.' },
-      { '@type': 'HowToStep', name: 'Text back instantly', text: 'KeeprSteady texts the caller back within seconds and asks the right questions for your trade.' },
-      { '@type': 'HowToStep', name: 'Book the job', text: 'The AI checks your Google Calendar availability and books the appointment, optionally collecting a deposit.' },
-      { '@type': 'HowToStep', name: 'Confirm', text: 'The appointment lands on your Google Calendar with the address and job details; both sides get confirmations.' },
+      { '@type': 'HowToStep', name: 'Text back instantly', text: 'KeeprSteady texts the caller back within seconds and asks the right questions for your business: the job details for a trade, or the intake a Medicare agent needs.' },
+      { '@type': 'HowToStep', name: 'Book the appointment', text: 'The AI checks your Google Calendar availability and books the appointment (home services can optionally collect a deposit).' },
+      { '@type': 'HowToStep', name: 'Confirm', text: 'The appointment lands on your Google Calendar with the caller’s details; both sides get confirmations and a 24-hour reminder.' },
     ],
   };
   return (
@@ -69,23 +69,30 @@ export default async function HomePage(): Promise<JSX.Element> {
           <div className="reveal">
             <p className="inline-flex items-center gap-2 text-[11px] font-semibold tracking-[0.16em] uppercase text-accent bg-white/70 backdrop-blur ring-1 ring-accent/15 rounded-full px-3 py-1.5 mb-6 shadow-sm">
               <span className="h-1.5 w-1.5 rounded-full bg-accent animate-pulse" />
-              AI lead recovery for home service pros
+              AI lead recovery for home services &amp; Medicare agents
             </p>
             <h1 className="font-display text-4xl sm:text-6xl font-semibold leading-[1.04] text-ink tracking-tight mb-6">
-              Home service pros:
+              Every missed call,
               <br />
-              <span className="text-gradient animate-sheen">never miss another emergency call.</span>
+              <span className="text-gradient animate-sheen">texted back and booked.</span>
             </h1>
             <p className="text-lg text-muted leading-relaxed mb-4 max-w-md">
-              <strong className="font-semibold text-ink">{BRAND.name} is an AI assistant for
-              home-service businesses.</strong> When you can&apos;t answer a call, it texts the
-              caller back within 10 seconds, answers their questions, books the appointment, and
-              adds it to your <strong className="font-semibold text-ink">Google Calendar</strong> —
-              so you don&apos;t lose the customer to the next contractor.
+              <strong className="font-semibold text-ink">{BRAND.name} is an AI booking assistant
+              for home-service businesses and Medicare &amp; insurance agents.</strong> When you
+              can&apos;t answer a call, it texts the caller back within 10 seconds, asks the right
+              questions for your business, books the appointment, and adds it to your{' '}
+              <strong className="font-semibold text-ink">Google Calendar</strong> — before the
+              caller moves on to the next name on their list.
             </p>
             <p className="text-sm text-muted mb-8 max-w-md">
-              {BRAND.name} connects to your Google Calendar to read your availability and create the
-              booking. Works for plumbers, HVAC techs, roofers, electricians, and locksmiths.
+              Built for{' '}
+              <Link href="/for/plumbers" className="underline">plumbers</Link>,{' '}
+              <Link href="/for/hvac" className="underline">HVAC</Link>,{' '}
+              <Link href="/for/electricians" className="underline">electricians</Link>,{' '}
+              <Link href="/for/roofers" className="underline">roofers</Link> and{' '}
+              <Link href="/for/garage-door" className="underline">garage-door companies</Link>, and
+              for <Link href="/for/medicare-agents" className="underline">Medicare agents</Link>,
+              agencies and <Link href="/for/fmos" className="underline">FMOs</Link>.
             </p>
             <div className="flex flex-wrap gap-3 mb-4">
               <CtaPrimary href="/signup">Start free 7-day trial</CtaPrimary>
@@ -109,10 +116,49 @@ export default async function HomePage(): Promise<JSX.Element> {
         </div>
       </section>
 
+      {/* ── Who it's for (two audiences) ────────────────────────────────── */}
+      <section className="border-b border-slate-200">
+        <div className="max-w-5xl mx-auto px-6 py-16">
+          <SectionLabel>Who it&apos;s for</SectionLabel>
+          <SectionHeading>One missed-call assistant, built for two kinds of business</SectionHeading>
+          <div className="grid md:grid-cols-2 gap-4 mt-8 items-stretch">
+            <AudienceCard
+              label="Home services"
+              title="Plumbing, HVAC, electrical, roofing and garage-door pros"
+              points={[
+                'Asks the right questions for your trade and captures the service address',
+                'Flags emergencies the moment they come in',
+                'Books the visit on your calendar, with an optional deposit',
+              ]}
+              links={[
+                { href: '/for/plumbers', label: 'Plumbers' },
+                { href: '/for/hvac', label: 'HVAC' },
+                { href: '/for/electricians', label: 'Electricians' },
+                { href: '/for/roofers', label: 'Roofers' },
+                { href: '/for/garage-door', label: 'Garage door' },
+              ]}
+            />
+            <AudienceCard
+              label="Medicare & insurance"
+              title="Independent agents, agencies and FMOs"
+              points={[
+                'Collects intake: name, date of birth, doctors and prescriptions',
+                'Never asks for a Medicare or Social Security number, never gives plan advice',
+                'Books a phone appointment with your licensed agent',
+              ]}
+              links={[
+                { href: '/for/medicare-agents', label: 'Medicare agents' },
+                { href: '/for/fmos', label: 'FMOs' },
+              ]}
+            />
+          </div>
+        </div>
+      </section>
+
       {/* ── What we do ──────────────────────────────────────────────────── */}
       <section className="border-b border-slate-200">
         <div className="max-w-5xl mx-auto px-6 py-16">
-          <SectionLabel>What we do</SectionLabel>
+          <SectionLabel>What we do for home-service pros</SectionLabel>
           <SectionHeading>Your 24/7 AI dispatcher — without the payroll</SectionHeading>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-8 items-stretch">
@@ -372,6 +418,44 @@ function FeatureCard({
       </div>
       <p className="font-display text-base font-semibold text-ink mb-1.5">{title}</p>
       <p className="text-[13px] text-muted leading-relaxed">{body}</p>
+    </div>
+  );
+}
+
+function AudienceCard({
+  label,
+  title,
+  points,
+  links,
+}: {
+  label: string;
+  title: string;
+  points: string[];
+  links: Array<{ href: string; label: string }>;
+}): JSX.Element {
+  return (
+    <div className="card-lift h-full rounded-2xl bg-white border border-slate-200/70 p-6 shadow-card flex flex-col">
+      <p className="text-xs font-semibold tracking-[0.16em] uppercase text-accent mb-2">{label}</p>
+      <p className="font-display text-lg font-semibold text-ink mb-3">{title}</p>
+      <ul className="space-y-2 text-sm text-muted leading-relaxed mb-5">
+        {points.map((p) => (
+          <li key={p} className="flex items-start gap-2">
+            <span aria-hidden className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
+            <span>{p}</span>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-auto flex flex-wrap gap-2">
+        {links.map((l) => (
+          <Link
+            key={l.href}
+            href={l.href}
+            className="rounded-full border border-slate-200 px-3 py-1 text-xs font-medium text-ink no-underline hover:border-accent/40 hover:bg-accent-soft"
+          >
+            {l.label} →
+          </Link>
+        ))}
+      </div>
     </div>
   );
 }

@@ -6,7 +6,12 @@ import { FoundingPromoBanner } from '../../../../components/FoundingPromoBanner'
 import { JsonLd } from '../../../../components/JsonLd';
 import { BRAND } from '../../../../lib/brand';
 import { getPromo } from '../../../../lib/plans';
-import { TRADES, tradeBySlug } from '../../../../lib/trades';
+import {
+  INDUSTRY_GROUP_LABEL,
+  TRADES,
+  pluralInSentence,
+  tradeBySlug,
+} from '../../../../lib/trades';
 
 export function generateStaticParams(): Array<{ trade: string }> {
   return TRADES.map((t) => ({ trade: t.slug }));
@@ -41,6 +46,23 @@ export default async function TradePage({
   const t = tradeBySlug(trade);
   if (!t) notFound();
   const promo = await getPromo();
+  const audience = pluralInSentence(t);
+  const isOffice = t.group === 'insurance';
+  const demoFirst = t.primaryCta === 'demo';
+  const cardTitles = t.cardTitles ?? {
+    first: `Jobs ${BRAND.name} books for you`,
+    second: 'Emergencies it catches instantly',
+  };
+  const howItWorks = t.howItWorks ?? [
+    `A customer calls your ${t.business} and you can’t pick up.`,
+    `Their call forwards to your ${BRAND.name} number, which texts them back in seconds.`,
+    'The AI asks the right questions, checks your calendar, and books the job.',
+    'The appointment lands on your Google Calendar with the address and details.',
+  ];
+  const ctaHeading =
+    t.ctaHeading ?? `Stop losing ${audience.replace(/s$/, '')} jobs to voicemail`;
+  const sameGroup = TRADES.filter((o) => o.slug !== t.slug && o.group === t.group);
+  const otherGroup = TRADES.filter((o) => o.group !== t.group);
 
   const faqJsonLd = {
     '@context': 'https://schema.org',
@@ -56,8 +78,10 @@ export default async function TradePage({
   const serviceJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Service',
-    name: `AI answering service for ${t.plural.toLowerCase()}`,
-    serviceType: 'AI answering & appointment-booking service',
+    name: `AI answering service for ${audience}`,
+    serviceType: isOffice
+      ? 'AI missed-call text-back & phone-appointment booking service'
+      : 'AI answering & appointment-booking service',
     provider: { '@type': 'Organization', name: BRAND.name, url: `https://${BRAND.domain}` },
     areaServed: 'US',
     description: t.metaDescription,
@@ -74,39 +98,36 @@ export default async function TradePage({
       {/* Hero */}
       <header className="text-center max-w-2xl mx-auto">
         <p className="text-xs font-semibold tracking-[0.16em] uppercase text-accent">
-          For {t.plural}
+          {t.eyebrow ?? `For ${t.plural}`}
         </p>
         <h1 className="mt-2 text-3xl sm:text-4xl font-semibold tracking-tight text-ink dark:text-slate-100">
           {t.h1}
         </h1>
         <p className="mt-4 text-muted">{t.intro[0]}</p>
         <p className="mt-3 text-muted">{t.intro[1]}</p>
-        <div className="mt-6 flex justify-center gap-3">
-          <Link
-            href="/signup"
-            className="inline-flex items-center justify-center rounded-xl bg-brand-sheen px-5 py-3 text-base font-semibold text-white no-underline shadow-glow transition-all duration-300 hover:-translate-y-0.5"
-          >
-            Start free trial →
-          </Link>
-          <a
-            href={BRAND.demoBookingUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center justify-center rounded-xl border border-slate-300 dark:border-slate-700 px-5 py-3 text-base font-semibold text-ink dark:text-slate-100 no-underline transition-all duration-300 hover:border-accent/40 hover:bg-accent-soft"
-          >
-            Book a demo
-          </a>
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
+          {demoFirst ? (
+            <>
+              <DemoButton primary>Book a demo →</DemoButton>
+              <TrialButton>Start free trial</TrialButton>
+            </>
+          ) : (
+            <>
+              <TrialButton primary>Start free trial →</TrialButton>
+              <DemoButton>Book a demo</DemoButton>
+            </>
+          )}
         </div>
       </header>
 
-      {/* Jobs + Emergencies */}
+      {/* What it books + second list (emergencies for trades, intake/guardrails for insurance) */}
       <section className="mt-14 grid gap-4 sm:grid-cols-2">
-        <Card title={`Jobs ${BRAND.name} books for you`}>
+        <Card title={cardTitles.first}>
           {t.jobTypes.map((j) => (
             <Bullet key={j}>{j}</Bullet>
           ))}
         </Card>
-        <Card title="Emergencies it catches instantly">
+        <Card title={cardTitles.second}>
           {t.emergencies.map((e) => (
             <Bullet key={e}>{e}</Bullet>
           ))}
@@ -116,7 +137,7 @@ export default async function TradePage({
       {/* Why */}
       <section className="mt-8">
         <h2 className="text-xl font-semibold text-ink dark:text-slate-100">
-          Why {t.plural.toLowerCase()} use {BRAND.name}
+          Why {audience} use {BRAND.name}
         </h2>
         <ul className="mt-4 grid gap-2 sm:grid-cols-2 text-sm text-ink dark:text-slate-100">
           {t.benefits.map((b) => (
@@ -129,16 +150,15 @@ export default async function TradePage({
       <section className="mt-10 rounded-2xl bg-slate-50 dark:bg-slate-900 p-6">
         <h2 className="text-xl font-semibold text-ink dark:text-slate-100">How it works</h2>
         <ol className="mt-4 space-y-2 text-sm text-muted list-decimal pl-5">
-          <li>A customer calls your {t.business} and you can’t pick up.</li>
-          <li>Their call forwards to your {BRAND.name} number, which texts them back in seconds.</li>
-          <li>The AI asks the right questions, checks your calendar, and books the job.</li>
-          <li>The appointment lands on your Google Calendar with the address and details.</li>
+          {howItWorks.map((step) => (
+            <li key={step}>{step}</li>
+          ))}
         </ol>
       </section>
 
       {/* FAQ */}
       <section className="mt-10">
-        <h2 className="text-xl font-semibold text-ink dark:text-slate-100">Questions from {t.plural.toLowerCase()}</h2>
+        <h2 className="text-xl font-semibold text-ink dark:text-slate-100">Questions from {audience}</h2>
         <dl className="mt-4 space-y-4">
           {t.faq.map((f) => (
             <div key={f.q} className="border-t border-slate-200 dark:border-slate-800 pt-4">
@@ -151,30 +171,74 @@ export default async function TradePage({
 
       {/* CTA */}
       <section className="mt-12 text-center">
-        <h2 className="text-2xl font-semibold text-ink dark:text-slate-100">
-          Stop losing {t.plural.toLowerCase().replace(/s$/, '')} jobs to voicemail
-        </h2>
+        <h2 className="text-2xl font-semibold text-ink dark:text-slate-100">{ctaHeading}</h2>
         <p className="mt-2 text-muted">7-day free trial. No charge until day 8. Cancel in 2 clicks.</p>
-        <Link
-          href="/signup"
-          className="mt-5 inline-flex items-center justify-center rounded-xl bg-brand-sheen px-6 py-3 text-base font-semibold text-white no-underline shadow-glow"
-        >
-          Start your free trial →
-        </Link>
+        <div className="mt-5 flex flex-wrap justify-center gap-3">
+          {demoFirst ? (
+            <>
+              <DemoButton primary>Book a demo →</DemoButton>
+              <TrialButton>Start your free trial</TrialButton>
+            </>
+          ) : (
+            <TrialButton primary>Start your free trial →</TrialButton>
+          )}
+        </div>
         <p className="mt-4 text-sm text-muted">
-          See <Link href="/pricing" className="underline">pricing</Link> ·{' '}
-          Also for{' '}
-          {TRADES.filter((o) => o.slug !== t.slug).map((o, i, arr) => (
-            <span key={o.slug}>
-              <Link href={`/for/${o.slug}`} className="underline">
-                {o.plural.toLowerCase()}
-              </Link>
-              {i < arr.length - 1 ? ', ' : ''}
-            </span>
-          ))}
+          See <Link href="/pricing" className="underline">pricing</Link>
+          {sameGroup.length > 0 ? (
+            <>
+              {' · '}Also for <LinkList items={sameGroup} />
+            </>
+          ) : null}
         </p>
+        {otherGroup.length > 0 ? (
+          <p className="mt-1 text-sm text-muted">
+            {INDUSTRY_GROUP_LABEL[isOffice ? 'home' : 'insurance']}: <LinkList items={otherGroup} />
+          </p>
+        ) : null}
       </section>
     </div>
+  );
+}
+
+const PRIMARY_BTN =
+  'inline-flex items-center justify-center rounded-xl bg-brand-sheen px-5 py-3 text-base font-semibold text-white no-underline shadow-glow transition-all duration-300 hover:-translate-y-0.5';
+const SECONDARY_BTN =
+  'inline-flex items-center justify-center rounded-xl border border-slate-300 dark:border-slate-700 px-5 py-3 text-base font-semibold text-ink dark:text-slate-100 no-underline transition-all duration-300 hover:border-accent/40 hover:bg-accent-soft';
+
+function TrialButton({ primary, children }: { primary?: boolean; children: React.ReactNode }): JSX.Element {
+  return (
+    <Link href="/signup" className={primary ? PRIMARY_BTN : SECONDARY_BTN}>
+      {children}
+    </Link>
+  );
+}
+
+function DemoButton({ primary, children }: { primary?: boolean; children: React.ReactNode }): JSX.Element {
+  return (
+    <a
+      href={BRAND.demoBookingUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={primary ? PRIMARY_BTN : SECONDARY_BTN}
+    >
+      {children}
+    </a>
+  );
+}
+
+function LinkList({ items }: { items: ReadonlyArray<{ slug: string; plural: string; pluralInSentence?: string }> }): JSX.Element {
+  return (
+    <>
+      {items.map((o, i) => (
+        <span key={o.slug}>
+          <Link href={`/for/${o.slug}`} className="underline">
+            {o.pluralInSentence ?? o.plural.toLowerCase()}
+          </Link>
+          {i < items.length - 1 ? ', ' : ''}
+        </span>
+      ))}
+    </>
   );
 }
 

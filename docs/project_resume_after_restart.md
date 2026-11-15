@@ -6,6 +6,78 @@ Quick-start brief for the next session. Read this first, then `docs/PROGRESS.md`
 
 ---
 
+## Resume brief — 2026-11-10 (after the long 2026-11-09 session)
+
+**Where we are:** stable prod. The missed-call → SMS → AI booking loop is the supported entry
+point. Vikas commits and pushes himself; Claude leaves changes uncommitted on `main` for review.
+
+### ⚠ First thing tomorrow
+1. **Push:** local `main` is **2 commits ahead** of `origin/main`: `86aeda1` "Added QR Code
+   support." and `b4a0deb` "Better Calender in SMS handling". Neither is deployed yet. No
+   migrations needed. Then test (below).
+2. **Jamal Insurance** (trial operator `fa2e2ccc…`, KeeprSteady number +1 863-250-5262, owner
+   texted from +1 848-345-8488 in tests): was reconnecting Google Calendar with ALL permissions
+   (the cause of every failed booking on 11-09). Check `calendar_connections.scopes` includes
+   `calendar.events`; then add Varsha's appointment (`69cd3593`, moved to Tue Nov 17 9:00 AM ET)
+   to his calendar if it isn't there.
+
+### Shipped + pushed on 11-09 (in prod)
+- Calendar-scope check at Google connect + Reconnect prompt; failed bookings escalate to #hitl.
+- Dashboard: Cancelled appointments section; Appointments tile excludes cancelled; log levels
+  fixed (Railway shows `[ERRO]`/`[WARN]`).
+- Admin can change any in-trial operator's trial end (Stripe `trial_end` + audit).
+- #hitl booking-failure brief in plain English; every bot hand-off ALSO emails operator + admins.
+- Insurance DOB checks (impossible years rejected, Medicare under-64/over-100 confirm once, "for
+  someone else" + Booked by), prompt fixes (no made-up years, no carrying the caller's details to
+  the other person, ambiguous "9 am works" → ask which day).
+- Insurance call window texts ("will call you … anytime between 9:00 and 10:00 AM").
+- Slack: Close asks Booked / Not booked; Book a slot keeps the appointment if Google refuses;
+  Slack formatting stripped from agent texts; 2-hour minimum notice (per-operator setting later).
+- Returning callers (item 6): missed call with an upcoming appointment → opening names it; bot
+  asks first; reschedule by text; cancel → hand-off to team (decided); detail changes → bot
+  updates (`update_appointment_details`, insurance). Reminder asks for a SENTENCE ("Cancel"
+  alone is a Twilio opt-out keyword).
+
+### Committed locally, NOT pushed (test after deploy)
+- **Call-us QR code** (Settings card + `/settings/qr-poster`): `tel:` link to the KeeprSteady
+  number → existing missed-call flow. Branded design verified with a QR decoder 120–3200 px; Vikas
+  scanned the first version on his iPhone and got the call. Re-scan the branded one + a printout.
+- **Calendar link fix**: .ics times were `…+0000` (invalid; iPhone refused, lenient apps put the
+  event 5 h off). Now `…Z`; iPhone → .ics, Android/desktop → page with Google Calendar button;
+  cancelled → friendly page. Test: tap the link in Varsha's confirmation on iPhone (9:00 AM) and
+  Android.
+
+### Decided / parked (don't redo)
+- **Text-first kickoff postponed.** A fresh pass on main was built and **reverted by Vikas**;
+  branch `origin/feature/text-first-sms-opening` is kept as is (not merged). When resumed, the
+  plan is PROGRESS item 9/8: bot answers the first text, STOP disclosure on our first message,
+  `sms_inbound` consent, carrier keywords silent. Then the text QR (item 7).
+- **Stash `fixes-2026-11-05` DROPPED 2026-11-10** (Vikas). Its fixes (honesty rules, operator
+  cancel, insurance meeting mode, blocked-caller email, tool-call log) are to be **re-coded fresh on
+  main** — checklist in PROGRESS "🔁 To re-code on top of main". Reference diff (don't apply):
+  `~/bookingblues-backups/stash-fixes-2026-11-05.patch`.
+- **Google OAuth verification: COMPLETE** (Vikas, 2026-11-10).
+
+### Open next (pick with Vikas)
+- Operator email when the bot RESCHEDULES (only the calendar moves today).
+- Generic "AI failed" alert only goes to #convos (insurance has none) → should go to #hitl.
+- #hitl label migration ("Booking failed" / "Cancel request" instead of "Bot got stuck").
+- Release E2E not re-run since 11-09 (2-hour notice + DOB booking gate may trip stages).
+- Compliance: A2P/`/messaging`/Terms §7 for insurance + later text-in/QR; PHI agreements.
+- `next dev` writes `apps/web/AGENTS.md` + flips `next-env.d.ts`; decide `agentRules: false`.
+- Re-code the 2026-11-05 fixes on main (PROGRESS "🔁 To re-code on top of main").
+- Older: security audit #2/#3, IVR real-call test, Stripe leftovers.
+
+### Gotchas learned 11-09
+- `.env.local` → PROD Supabase. Local web: run ONLY `next dev` with
+  `NEXT_PUBLIC_API_URL=https://api.keeprsteady.com` (a local API would run jobs on prod data).
+- `.env.local` Slack token is a different workspace (`channel_not_found`); prod Slack needs
+  `railway run`.
+- Railway logs are per deployment: `railway deployment list`, then `railway logs <id>`.
+- Never put a DOB value in validation messages or tool results (both can be logged).
+
+---
+
 ## Resume brief — 2026-10-27 (after the 2026-10-26 session)
 
 **Where we are:** **Production is on LIVE Stripe** (cut over 2026-10-26). All code is committed,

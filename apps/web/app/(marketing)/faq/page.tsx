@@ -79,6 +79,10 @@ export default async function FaqPage(): Promise<JSX.Element> {
       a: `Yes. Insurance agencies (Medicare, health, life and other personal insurance) get a version built for office and phone appointments: no service area, deposits or emergency handling. The AI asks what the caller needs, then their name, date of birth, current doctor and prescriptions — saying why each is asked, recording only what the caller actually says, and accepting "I'd rather not say". It never asks for a Medicare number or Social Security number, and never gives insurance or medical advice or recommends a plan — that's for your licensed agent. The booking confirmation and the 24-hour reminder tell the client what to bring: their Medicare card, a photo ID, current plan card and letters, a medication list, their doctors' and pharmacy names, and any Medicaid or Extra Help letters.`,
     },
     {
+      q: 'Can an FMO roll KeeprSteady out to its agents?',
+      a: `Yes. Each agent in your downline gets their own ${BRAND.name} account, number and Google Calendar, and their clients' intake answers are visible only to that agent. There's no single dashboard across agents yet. Book a demo and we'll help you plan the rollout. Details: ${BRAND.domain}/for/fmos.`,
+    },
+    {
       q: 'Can callers reschedule by text?',
       a: `Yes. A customer who texts to change the day or time of an upcoming appointment is offered open times within your business hours, and the AI moves the existing appointment — your calendar updates, the old time is released, any deposit and address stay with it, and the customer gets a text with the new time. It never books a second appointment just to change the time. Cancellations are handed to our team, and customers can always call you directly.`,
     },

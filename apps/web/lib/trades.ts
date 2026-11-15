@@ -7,11 +7,36 @@ import { BRAND } from './brand';
  * pages. URL: /for/{slug}. Add a trade → it's picked up by the route,
  * generateStaticParams, and the sitemap automatically.
  */
+export type IndustryGroup = 'home' | 'insurance';
+
+/** Display labels for the two audiences, used by the footer, llms.txt and cross-links. */
+export const INDUSTRY_GROUP_LABEL: Record<IndustryGroup, string> = {
+  home: 'Home services',
+  insurance: 'Medicare & insurance',
+};
+
 export interface Trade {
   /** URL slug, e.g. "plumbers". */
   slug: string;
+  /**
+   * Which audience the page belongs to. `insurance` pages describe the office
+   * (phone-appointment) flow: no service address, deposits or emergencies.
+   */
+  group: IndustryGroup;
+  /** Hero eyebrow; defaults to "For {plural}". */
+  eyebrow?: string;
+  /** Titles of the two top cards; default to "Jobs … books" / "Emergencies it catches". */
+  cardTitles?: { first: string; second: string };
+  /** Overrides the default trade "How it works" steps. */
+  howItWorks?: string[];
+  /** Closing CTA heading; defaults to "Stop losing {trade} jobs to voicemail". */
+  ctaHeading?: string;
+  /** Main button: self-serve trial (default) or a sales demo (channel buyers like FMOs). */
+  primaryCta?: 'trial' | 'demo';
   /** Plural noun for headings, e.g. "Plumbers". */
   plural: string;
+  /** Plural for mid-sentence use when lowercasing `plural` is wrong ("HVAC contractors", "FMOs"). */
+  pluralInSentence?: string;
   /** Singular, e.g. "plumbing company". */
   business: string;
   metaTitle: string;
@@ -32,6 +57,7 @@ export interface Trade {
 export const TRADES: readonly Trade[] = [
   {
     slug: 'plumbers',
+    group: 'home',
     plural: 'Plumbers',
     business: 'plumbing company',
     metaTitle: 'AI Answering Service for Plumbers — Never Miss a Call',
@@ -75,7 +101,9 @@ export const TRADES: readonly Trade[] = [
   },
   {
     slug: 'hvac',
+    group: 'home',
     plural: 'HVAC Contractors',
+    pluralInSentence: 'HVAC contractors',
     business: 'HVAC company',
     metaTitle: 'AI Answering Service for HVAC Contractors — Book More Calls',
     metaDescription:
@@ -118,6 +146,7 @@ export const TRADES: readonly Trade[] = [
   },
   {
     slug: 'electricians',
+    group: 'home',
     plural: 'Electricians',
     business: 'electrical company',
     metaTitle: 'AI Answering Service for Electricians — Never Miss a Job',
@@ -161,6 +190,7 @@ export const TRADES: readonly Trade[] = [
   },
   {
     slug: 'roofers',
+    group: 'home',
     plural: 'Roofers',
     business: 'roofing company',
     metaTitle: 'AI Answering Service for Roofers — Capture Storm Calls',
@@ -204,8 +234,10 @@ export const TRADES: readonly Trade[] = [
   },
   {
     slug: 'garage-door',
+    group: 'home',
     plural: 'Garage Door Companies',
     business: 'garage door company',
+    ctaHeading: 'Stop losing garage-door jobs to voicemail',
     metaTitle: 'AI Answering Service for Garage Door Companies',
     metaDescription:
       'KeeprSteady texts back garage-door customers instantly — broken springs, stuck doors, openers — books the repair and adds it to your calendar. Capture the same-day urgency you can’t answer on a job. Free 7-day trial.',
@@ -245,8 +277,136 @@ export const TRADES: readonly Trade[] = [
       },
     ],
   },
+  // ── Medicare & insurance (office / phone-appointment flow, category `insurance`) ──
+  // Claims here must match what the insurance flow actually does (FAQ, CLAUDE.md §9.3/§16):
+  // no MBI/SSN, no plan advice, encrypted intake, press-1 consent, call-window texts.
+  {
+    slug: 'medicare-agents',
+    group: 'insurance',
+    plural: 'Medicare Agents',
+    pluralInSentence: 'Medicare agents',
+    business: 'agency',
+    eyebrow: 'For Medicare & insurance agents',
+    metaTitle: 'AI Answering Service for Medicare Agents — Book Every Missed Call',
+    metaDescription:
+      'KeeprSteady texts back Medicare callers the moment you miss a call, collects the intake your agent needs, and books a phone appointment on your Google Calendar. Never asks for a Medicare or Social Security number. Free 7-day trial.',
+    h1: 'Turn every missed Medicare call into a booked appointment',
+    intro: [
+      'During Annual Enrollment and turning-65 season you’re on back-to-back appointments, and a caller who reaches voicemail calls the next agent on their list. Every missed call is a client someone else enrolls.',
+      `${BRAND.name} answers for you. It texts the caller back in seconds, finds out whether they’re new to Medicare, reviewing a plan or have a question, collects the details your agent needs, and books a phone appointment on your calendar. Plan advice stays with your licensed agent.`,
+    ],
+    cardTitles: { first: 'Appointments it books', second: 'What your agent has before the call' },
+    jobTypes: [
+      'New to Medicare / turning 65',
+      'Annual Enrollment (AEP) plan reviews',
+      'Medicare Advantage & Part D questions',
+      'Medicare Supplement (Medigap) quotes',
+      'Special Enrollment Period changes',
+      'Health, life and final-expense calls',
+    ],
+    emergencies: [
+      'Caller’s name and date of birth',
+      'Current doctors and prescriptions',
+      'What they need: a new plan, a review, or a question',
+      'Who it’s for, when someone calls for a parent or spouse',
+    ],
+    benefits: [
+      'Never asks for a Medicare number or Social Security number by text',
+      'Never recommends a plan or gives advice: that stays with your licensed agent',
+      'Intake answers are stored encrypted and shown only to you',
+      'Confirmations and the 24-hour reminder give the call window and what to have handy (Medicare card, plan letters, medication list)',
+      'Clients can reschedule by text, and returning callers are recognized by their upcoming appointment',
+      'Callers press 1 or say yes to get a text, and every first text includes “Reply STOP to opt out”',
+    ],
+    howItWorks: [
+      'A client calls your agency and you can’t pick up.',
+      `The call forwards to your ${BRAND.name} number. The caller presses 1 to get a text, and it arrives in seconds.`,
+      'The AI asks what they need, then the intake your agent uses, saying why each question is asked.',
+      'A phone appointment lands on your Google Calendar with the intake answers, and the client gets a confirmation with the call window.',
+    ],
+    ctaHeading: 'Stop losing Medicare clients to voicemail',
+    faq: [
+      {
+        q: 'What does it ask callers, and what won’t it ask?',
+        a: 'It asks what the caller needs, then their name, date of birth, current doctors and prescriptions, saying why each is asked and accepting “I’d rather not say”. It never asks for a Medicare number (MBI) or Social Security number, and never gives insurance or medical advice. Intake answers are stored encrypted and shown only to you.',
+      },
+      {
+        q: 'Does it replace my Scope of Appointment?',
+        a: 'No. KeeprSteady books the appointment and collects intake. It doesn’t take a Scope of Appointment or discuss plans, so keep your existing SOA process for the call itself.',
+      },
+      {
+        q: 'Can it keep up during AEP?',
+        a: 'Yes. Every missed call gets a text back in parallel, so a packed October-to-December week fills your calendar instead of your voicemail. When the AI can’t help a caller, it hands the conversation to a person and emails you.',
+      },
+    ],
+  },
+  {
+    slug: 'fmos',
+    group: 'insurance',
+    plural: 'FMOs',
+    pluralInSentence: 'FMOs',
+    business: 'FMO',
+    eyebrow: 'For Field Marketing Organizations',
+    primaryCta: 'demo',
+    metaTitle: 'AI Missed-Call Booking for FMOs and Their Medicare Agents',
+    metaDescription:
+      'Give your downline an AI assistant that texts back missed Medicare calls in seconds, collects intake, and books phone appointments on each agent’s own calendar. No Medicare or Social Security numbers by text. Book a demo.',
+    h1: 'Help every agent in your downline book the calls they miss',
+    intro: [
+      'Your agents pay for leads, TV and mailers, then miss the call because they’re in an appointment. A Medicare caller who reaches voicemail rarely leaves a message. They call the next number, and that production never reaches your FMO.',
+      `${BRAND.name} gives each agent their own AI booking assistant: a dedicated number, an instant text-back, the same intake on every call, and phone appointments on the agent’s own Google Calendar. We’ll help you roll it out to your agents.`,
+    ],
+    cardTitles: { first: 'What each agent gets', second: 'Guardrails built in' },
+    jobTypes: [
+      `A dedicated ${BRAND.name} number for missed-call forwarding`,
+      'A text back in under 10 seconds, 24/7',
+      'Medicare intake: name, date of birth, doctors, prescriptions',
+      'Phone appointments on the agent’s Google Calendar',
+      'Text confirmations and 24-hour reminders',
+      'Rescheduling by text',
+    ],
+    emergencies: [
+      'Never asks for a Medicare number or SSN',
+      'Never recommends a plan or gives advice',
+      'Callers opt in before the first text, and STOP is honored',
+      'Intake is encrypted and visible only to the agent',
+    ],
+    benefits: [
+      'More appointments from the leads and marketing your agents already pay for',
+      'The same intake on every call, so agents start each appointment prepared',
+      'Each agent keeps their own number, calendar and clients',
+      'No long-term contract, and every agent starts with a 7-day free trial',
+      'Setup takes minutes: forward missed calls and connect Google Calendar',
+    ],
+    howItWorks: [
+      'Book a demo and we’ll walk your team through it.',
+      `Each agent signs up, gets a ${BRAND.name} number and connects Google Calendar.`,
+      'Agents forward missed calls to that number. We show the steps for their phone carrier.',
+      'Every missed call gets a text back, intake and a booked phone appointment.',
+    ],
+    ctaHeading: 'Stop losing your agents’ calls to voicemail',
+    faq: [
+      {
+        q: 'Is there one dashboard across all my agents?',
+        a: 'Not today. Each agent has their own account, dashboard and calendar, and their clients’ intake answers are visible only to that agent. Book a demo to talk about rolling it out across your downline.',
+      },
+      {
+        q: 'Does it handle Scope of Appointment or plan discussions?',
+        a: 'No. It books the appointment and collects intake only. Plan discussions, recommendations and your SOA process stay with the licensed agent.',
+      },
+      {
+        q: 'What does it cost?',
+        a: 'Each agent picks a plan on the pricing page and starts with a 7-day free trial. There’s no long-term contract.',
+      },
+    ],
+  },
 ] as const;
 
 export function tradeBySlug(slug: string): Trade | undefined {
   return TRADES.find((t) => t.slug === slug);
+}
+
+/** Lowercase-ish plural for mid-sentence use ("Questions from Medicare agents"). */
+export function pluralInSentence(t: Trade): string {
+  return t.pluralInSentence ?? t.plural.toLowerCase();
 }
