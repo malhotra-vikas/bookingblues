@@ -61,6 +61,12 @@ export default async function TradePage({
   ];
   const ctaHeading =
     t.ctaHeading ?? `Stop losing ${audience.replace(/s$/, '')} jobs to voicemail`;
+  const benefitBullets = t.benefits.every((b): b is string => typeof b === 'string')
+    ? (t.benefits as readonly string[])
+    : null;
+  const benefitBlocks = t.benefits.filter(
+    (b): b is { title: string; body: string } => typeof b !== 'string',
+  );
   const sameGroup = TRADES.filter((o) => o.slug !== t.slug && o.group === t.group);
   const otherGroup = TRADES.filter((o) => o.group !== t.group);
 
@@ -103,8 +109,11 @@ export default async function TradePage({
         <h1 className="mt-2 text-3xl sm:text-4xl font-semibold tracking-tight text-ink dark:text-slate-100">
           {t.h1}
         </h1>
-        <p className="mt-4 text-muted">{t.intro[0]}</p>
-        <p className="mt-3 text-muted">{t.intro[1]}</p>
+        {t.intro.map((para, i) => (
+          <p key={para} className={`${i === 0 ? 'mt-4' : 'mt-3'} text-muted`}>
+            {para}
+          </p>
+        ))}
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           {demoFirst ? (
             <>
@@ -139,11 +148,22 @@ export default async function TradePage({
         <h2 className="text-xl font-semibold text-ink dark:text-slate-100">
           Why {audience} use {BRAND.name}
         </h2>
-        <ul className="mt-4 grid gap-2 sm:grid-cols-2 text-sm text-ink dark:text-slate-100">
-          {t.benefits.map((b) => (
-            <Bullet key={b}>{b}</Bullet>
-          ))}
-        </ul>
+        {benefitBullets ? (
+          <ul className="mt-4 grid gap-2 sm:grid-cols-2 text-sm text-ink dark:text-slate-100">
+            {benefitBullets.map((b) => (
+              <Bullet key={b}>{b}</Bullet>
+            ))}
+          </ul>
+        ) : (
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            {benefitBlocks.map((b) => (
+              <div key={b.title} className="border-t border-slate-200 dark:border-slate-800 pt-4">
+                <h3 className="font-medium text-ink dark:text-slate-100">{b.title}</h3>
+                <p className="mt-1 text-sm text-muted">{b.body}</p>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
 
       {/* How it works */}
@@ -172,7 +192,9 @@ export default async function TradePage({
       {/* CTA */}
       <section className="mt-12 text-center">
         <h2 className="text-2xl font-semibold text-ink dark:text-slate-100">{ctaHeading}</h2>
-        <p className="mt-2 text-muted">7-day free trial. No charge until day 8. Cancel in 2 clicks.</p>
+        <p className="mt-2 text-muted max-w-2xl mx-auto">
+          {t.ctaBody ?? '7-day free trial. No charge until day 8. Cancel in 2 clicks.'}
+        </p>
         <div className="mt-5 flex flex-wrap justify-center gap-3">
           {demoFirst ? (
             <>
