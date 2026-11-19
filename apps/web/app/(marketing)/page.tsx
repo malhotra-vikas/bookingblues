@@ -91,7 +91,7 @@ export default async function HomePage(): Promise<JSX.Element> {
               <Link href="/for/electricians" className="underline">electricians</Link>,{' '}
               <Link href="/for/roofers" className="underline">roofers</Link> and{' '}
               <Link href="/for/garage-door" className="underline">garage-door companies</Link>, and
-              for <Link href="/for/medicare-agents" className="underline">Medicare agents</Link>,
+              for <Link href="/for/insurance-agents" className="underline">Insurance agents</Link>,
               agencies and <Link href="/for/fmos" className="underline">FMOs</Link>.
             </p>
             <div className="flex flex-wrap gap-3 mb-4">
@@ -148,7 +148,7 @@ export default async function HomePage(): Promise<JSX.Element> {
                 'Books a phone appointment with your licensed agent',
               ]}
               links={[
-                { href: '/for/medicare-agents', label: 'Medicare agents' },
+                { href: '/for/insurance-agents', label: 'Medicare agents' },
                 { href: '/for/fmos', label: 'FMOs' },
               ]}
             />

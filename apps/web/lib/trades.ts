@@ -286,7 +286,7 @@ export const TRADES: readonly Trade[] = [
   // Claims here must match what the insurance flow actually does (FAQ, CLAUDE.md §9.3/§16):
   // no MBI/SSN, no plan advice, encrypted intake, press-1 consent, call-window texts.
   {
-    slug: 'medicare-agents',
+    slug: 'insurance-agents',
     group: 'insurance',
     plural: 'Medicare Agents',
     pluralInSentence: 'Medicare agents',

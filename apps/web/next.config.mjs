@@ -23,6 +23,13 @@ const nextConfig = {
     NEXT_PUBLIC_DEMO_BOOKING_EMBED_URL: process.env.NEXT_PUBLIC_DEMO_BOOKING_EMBED_URL,
     NEXT_PUBLIC_CAREERS_BOOKING_URL: process.env.NEXT_PUBLIC_CAREERS_BOOKING_URL,
   },
+  // Renamed marketing URLs. Keep old paths permanently redirecting so links
+  // already shared (emails, flyers, QR codes) and search rankings carry over.
+  async redirects() {
+    return [
+      { source: '/for/medicare-agents', destination: '/for/insurance-agents', permanent: true },
+    ];
+  },
 };
 
 // Wrap with Sentry. Source-map upload only happens when SENTRY_AUTH_TOKEN +
