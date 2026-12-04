@@ -39,6 +39,8 @@ interface Operator extends SpecialPricingFields {
   plan: string | null;
   plan_cadence: string | null;
   trial_ends_at: string | null;
+  /** Temporary signup approval: the trial is on hold until approved. */
+  approval_pending?: boolean;
   subscription_cancel_at: string | null;
   stripe_connect_account_id: string | null;
   stripe_connect_charges_enabled: boolean;
@@ -774,10 +776,17 @@ export function SettingsPanel({ operator }: { operator: Operator }): JSX.Element
               >
                 {operator.subscription_status ?? 'none'}
               </span>
-              {operator.trial_ends_at && operator.subscription_status === 'trialing' && (
+              {operator.approval_pending && operator.subscription_status === 'trialing' ? (
                 <span className="ml-2 text-xs text-muted dark:text-slate-400">
-                  ends {new Date(operator.trial_ends_at).toLocaleDateString()}
+                  awaiting approval. Your free trial starts when you're approved
                 </span>
+              ) : (
+                operator.trial_ends_at &&
+                operator.subscription_status === 'trialing' && (
+                  <span className="ml-2 text-xs text-muted dark:text-slate-400">
+                    ends {new Date(operator.trial_ends_at).toLocaleDateString()}
+                  </span>
+                )
               )}
             </div>
             <CancelLine status={operator.subscription_status} cancelAt={operator.subscription_cancel_at} />

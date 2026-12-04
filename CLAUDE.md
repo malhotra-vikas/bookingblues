@@ -247,6 +247,7 @@ All variables loaded via `apps/api/src/config/env.ts` using `zod` validation. Th
 | `TRIAL_DAYS` | api | Default 7; mirrored on Stripe Checkout creation |
 | `TRIAL_GUARD_EXEMPT_EMAIL_DOMAINS` | api | Comma-separated login-email domains skipped by the one-trial-per-person guard (§17 Trial abuse). Unset in prod. |
 | `TRIAL_GUARD_EXEMPT_EMAILS` | api | Comma-separated mailboxes skipped by the same guard; each covers all its `+tag` / Gmail-dot aliases. Prod: `malhotra.vikas@gmail.com` (owner's test accounts). |
+| `SIGNUP_APPROVAL_REQUIRED` | api | **Temporary.** `true` = new signups need an admin's approval before they can get a KeeprSteady number; their trial starts at approval (§9.1 Signup approval). Unset/`false` = open signups. Approve everyone waiting before turning it off. |
 | `GOOGLE_OAUTH_CLIENT_ID` | api | |
 | `GOOGLE_OAUTH_CLIENT_SECRET` | api | |
 | `GOOGLE_OAUTH_REDIRECT_URI` | api | |
@@ -309,6 +310,8 @@ operators
                                     -- admin-set special pricing (all set or all null);
                                     -- per-operator Stripe repeating coupon, replaces the
                                     -- Founding coupon at checkout (billing/special-pricing.ts)
+  approved_at, approved_by,         -- temporary signup approval (§9.1); null approved_at = waiting.
+  approval_requested_at             -- admins emailed once; existing operators backfilled approved
 
 categories  (lookup table, seeded)
   slug (pk: 'plumbing','roofing','hvac','electrical', ...),
@@ -437,6 +440,12 @@ The Web app uses the anon key and reads via RLS. The API uses the service role a
    - Step 5: Booking fee config (optional, off by default). If Operator opts in, set `booking_fee_enabled=true`, set `booking_fee_cents`, and kick off Stripe Connect Express onboarding to collect the Operator's payout details. Cannot collect or transfer fees until both `charges_enabled=true` (on platform side, automatic) and `payouts_enabled=true` (on connected account).
    - Step 6: Show carrier-specific conditional forwarding instructions for the Operator's mobile carrier.
 5. Set `onboarding_completed_at`. Dashboard becomes accessible.
+
+**Signup approval (temporary, `SIGNUP_APPROVAL_REQUIRED=true`)** — `billing/signup-approval.service.ts`, migration `20261204000001`:
+- A new operator can do every step except get a number: `POST /v1/operators/me/twilio-number` returns 403 `operator.pending_approval`; `GET /v1/operators/me` and `/v1/dashboard/metrics` carry `approval_pending` (wizard shows "under review", banner shows "Awaiting approval"); `POST /v1/billing/end-trial` is refused.
+- The trial starts at approval: on `customer.subscription.created/updated` (after the trial guard) a still-trialing subscription's `trial_end` is pushed out `APPROVAL_HOLD_DAYS` (365), so the card is not charged while waiting; all admins are emailed once (`approval_requested_at`). A trial the guard ended stays ended.
+- Admin "Approve signup" on the dossier (`POST /v1/admin/operators/:id/approve`): writes `approved_at` first (so the resulting webhook doesn't re-hold), then sets `trial_end = now + TRIAL_DAYS` (rolls back on a Stripe failure), audits `operator.approved`, emails the operator. Admin list filter "Waiting for approval".
+- Sales-rep-created accounts are approved at creation. To reopen public signups, approve everyone waiting (their trials are on a 365-day hold), then unset the env var.
 
 **Trial state handling**:
 - Days 3 and 6: trial reminder emails via Resend.
@@ -664,6 +673,7 @@ POST   /v1/admin/operators/:id/refund-subscription-charge/:chargeId
 POST   /v1/admin/operators/:id/special-pricing        # $X per mo/yr for N mo/yr on one plan
 POST   /v1/admin/operators/:id/special-pricing/clear
 POST   /v1/admin/operators/:id/trial-end              # in-trial only: move trial end (Stripe sub trial_end, or our row for comped); audited
+POST   /v1/admin/operators/:id/approve                # temporary signup approval: unlock the number step, start the trial now, email operator; audited
 POST   /v1/admin/operators/:id/impersonate            # short-lived magic link
 POST   /v1/admin/conversations/:id/force-end
 ```

@@ -113,6 +113,13 @@ const baseSchema = z.object({
   // Comma-separated mailboxes skipped by the same guard; each entry also covers
   // its +tag and Gmail-dot aliases (malhotra.vikas@gmail.com → malhotra.vikas+3@…).
   TRIAL_GUARD_EXEMPT_EMAILS: z.string().optional(),
+  // Temporary: new signups wait for an admin to approve them before they can get
+  // a KeeprSteady number, and their trial starts at approval
+  // (billing/signup-approval.service.ts). Unset / "false" = open signups.
+  SIGNUP_APPROVAL_REQUIRED: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
 
   // Google OAuth
   GOOGLE_OAUTH_CLIENT_ID: z.string().optional(),

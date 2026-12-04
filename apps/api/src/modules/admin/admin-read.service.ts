@@ -17,6 +17,8 @@ export interface OperatorListItem {
   readonly google_calendar_connected: boolean;
   readonly stripe_connect_charges_enabled: boolean;
   readonly stripe_connect_payouts_enabled: boolean;
+  /** Null = waiting for the temporary signup approval. */
+  readonly approved_at: string | null;
   readonly created_at: string;
 }
 
@@ -118,13 +120,14 @@ export class AdminReadService {
     status?: string;
     hasTwilio?: boolean;
     hasCalendar?: boolean;
+    pendingApproval?: boolean;
     limit: number;
   }): Promise<ListOperatorsResult> {
     let qb = this.supabase
       .db()
       .from('operators')
       .select(
-        'id, user_id, business_name, category, subscription_status, trial_ends_at, twilio_number_e164, google_calendar_id, stripe_connect_charges_enabled, stripe_connect_payouts_enabled, created_at',
+        'id, user_id, business_name, category, subscription_status, trial_ends_at, twilio_number_e164, google_calendar_id, stripe_connect_charges_enabled, stripe_connect_payouts_enabled, approved_at, created_at',
       )
       .order('created_at', { ascending: false })
       .order('id', { ascending: false })
@@ -136,6 +139,7 @@ export class AdminReadService {
     if (args.hasTwilio === false) qb = qb.is('twilio_number_e164', null);
     if (args.hasCalendar === true) qb = qb.not('google_calendar_id', 'is', null);
     if (args.hasCalendar === false) qb = qb.is('google_calendar_id', null);
+    if (args.pendingApproval === true) qb = qb.is('approved_at', null);
 
     if (args.cursor) {
       const decoded = decodeCursor(args.cursor);
@@ -179,6 +183,7 @@ export class AdminReadService {
       google_calendar_connected: r.google_calendar_id != null,
       stripe_connect_charges_enabled: r.stripe_connect_charges_enabled,
       stripe_connect_payouts_enabled: r.stripe_connect_payouts_enabled,
+      approved_at: r.approved_at,
       created_at: r.created_at,
     }));
     const next =

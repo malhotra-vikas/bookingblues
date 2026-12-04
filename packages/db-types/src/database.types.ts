@@ -485,6 +485,9 @@ export type Database = {
         Row: {
           booking_fee_cents: number | null;
           allow_unpaid_emergency_booking: boolean;
+          approved_at: string | null;
+          approved_by: string | null;
+          approval_requested_at: string | null;
           booking_fee_enabled: boolean;
           emergency_visit_fee_cents: number | null;
           visit_duration_min: number;
@@ -534,6 +537,9 @@ export type Database = {
         Insert: {
           booking_fee_cents?: number | null;
           allow_unpaid_emergency_booking?: boolean;
+          approved_at?: string | null;
+          approved_by?: string | null;
+          approval_requested_at?: string | null;
           booking_fee_enabled?: boolean;
           emergency_visit_fee_cents?: number | null;
           visit_duration_min?: number;
@@ -583,6 +589,9 @@ export type Database = {
         Update: {
           booking_fee_cents?: number | null;
           allow_unpaid_emergency_booking?: boolean;
+          approved_at?: string | null;
+          approved_by?: string | null;
+          approval_requested_at?: string | null;
           booking_fee_enabled?: boolean;
           emergency_visit_fee_cents?: number | null;
           visit_duration_min?: number;

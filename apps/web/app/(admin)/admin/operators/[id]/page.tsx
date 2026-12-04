@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
+import { ApproveSignupCard } from '../../../../../components/admin/ApproveSignupCard';
 import { OperatorActions } from '../../../../../components/admin/OperatorActions';
 import { OperatorTabs } from '../../../../../components/admin/OperatorTabs';
 import { SpecialPricingCard } from '../../../../../components/admin/SpecialPricingCard';
@@ -33,6 +34,8 @@ interface Operator {
   timezone: string;
   created_at: string;
   onboarding_completed_at: string | null;
+  /** Null = waiting for the temporary signup approval. */
+  approved_at: string | null;
 }
 
 interface Dossier {
@@ -107,7 +110,19 @@ export default async function DossierPage({
         }}
       />
 
-      {op.subscription_status === 'trialing' ? (
+      {op.approved_at == null ? (
+        <ApproveSignupCard
+          operator={{
+            id: op.id,
+            business_name: op.business_name,
+            subscription_status: op.subscription_status,
+            has_subscription: op.stripe_subscription_id != null,
+          }}
+        />
+      ) : null}
+
+      {/* While waiting for approval the trial is on hold; approving sets its end. */}
+      {op.subscription_status === 'trialing' && op.approved_at != null ? (
         <TrialEndCard
           operator={{
             id: op.id,

@@ -1,8 +1,11 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 
 import { NotFoundError } from '../../common/errors/app-error';
 import { SupabaseService } from '../../common/supabase/supabase.service';
+import { ENV_TOKEN } from '../../config/config.module';
+import type { Env } from '../../config/env';
 import { type OverLimitPolicy } from '../billing/plan-limits';
+import { isApprovalPending } from '../billing/signup-approval';
 import { UsageService } from '../usage/usage.service';
 
 export interface DashboardMetrics {
@@ -42,6 +45,8 @@ export interface DashboardMetrics {
   readonly fee_revenue_cents: number;
   readonly subscription_status: string | null;
   readonly trial_ends_at: string | null;
+  /** Temporary signup approval: the trial is on hold, so the banner shows "awaiting approval". */
+  readonly approval_pending: boolean;
   readonly subscription_cancel_at: string | null;
   /** Operator IANA timezone — the dashboard renders every time in it. */
   readonly timezone: string;
@@ -52,6 +57,7 @@ export class DashboardService {
   constructor(
     private readonly supabase: SupabaseService,
     private readonly usageService: UsageService,
+    @Inject(ENV_TOKEN) private readonly env: Env,
   ) {}
 
   async metrics(
@@ -62,7 +68,7 @@ export class DashboardService {
       .db()
       .from('operators')
       .select(
-        'id, user_id, business_name, subscription_status, stripe_subscription_id, trial_ends_at, subscription_cancel_at, plan, current_period_start, current_period_end, timezone',
+        'id, user_id, business_name, subscription_status, stripe_subscription_id, trial_ends_at, subscription_cancel_at, approved_at, plan, current_period_start, current_period_end, timezone',
       )
       .eq('user_id', userId)
       .maybeSingle();
@@ -152,6 +158,7 @@ export class DashboardService {
       subscription_status: operator.subscription_status,
       trial_ends_at: operator.trial_ends_at,
       subscription_cancel_at: operator.subscription_cancel_at,
+      approval_pending: isApprovalPending(this.env.SIGNUP_APPROVAL_REQUIRED, operator),
       timezone: operator.timezone,
     };
   }

@@ -75,6 +75,10 @@ export interface HandlerDeps {
   readonly trialGuard?: {
     onSubscription(sub: Stripe.Subscription, operatorId: string): Promise<void>;
   };
+  /** Temporary signup approval: hold the trial + email admins (billing/signup-approval.service.ts). */
+  readonly signupApproval?: {
+    onSubscription(sub: Stripe.Subscription, operatorId: string): Promise<void>;
+  };
 }
 
 export async function onCheckoutCompleted(
@@ -177,6 +181,8 @@ export async function onSubscriptionUpserted(
 
   // After the sync, so a guard failure (event retried) never leaves the row stale.
   await deps.trialGuard?.onSubscription(sub, operator.id);
+  // After the guard: a trial it ended for a duplicate person stays ended.
+  await deps.signupApproval?.onSubscription(sub, operator.id);
 }
 
 export async function onSubscriptionDeleted(

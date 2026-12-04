@@ -235,6 +235,9 @@ export class SalesService {
         personal_phone_e164: args.phoneE164,
         subscription_status: 'trialing',
         trial_ends_at: trialEndsAt,
+        // Staff created this account, so it skips the temporary signup approval.
+        approved_at: new Date().toISOString(),
+        approved_by: args.actor.salesUserId,
       })
       .select('id')
       .single();

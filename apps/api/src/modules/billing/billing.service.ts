@@ -12,6 +12,7 @@ import {
 } from '../../common/errors/app-error';
 import { ENV_TOKEN } from '../../config/config.module';
 import type { Env } from '../../config/env';
+import { isApprovalPending } from './signup-approval';
 import type {
   Cadence,
   CheckoutSessionResponse,
@@ -170,6 +171,10 @@ export class BillingService {
       throw new ValidationError(
         `Subscription is ${operator.subscription_status ?? 'not set'} — only trialing subscriptions can be ended early`,
       );
+    }
+    if (isApprovalPending(this.env.SIGNUP_APPROVAL_REQUIRED, operator)) {
+      // The trial is on hold until approval; ending it would charge before they can use the product.
+      throw new ConflictError('Your account is waiting for approval. Your trial starts when you are approved.');
     }
     await this.stripe.client().subscriptions.update(operator.stripe_subscription_id, {
       trial_end: 'now',

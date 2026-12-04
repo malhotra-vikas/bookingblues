@@ -176,6 +176,17 @@ All shipped + pushed this session; **run against prod, then check off**. Migrati
 - [ ] **Address-note append** — post-address access notes ("leave the keys") append to the appointment instead of repeating "got your address".
 - [ ] **Dashboard auto-refresh** — dashboard re-fetches every ~30s (pauses when tab hidden, refreshes on focus).
 
+### ⏳ Temporary signup approval — built 2026-12-04, uncommitted, needs prod test
+
+New signups can do everything except get a KeeprSteady number until an admin approves them; the
+trial starts at approval (Stripe trial held 365 days at checkout, reset to now + TRIAL_DAYS on
+approve). Admins emailed at checkout; operator emailed on approval. Details: CLAUDE.md §9.1
+"Signup approval". Switch: `SIGNUP_APPROVAL_REQUIRED=true` (API, Railway).
+- [ ] `supabase db push` (migration `20261204000001_signup_approval.sql`, backfills existing operators as approved) BEFORE pushing code
+- [ ] Set `SIGNUP_APPROVAL_REQUIRED=true` on the Railway API service
+- [ ] Prod test: new signup → admin email arrives, Stripe trial_end ~1 year out, wizard shows "under review", provisioning 403s → Approve → trial_end = +7 days, operator email, number step unlocks
+- [ ] When reopening signups: approve everyone in admin "Waiting for approval" first, then unset the env var
+
 ### ⏳ Admin special pricing per operator — built 2026-10-26, needs prod test
 
 Admin dossier (`/admin/operators/:id`) → **Special pricing** card: pick plan + monthly/annual,

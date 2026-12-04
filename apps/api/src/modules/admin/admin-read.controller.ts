@@ -49,6 +49,7 @@ export class AdminReadController {
     @Query('status') status?: string,
     @Query('has_twilio') hasTwilio?: string,
     @Query('has_calendar') hasCalendar?: string,
+    @Query('pending_approval') pendingApproval?: string,
     @Query('cursor') cursor?: string,
     @Query('limit', new DefaultValuePipe(25), ParseIntPipe) limit?: number,
   ) {
@@ -58,6 +59,7 @@ export class AdminReadController {
       ...(status ? { status } : {}),
       ...(hasTwilio != null ? { hasTwilio: hasTwilio === 'true' } : {}),
       ...(hasCalendar != null ? { hasCalendar: hasCalendar === 'true' } : {}),
+      ...(pendingApproval === 'true' ? { pendingApproval: true } : {}),
       limit: limit ?? 25,
     });
   }

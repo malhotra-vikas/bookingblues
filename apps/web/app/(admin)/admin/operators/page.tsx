@@ -13,6 +13,8 @@ interface OperatorListItem {
   google_calendar_connected: boolean;
   stripe_connect_charges_enabled: boolean;
   stripe_connect_payouts_enabled: boolean;
+  /** Null = waiting for the temporary signup approval. */
+  approved_at: string | null;
   created_at: string;
 }
 
@@ -24,6 +26,7 @@ interface ListResp {
 interface SearchParams {
   q?: string;
   status?: string;
+  pending?: string;
   cursor?: string;
 }
 
@@ -36,6 +39,7 @@ export default async function OperatorsPage({
   const params = new URLSearchParams();
   if (sp.q) params.set('q', sp.q);
   if (sp.status) params.set('status', sp.status);
+  if (sp.pending === '1') params.set('pending_approval', 'true');
   if (sp.cursor) params.set('cursor', sp.cursor);
   const path = `/v1/admin/operators${params.size > 0 ? `?${params.toString()}` : ''}`;
   const resp = await apiAsUser<ListResp>(path).catch(() => null);
@@ -68,6 +72,10 @@ export default async function OperatorsPage({
           <option value="incomplete">incomplete</option>
           <option value="incomplete_expired">incomplete_expired</option>
         </select>
+        <label className="flex items-center gap-1.5 text-sm dark:text-slate-200">
+          <input type="checkbox" name="pending" value="1" defaultChecked={sp.pending === '1'} />
+          Waiting for approval
+        </label>
         <button
           type="submit"
           className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-dark"
@@ -97,6 +105,11 @@ export default async function OperatorsPage({
                   <Link href={`/admin/operators/${op.id}`} className="text-accent dark:text-accent-light no-underline hover:underline">
                     {op.business_name}
                   </Link>
+                  {op.approved_at == null ? (
+                    <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900">
+                      Needs approval
+                    </span>
+                  ) : null}
                 </td>
                 <td className="px-3 py-2 text-muted dark:text-slate-400">{op.category ?? '—'}</td>
                 <td className="px-3 py-2">{op.subscription_status ?? '—'}</td>

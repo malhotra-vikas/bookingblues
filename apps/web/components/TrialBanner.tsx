@@ -36,11 +36,14 @@ export function TrialBanner({
   trialEndsAt,
   cancelAt,
   justSubscribed = false,
+  approvalPending = false,
 }: {
   status: string | null;
   trialEndsAt: string | null;
   cancelAt: string | null;
   justSubscribed?: boolean;
+  /** Temporary signup approval: the trial is on hold and starts when we approve. */
+  approvalPending?: boolean;
 }): JSX.Element | null {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -100,6 +103,17 @@ export function TrialBanner({
         <Link href="/onboarding" className="text-xs text-accent hover:underline">
           Start free trial
         </Link>
+      </span>
+    );
+  }
+
+  if (approvalPending && status === 'trialing') {
+    return (
+      <span
+        className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700"
+        title="We review new accounts before they get a number. Your free trial starts when you're approved."
+      >
+        Awaiting approval
       </span>
     );
   }

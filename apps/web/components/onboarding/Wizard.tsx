@@ -28,6 +28,8 @@ interface Operator extends SpecialPricingFields {
   google_calendar_id: string | null;
   /** Connected, but without the permissions booking needs (or revoked). */
   google_calendar_needs_reconnect?: boolean;
+  /** Temporary signup approval: the number step waits until an admin approves the account. */
+  approval_pending?: boolean;
   stripe_connect_account_id: string | null;
   stripe_connect_charges_enabled: boolean;
   stripe_connect_payouts_enabled: boolean;
@@ -407,7 +409,7 @@ export function Wizard({
     (op.subscription_status === 'canceled' || op.subscription_status === 'incomplete_expired');
   const currentPlan = subscribed ? PLANS.find((p) => p.slug === op?.plan) : undefined;
   const depositMandatory = currentPlan?.depositMode === 'mandatory';
-  const subscribeDescription = subscribed
+  const baseSubscribeDescription = subscribed
     ? currentPlan
       ? `You're on the ${currentPlan.name} plan — ${currentPlan.conversationsPerMonth.toLocaleString()} conversations/mo included. Change or cancel anytime in Settings.`
       : "You're subscribed. Change or cancel your plan anytime in Settings."
@@ -420,6 +422,11 @@ export function Wizard({
       : promo.foundingActive
       ? `7-day free trial. We need a card up front, but you won't be charged until day 8 — and Founding Members pay just $${promo.firstMonthUsd} for the first month on monthly plans.`
       : "7-day free trial. We need a card up front, but you won't be charged until day 8.";
+  // Temporary signup approval: the trial clock starts at approval, not at checkout.
+  const subscribeDescription =
+    op?.approval_pending && !subscribed && !returning
+      ? `${baseSubscribeDescription} New accounts are reviewed first: your trial starts the day you're approved, and nothing is charged before then.`
+      : baseSubscribeDescription;
   const categoryDone = !!op?.category;
   const office = isOfficeCategory(op?.category);
   const twilioDone = !!op?.twilio_number_e164;
@@ -821,7 +828,15 @@ export function Wizard({
         description="A new local US number we'll use to text customers when you miss their call. You'll forward your real business line to it in step 8."
         done={twilioDone}
       >
-        {!twilioDone ? (
+        {!twilioDone && op?.approval_pending ? (
+          <div className="rounded-md border border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/40 px-4 py-3 text-sm text-amber-900 dark:text-amber-200">
+            <p className="font-medium">Your account is under review</p>
+            <p className="mt-1">
+              We review new accounts before giving out numbers. We&apos;ll email you as soon as you
+              can pick yours. Your free trial starts when you&apos;re approved. Meanwhile you can finish the other steps.
+            </p>
+          </div>
+        ) : !twilioDone ? (
           <div className="flex flex-col gap-3">
             <div className="flex gap-2 items-center">
               <input

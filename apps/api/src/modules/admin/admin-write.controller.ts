@@ -43,6 +43,7 @@ import {
   type SetSpecialPricing,
   type SetTrialEnd,
 } from './admin.dto';
+import { SignupApprovalService } from '../billing/signup-approval.service';
 import { AdminWriteService, type SubscriptionCharge } from './admin-write.service';
 
 /**
@@ -57,6 +58,7 @@ export class AdminWriteController {
   constructor(
     private readonly write: AdminWriteService,
     private readonly audit: AuditLogService,
+    private readonly signupApproval: SignupApprovalService,
   ) {}
 
   // ── admin user management ─────────────────────────────────────────────
@@ -221,6 +223,21 @@ export class AdminWriteController {
       operatorId,
       trialEndsAt: body.trial_ends_at,
       reason: body.reason,
+      actor: { actorUserId: actor.userId, ...ctx },
+    });
+    return { ok: true, ...result };
+  }
+
+  /** Temporary signup approval: unlocks the number step and starts the trial now. */
+  @Post('operators/:id/approve')
+  async approveSignup(
+    @Req() req: Request,
+    @CurrentUser() actor: AuthenticatedUser,
+    @Param('id', new ParseUUIDPipe()) operatorId: string,
+  ): Promise<{ ok: true; approved_at: string; trial_ends_at: string | null; trial_restarted: boolean }> {
+    const ctx = this.audit.fromRequest(req);
+    const result = await this.signupApproval.approve({
+      operatorId,
       actor: { actorUserId: actor.userId, ...ctx },
     });
     return { ok: true, ...result };

@@ -13,6 +13,7 @@ interface Metrics {
   subscription_status: string | null;
   trial_ends_at: string | null;
   subscription_cancel_at: string | null;
+  approval_pending?: boolean;
   timezone: string;
   month_start_iso: string;
   usage: Usage;
@@ -168,6 +169,7 @@ export default async function DashboardPage({
               trialEndsAt={metricsR.trial_ends_at}
               cancelAt={metricsR.subscription_cancel_at}
               justSubscribed={sp.subscription === 'success'}
+              approvalPending={metricsR.approval_pending === true}
             />
             <PeriodSelector />
           </div>

@@ -12,6 +12,7 @@ import { SupabaseService } from '../../common/supabase/supabase.service';
 import { ENV_TOKEN } from '../../config/config.module';
 import type { Env } from '../../config/env';
 import type { CandidateNumber, ProvisionNumberResponse } from './twilio-provisioning.dto';
+import { PENDING_APPROVAL_CODE, isApprovalPending } from '../billing/signup-approval';
 import { vanitySlugs } from './vanity-slugs';
 
 @Injectable()
@@ -158,11 +159,19 @@ export class TwilioProvisioningService {
     const { data: operator, error: lookupErr } = await this.supabase
       .db()
       .from('operators')
-      .select('id, twilio_number_sid, twilio_number_e164')
+      .select('id, twilio_number_sid, twilio_number_e164, approved_at')
       .eq('user_id', userId)
       .maybeSingle();
     if (lookupErr) throw lookupErr;
     if (!operator) throw new NotFoundError('Operator not found for this user');
+    if (isApprovalPending(this.env.SIGNUP_APPROVAL_REQUIRED, operator)) {
+      // Temporary signup approval: the number is the one thing that waits.
+      throw new AppError({
+        code: PENDING_APPROVAL_CODE,
+        status: 403,
+        detail: 'Your account is waiting for approval. We will email you as soon as you can pick your number.',
+      });
+    }
     if (operator.twilio_number_sid || operator.twilio_number_e164) {
       throw new ConflictError('Operator already has a Twilio number');
     }
