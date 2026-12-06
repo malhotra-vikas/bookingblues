@@ -11,17 +11,19 @@ const config: Config = {
         ink: '#0f172a',
         paper: '#ffffff',
         muted: '#64748b',
-        // BookingBlues brand purple. DEFAULT drives bg-accent / text-accent /
+        // BookingBlues brand blue (was KeeprSteady purple #6B3FA0 until the
+        // 2026-12 rebrand). DEFAULT drives bg-accent / text-accent /
         // border-accent / bg-accent/N tints. `dark` is the button hover
-        // (darker purple); `light` is the dark-mode text shade (readable on
-        // slate-950, replaces the old blue-400 pairing).
+        // (darker blue); `light` is the dark-mode text shade (readable on
+        // slate-950). The `violet` key name is kept so existing class names
+        // (bg-accent-violet/…) keep working; it now holds the bright blue.
         accent: {
-          DEFAULT: '#6B3FA0',
-          dark: '#55307F',
-          light: '#B79CE6',
-          soft: '#F4EFFC',
-          violet: '#8B5CF6',
-          glow: '#C084FC',
+          DEFAULT: '#1D4ED8',
+          dark: '#1E3A8A',
+          light: '#93C5FD',
+          soft: '#EFF6FF',
+          violet: '#3B82F6',
+          glow: '#60A5FA',
         },
       },
       fontFamily: {
@@ -30,12 +32,12 @@ const config: Config = {
       },
       boxShadow: {
         card: '0 12px 32px -12px rgba(15,23,42,0.16)',
-        'card-hover': '0 28px 56px -18px rgba(107,63,160,0.34)',
-        glow: '0 24px 70px -18px rgba(107,63,160,0.5)',
+        'card-hover': '0 28px 56px -18px rgba(29,78,216,0.34)',
+        glow: '0 24px 70px -18px rgba(29,78,216,0.5)',
       },
       backgroundImage: {
-        'brand-gradient': 'linear-gradient(135deg,#55307F 0%,#6B3FA0 42%,#8B5CF6 76%,#C084FC 100%)',
-        'brand-sheen': 'linear-gradient(120deg,#6B3FA0 0%,#8B5CF6 50%,#C084FC 100%)',
+        'brand-gradient': 'linear-gradient(135deg,#1E3A8A 0%,#1D4ED8 42%,#3B82F6 76%,#60A5FA 100%)',
+        'brand-sheen': 'linear-gradient(120deg,#1D4ED8 0%,#3B82F6 50%,#60A5FA 100%)',
       },
       keyframes: {
         'fade-up': {

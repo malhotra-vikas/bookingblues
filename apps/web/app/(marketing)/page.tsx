@@ -60,7 +60,7 @@ export default async function HomePage(): Promise<JSX.Element> {
       ) : null}
       {/* ── Hero ───────────────────────────────────────────────────────── */}
       <section className="relative overflow-hidden border-b border-slate-200/70 bg-gradient-to-b from-accent-soft via-white to-white">
-        {/* Animated brand-purple blobs for ambient depth + motion. */}
+        {/* Animated brand-blue blobs for ambient depth + motion. */}
         <div aria-hidden className="blob h-72 w-72 bg-accent-glow/30 -top-16 -left-10 animate-blob" />
         <div aria-hidden className="blob h-96 w-96 bg-accent-violet/25 -top-24 right-0 animate-blob [animation-delay:4s]" />
         <div aria-hidden className="blob h-72 w-72 bg-accent/15 top-48 left-1/2 animate-blob [animation-delay:8s]" />

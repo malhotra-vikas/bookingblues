@@ -34,21 +34,21 @@ export function fileSlug(businessName: string): string {
 // The `qrcode` library computes the code (error correction level H: up to ~30%
 // of it can be damaged or covered and it still scans); we only draw it. What
 // keeps it scannable: dark modules on a white background (the gradient stays
-// in the dark purples), the three corner "eyes" kept at their exact size, a
+// in the dark blues), the three corner "eyes" kept at their exact size, a
 // quiet zone of 4 modules, and a centre badge covering well under 10% of the
 // modules.
 
 const UNIT = 10; // px per module in the SVG coordinate space
 const QUIET = 4; // modules of white margin (the spec's quiet zone)
 // Data modules use only the DARK end of the brand range: a gradient up to the
-// lighter brand purple (#6B3FA0) stopped decoding at 2000 px+ (jsQR test,
+// lighter brand colour (then purple #6B3FA0) stopped decoding at 2000 px+ (jsQR test,
 // 2026-11-09); deep → dark decodes at every size tested, 120 to 3200 px.
-// The phone badge isn't data, so it can use the brighter violet.
+// The phone badge isn't data, so it can use the brighter blue.
 const BRAND = {
-  deep: '#2E1065',
-  dark: '#55307F',
-  violet: '#8B5CF6',
-  line: '#E4D8F5',
+  deep: '#172554',
+  dark: '#1E3A8A',
+  violet: '#3B82F6',
+  line: '#DBEAFE',
 };
 
 // Material Design "call" icon (Apache-2.0), 24×24 viewBox.
@@ -65,7 +65,7 @@ export interface StyledQrOptions {
 }
 
 /**
- * Branded SVG: rounded purple dots with a gradient, rounded corner eyes, a
+ * Branded SVG: rounded blue dots with a gradient, rounded corner eyes, a
  * phone badge in the middle and an optional caption. Pure and synchronous.
  */
 export function styledQrSvg(twilioNumberE164: string, opts: StyledQrOptions = {}): string {
@@ -118,7 +118,7 @@ export function styledQrSvg(twilioNumberE164: string, opts: StyledQrOptions = {}
     })
     .join('');
 
-  // Phone badge: white tile (keeps the cleared area clean) with a purple disc.
+  // Phone badge: white tile (keeps the cleared area clean) with a blue disc.
   const bx = at(badgeStart);
   const bSize = badge * UNIT;
   const cx = bx + bSize / 2;
