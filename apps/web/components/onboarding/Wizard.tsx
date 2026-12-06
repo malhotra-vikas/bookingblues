@@ -824,7 +824,7 @@ export function Wizard({
 
       <StepCard
         number={4}
-        title="Get your KeeprSteady phone number"
+        title="Get your BookingBlues phone number"
         description="A new local US number we'll use to text customers when you miss their call. You'll forward your real business line to it in step 8."
         done={twilioDone}
       >
@@ -1075,14 +1075,14 @@ export function Wizard({
       <StepCard
         number={8}
         title="Forward your real business line"
-        description="When customers call your real number and you don't pick up, your phone carrier sends the call to KeeprSteady. Your phone still rings normally — only missed calls get caught by the AI."
+        description="When customers call your real number and you don't pick up, your phone carrier sends the call to BookingBlues. Your phone still rings normally — only missed calls get caught by the AI."
         done={false}
       >
         {twilioDone ? (
           <CarrierForwarding twilioNumber={op!.twilio_number_e164!} />
         ) : (
           <p className="text-sm text-muted dark:text-slate-400">
-            Get your KeeprSteady number first (step 4) — once you have it we&apos;ll show you the
+            Get your BookingBlues number first (step 4) — once you have it we&apos;ll show you the
             short code to dial on your phone for your carrier.
           </p>
         )}
@@ -1179,7 +1179,7 @@ function FeeBreakdown({
       <div className="font-medium mb-2">For a {fmt(depositCents)} deposit:</div>
       <ul className="space-y-1 text-muted">
         <li className="flex justify-between"><span>Your deposit</span><span className="font-mono">{fmt(depositCents)}</span></li>
-        <li className="flex justify-between"><span>KeeprSteady fee ({platformFeePct}%, on top)</span><span className="font-mono">+{fmt(platformFeeCents)}</span></li>
+        <li className="flex justify-between"><span>BookingBlues fee ({platformFeePct}%, on top)</span><span className="font-mono">+{fmt(platformFeeCents)}</span></li>
         <li className="flex justify-between font-medium text-ink border-t pt-1"><span>Customer pays</span><span className="font-mono">{fmt(customerPaysCents)}</span></li>
         <li className="flex justify-between"><span>Card processing (2.9% + 30¢)</span><span className="font-mono">−{fmt(stripeFeeCents)}</span></li>
         <li className="flex justify-between font-medium text-ink border-t pt-1"><span>You receive</span><span className="font-mono">{fmt(operatorKeepsCents)}</span></li>

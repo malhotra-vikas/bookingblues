@@ -11,7 +11,7 @@ export function Logo({ className }: { className?: string }): JSX.Element {
   return (
     <Image
       src="/logo-mark.png"
-      alt="KeeprSteady"
+      alt="BookingBlues"
       width={40}
       height={40}
       priority

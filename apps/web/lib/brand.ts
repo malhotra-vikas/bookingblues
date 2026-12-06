@@ -11,8 +11,8 @@
  * service rebuilds (Railway redeploys on a variable change). The defaults keep
  * every page working when a variable is unset.
  */
-const DEFAULT_DEMO_BOOKING_URL = 'https://cal.com/brandon-sommer-bpg3fw/30min';
-const DEFAULT_CAREERS_BOOKING_URL = 'https://cal.com/brandon-sommer-bpg3fw/15min';
+const DEFAULT_DEMO_BOOKING_URL = 'https://cal.com/malhotra-vikas/intro-call';
+const DEFAULT_CAREERS_BOOKING_URL = 'https://cal.com/malhotra-vikas/15min';
 
 function urlFromEnv(value: string | undefined, fallback: string): string {
   const v = value?.trim();
@@ -27,21 +27,21 @@ function urlFromEnv(value: string | undefined, fallback: string): string {
 const demoBookingUrl = urlFromEnv(process.env.NEXT_PUBLIC_DEMO_BOOKING_URL, DEFAULT_DEMO_BOOKING_URL);
 
 export const BRAND = {
-  name: 'KeeprSteady',
-  // Registered legal entity behind the KeeprSteady product + the A2P 10DLC brand.
+  name: 'BookingBlues',
+  // Registered legal entity behind the BookingBlues product + the A2P 10DLC brand.
   // Shown site-wide (footer) so the website visibly matches the registered brand
   // for carrier/TCR vetting.
   legalEntity: 'Malhotra Consultants LLC',
-  domain: 'keeprsteady.com',
+  domain: 'bookingblues.com',
   // Optional vanity alias for the missed-calls questionnaire. The page's real
-  // home is keeprsteady.com/survey — Railway must register a custom domain
+  // home is bookingblues.com/survey — Railway must register a custom domain
   // before it can terminate TLS for a hostname, so this subdomain only works if
   // it's either added in Railway (then middleware rewrites its root to /survey)
   // or redirected to the apex at the Cloudflare edge. See docs/SURVEY_SUBDOMAIN.md.
-  surveyHost: 'missedcalls.keeprsteady.com',
-  salesEmail: 'sales@keeprsteady.com',
-  supportEmail: 'support@keeprsteady.com',
-  applyEmail: 'apply@keeprsteady.com',
+  surveyHost: 'missedcalls.bookingblues.com',
+  salesEmail: 'sales@bookingblues.com',
+  supportEmail: 'support@bookingblues.com',
+  applyEmail: 'apply@bookingblues.com',
   // Careers interview / onboarding call (careers page).
   careersBookingUrl: urlFromEnv(process.env.NEXT_PUBLIC_CAREERS_BOOKING_URL, DEFAULT_CAREERS_BOOKING_URL),
   // Client pitch / demo call (header, home, pricing, FAQ, contact, survey ...).
@@ -51,9 +51,13 @@ export const BRAND = {
   // embed script on the parent page sets it up, so a plain iframe showed a
   // blank box (verified in Chrome 2026-11-10). The normal page renders fine.
   demoBookingEmbedUrl: urlFromEnv(process.env.NEXT_PUBLIC_DEMO_BOOKING_EMBED_URL, demoBookingUrl),
-  linkedinUrl: 'https://www.linkedin.com/company/119484231',
-  instagramUrl: 'https://www.instagram.com/keeprsteady/',
-  xUrl: 'https://x.com/KeeprSteady',
+  // Social profiles. The KeeprSteady LinkedIn / Instagram / X accounts stayed
+  // with KeeprSteady when the product moved to the BookingBlues brand
+  // (2026-12). Set a URL once the BookingBlues profile exists; null hides the
+  // icon in the footer and drops it from the Organization JSON-LD.
+  linkedinUrl: null as string | null,
+  instagramUrl: null as string | null,
+  xUrl: null as string | null,
 } as const;
 
 /**

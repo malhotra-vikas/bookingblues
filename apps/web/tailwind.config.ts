@@ -11,7 +11,7 @@ const config: Config = {
         ink: '#0f172a',
         paper: '#ffffff',
         muted: '#64748b',
-        // KeeprSteady brand purple. DEFAULT drives bg-accent / text-accent /
+        // BookingBlues brand purple. DEFAULT drives bg-accent / text-accent /
         // border-accent / bg-accent/N tints. `dark` is the button hover
         // (darker purple); `light` is the dark-mode text shade (readable on
         // slate-950, replaces the old blue-400 pairing).

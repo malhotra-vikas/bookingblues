@@ -5,7 +5,7 @@ import { SalesImpersonateButton } from '../../components/sales/SalesImpersonateB
 import { apiAsUser } from '../../lib/api';
 
 export const metadata: Metadata = {
-  title: 'My leads — KeeprSteady',
+  title: 'My leads — BookingBlues',
   robots: { index: false, follow: false },
 };
 

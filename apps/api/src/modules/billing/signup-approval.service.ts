@@ -24,7 +24,7 @@ export interface ApprovalActor {
 /**
  * Temporary signup approval (SIGNUP_APPROVAL_REQUIRED=true).
  *
- * A new operator can do everything except get a KeeprSteady number (enforced in
+ * A new operator can do everything except get a BookingBlues number (enforced in
  * TwilioProvisioningService) until an admin approves them. Their trial starts
  * at approval, not at checkout:
  *  - checkout → `onSubscription` pushes the Stripe trial end APPROVAL_HOLD_DAYS

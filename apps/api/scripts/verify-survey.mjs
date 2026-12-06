@@ -1,21 +1,21 @@
 /**
- * Verify the missed-calls questionnaire (missedcalls.keeprsteady.com) on a live
+ * Verify the missed-calls questionnaire (missedcalls.bookingblues.com) on a live
  * deployment. No dependencies, no DB access — everything here is an HTTP check.
  *
  *   node scripts/verify-survey.mjs                 # routing + validation only (sends NO email)
  *   node scripts/verify-survey.mjs --submit        # also POSTs one real response (SENDS AN EMAIL)
  *
  * Env overrides (default to prod):
- *   API_BASE=https://api.keeprsteady.com
- *   WEB_BASE=https://keeprsteady.com
- *   SURVEY_BASE=https://missedcalls.keeprsteady.com
+ *   API_BASE=https://api.bookingblues.com
+ *   WEB_BASE=https://bookingblues.com
+ *   SURVEY_BASE=https://missedcalls.bookingblues.com
  *
  * Run the default form any time. Run --submit once after DNS is live, then
  * confirm the email landed in SURVEY_INBOX_EMAIL.
  */
-const API = (process.env.API_BASE || 'https://api.keeprsteady.com').replace(/\/$/, '');
-const WEB = (process.env.WEB_BASE || 'https://keeprsteady.com').replace(/\/$/, '');
-const SURVEY = (process.env.SURVEY_BASE || 'https://missedcalls.keeprsteady.com').replace(/\/$/, '');
+const API = (process.env.API_BASE || 'https://api.bookingblues.com').replace(/\/$/, '');
+const WEB = (process.env.WEB_BASE || 'https://bookingblues.com').replace(/\/$/, '');
+const SURVEY = (process.env.SURVEY_BASE || 'https://missedcalls.bookingblues.com').replace(/\/$/, '');
 const doSubmit = process.argv.includes('--submit');
 
 let failures = 0;
@@ -123,7 +123,7 @@ console.log('\n=== 4. Vanity subdomain (OPTIONAL) ===');
   const r = await probe(`${SURVEY}/`);
   if (!r.ok) {
     warn(`${SURVEY} not set up — ${r.error}`);
-    info('This is optional. keeprsteady.com/survey is the real link and works without it.');
+    info('This is optional. bookingblues.com/survey is the real link and works without it.');
     info('To enable it, see docs/SURVEY_SUBDOMAIN.md "Vanity subdomain".');
   } else if (r.status === 301 || r.status === 302 || r.status === 307 || r.status === 308) {
     const loc = r.headers.get('location') || '';

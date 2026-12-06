@@ -60,7 +60,7 @@ export function PromoteSalesForm(): JSX.Element {
   return (
     <form onSubmit={submit} className="max-w-md space-y-4 rounded-lg border border-slate-200 bg-white p-5">
       <Field id="email" label="User email" type="email" value={email} onChange={setEmail} required
-        hint="The user must already have a KeeprSteady account (signed up)." />
+        hint="The user must already have a BookingBlues account (signed up)." />
       <Field id="slack_user_id" label="Slack user ID" value={slackUserId} onChange={setSlackUserId} required
         hint="Their Slack member ID (e.g. U0123ABCD) — must match #bb-leads claims." />
       <Field id="slack_username" label="Slack username (optional)" value={slackUsername} onChange={setSlackUsername} />

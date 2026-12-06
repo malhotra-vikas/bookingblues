@@ -6,8 +6,8 @@ import { AuthForm } from '../../../components/AuthForm';
 import { BRAND } from '../../../lib/brand';
 
 export const metadata: Metadata = {
-  title: 'Sign In — KeeprSteady',
-  description: 'Sign in to your KeeprSteady dashboard.',
+  title: 'Sign In — BookingBlues',
+  description: 'Sign in to your BookingBlues dashboard.',
   robots: { index: false, follow: true },
   alternates: { canonical: '/login' },
 };

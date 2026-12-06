@@ -65,15 +65,21 @@ export function LegalFooter({ variant }: { variant: 'marketing' | 'auth' }): JSX
             SMS Program
           </Link>
           <span className="inline-flex items-center gap-3">
-            <SocialLink href={BRAND.linkedinUrl} label="KeeprSteady on LinkedIn">
-              <LinkedinIcon />
-            </SocialLink>
-            <SocialLink href={BRAND.instagramUrl} label="KeeprSteady on Instagram">
-              <InstagramIcon />
-            </SocialLink>
-            <SocialLink href={BRAND.xUrl} label="KeeprSteady on X">
-              <XIcon />
-            </SocialLink>
+            {BRAND.linkedinUrl && (
+              <SocialLink href={BRAND.linkedinUrl} label={`${BRAND.name} on LinkedIn`}>
+                <LinkedinIcon />
+              </SocialLink>
+            )}
+            {BRAND.instagramUrl && (
+              <SocialLink href={BRAND.instagramUrl} label={`${BRAND.name} on Instagram`}>
+                <InstagramIcon />
+              </SocialLink>
+            )}
+            {BRAND.xUrl && (
+              <SocialLink href={BRAND.xUrl} label={`${BRAND.name} on X`}>
+                <XIcon />
+              </SocialLink>
+            )}
           </span>
         </nav>
       </div>

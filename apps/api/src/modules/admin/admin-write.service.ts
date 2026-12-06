@@ -894,7 +894,7 @@ export class AdminWriteService {
   // ── subscription charges (platform account, not Connect) ────────────────
 
   /**
-   * The operator's KeeprSteady subscription charges, straight from Stripe —
+   * The operator's BookingBlues subscription charges, straight from Stripe —
    * they aren't in the `payments` table (that's booking deposits only).
    */
   async listSubscriptionCharges(operatorId: string): Promise<SubscriptionCharge[]> {

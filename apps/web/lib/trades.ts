@@ -67,7 +67,7 @@ export const TRADES: readonly Trade[] = [
     business: 'plumbing company',
     metaTitle: 'AI Answering Service for Plumbers — Never Miss a Call',
     metaDescription:
-      'KeeprSteady texts back plumbing customers the second you miss a call, books the job, and adds it to your calendar. Burst pipes, water heaters, drains — booked while you’re under a sink. Free 7-day trial.',
+      'BookingBlues texts back plumbing customers the second you miss a call, books the job, and adds it to your calendar. Burst pipes, water heaters, drains — booked while you’re under a sink. Free 7-day trial.',
     h1: 'The AI dispatcher that books plumbing jobs while you’re on the tools',
     intro: [
       'When you’re elbow-deep under a sink, you can’t answer the phone — and a homeowner with a burst pipe calls the next plumber on Google in under a minute. That missed call is a missed job, often an emergency job worth hundreds.',
@@ -96,7 +96,7 @@ export const TRADES: readonly Trade[] = [
     faq: [
       {
         q: 'Can it handle after-hours plumbing emergencies?',
-        a: 'Yes. Most plumbing emergencies — burst pipes, no hot water, sewage backups — happen nights and weekends. KeeprSteady responds instantly, flags the emergency to you, and books the soonest available slot (or a life-safety situation is handed straight to a human).',
+        a: 'Yes. Most plumbing emergencies — burst pipes, no hot water, sewage backups — happen nights and weekends. BookingBlues responds instantly, flags the emergency to you, and books the soonest available slot (or a life-safety situation is handed straight to a human).',
       },
       {
         q: 'Will it know the difference between a leaky faucet and a flooded basement?',
@@ -112,7 +112,7 @@ export const TRADES: readonly Trade[] = [
     business: 'HVAC company',
     metaTitle: 'AI Answering Service for HVAC Contractors — Book More Calls',
     metaDescription:
-      'KeeprSteady answers missed HVAC calls by text in seconds — no heat, no AC, system installs — books the job and adds it to your calendar. Capture peak-season demand you’re too busy to answer. Free 7-day trial.',
+      'BookingBlues answers missed HVAC calls by text in seconds — no heat, no AC, system installs — books the job and adds it to your calendar. Capture peak-season demand you’re too busy to answer. Free 7-day trial.',
     h1: 'Book every no-heat and no-AC call — even at peak season',
     intro: [
       'On the first 95° day of summer or the first hard freeze, your phone rings off the hook and your techs are slammed. The calls you can’t pick up go straight to the competitor who answered — right when demand (and ticket size) is highest.',
@@ -141,7 +141,7 @@ export const TRADES: readonly Trade[] = [
     faq: [
       {
         q: 'Can it keep up when every call comes in on the same hot day?',
-        a: 'That’s exactly when it earns its keep. KeeprSteady answers every missed call in parallel by text, so a heat-wave rush that would overflow your office instead becomes a full schedule.',
+        a: 'That’s exactly when it earns its keep. BookingBlues answers every missed call in parallel by text, so a heat-wave rush that would overflow your office instead becomes a full schedule.',
       },
       {
         q: 'Does it understand HVAC-specific questions?',
@@ -156,7 +156,7 @@ export const TRADES: readonly Trade[] = [
     business: 'electrical company',
     metaTitle: 'AI Answering Service for Electricians — Never Miss a Job',
     metaDescription:
-      'KeeprSteady texts back electrical customers the moment you miss a call, screens for safety issues, and books the job to your calendar. Panels, outages, EV chargers — captured while you’re on a ladder. Free 7-day trial.',
+      'BookingBlues texts back electrical customers the moment you miss a call, screens for safety issues, and books the job to your calendar. Panels, outages, EV chargers — captured while you’re on a ladder. Free 7-day trial.',
     h1: 'Book electrical jobs without stopping to answer the phone',
     intro: [
       'You can’t take a call with your hands in a panel — and a homeowner with a dead circuit or a burning smell isn’t going to leave a voicemail. They call the next licensed electrician who picks up.',
@@ -200,7 +200,7 @@ export const TRADES: readonly Trade[] = [
     business: 'roofing company',
     metaTitle: 'AI Answering Service for Roofers — Capture Storm Calls',
     metaDescription:
-      'KeeprSteady texts back roofing leads instantly — leaks, storm damage, replacements — books the inspection and adds it to your calendar. Never lose a post-storm call to a competitor again. Free 7-day trial.',
+      'BookingBlues texts back roofing leads instantly — leaks, storm damage, replacements — books the inspection and adds it to your calendar. Never lose a post-storm call to a competitor again. Free 7-day trial.',
     h1: 'Turn every storm call into a booked roof inspection',
     intro: [
       'After a storm, the phones light up — and whoever books the inspection first usually wins the job. If your crew is on a roof and the office is swamped, those high-intent leads go to the competitor who answered.',
@@ -245,7 +245,7 @@ export const TRADES: readonly Trade[] = [
     ctaHeading: 'Stop losing garage-door jobs to voicemail',
     metaTitle: 'AI Answering Service for Garage Door Companies',
     metaDescription:
-      'KeeprSteady texts back garage-door customers instantly — broken springs, stuck doors, openers — books the repair and adds it to your calendar. Capture the same-day urgency you can’t answer on a job. Free 7-day trial.',
+      'BookingBlues texts back garage-door customers instantly — broken springs, stuck doors, openers — books the repair and adds it to your calendar. Capture the same-day urgency you can’t answer on a job. Free 7-day trial.',
     h1: 'Book garage-door repairs while your techs are on calls',
     intro: [
       'A stuck garage door is a same-day problem — the customer can’t get their car out, or the house isn’t secure — so they call down the list until someone picks up. Miss that call and the job is gone in minutes.',
@@ -349,7 +349,7 @@ export const TRADES: readonly Trade[] = [
       },
       {
         q: 'Does it replace my Scope of Appointment?',
-        a: 'No. KeeprSteady books the appointment and collects intake. It doesn’t take a Scope of Appointment or discuss plans, so keep your existing SOA process for the call itself.',
+        a: 'No. BookingBlues books the appointment and collects intake. It doesn’t take a Scope of Appointment or discuss plans, so keep your existing SOA process for the call itself.',
       },
       {
         q: 'Can it keep up during AEP?',
@@ -367,7 +367,7 @@ export const TRADES: readonly Trade[] = [
     primaryCta: 'demo',
     metaTitle: 'QR Lead Capture for FMOs — Turn Table Traffic into Verified Appointments',
     metaDescription:
-      'A “scan to call” QR code for FMO retail tables and events. KeeprSteady qualifies every walk-up by SMS, collects Medicare intake and books verified phone appointments on your agents’ calendars, with optional HIPAA/PHI compliance and deep CRM integrations. Book a demo.',
+      'A “scan to call” QR code for FMO retail tables and events. BookingBlues qualifies every walk-up by SMS, collects Medicare intake and books verified phone appointments on your agents’ calendars, with optional HIPAA/PHI compliance and deep CRM integrations. Book a demo.',
     h1: 'Turn table traffic into verified appointments—without the sales friction',
     intro: [
       `Whether your agents are working a retail kiosk, grocery store table, or community event, cold walk-ups create friction. Instead of your agents spending 15 minutes playing receptionist—or watching prospects walk away while they are tied up—${BRAND.name} automates the qualification conversation via SMS. Prospects self-qualify in seconds, and your agents leave with verified appointments with qualified leads already on their calendar—complete with optional HIPAA/PHI compliance and deep integrations tailored to your stack.`,

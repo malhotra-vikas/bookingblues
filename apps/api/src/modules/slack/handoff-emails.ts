@@ -2,7 +2,7 @@
  * Emails sent when the bot hands a caller to a person ("I've passed your message
  * to the team — someone will reach out shortly"). The #hitl Slack alarm is the
  * team's main channel; these emails make sure the operator (who owns the
- * customer) and the KeeprSteady admins hear about it too, even when Slack is
+ * customer) and the BookingBlues admins hear about it too, even when Slack is
  * down or nobody is watching it. Pure builders, no I/O.
  */
 import parsePhoneNumber from 'libphonenumber-js';
@@ -111,7 +111,7 @@ export function handoffEmails(args: {
     facts: [['Caller', phone]],
     why: args.content.operator.why,
     steps: [
-      `Call or text the caller at ${phone}. Check the conversation first: the KeeprSteady team was alerted too and may already have texted them from your KeeprSteady number.`,
+      `Call or text the caller at ${phone}. Check the conversation first: the BookingBlues team was alerted too and may already have texted them from your BookingBlues number.`,
       ...args.content.operator.steps,
     ],
     cta: { label: 'View the conversation', href: `${args.appUrl}/conversations/${args.conversationId}` },

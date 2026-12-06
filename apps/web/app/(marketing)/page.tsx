@@ -36,15 +36,15 @@ export default async function HomePage(): Promise<JSX.Element> {
     })),
   };
   // HowTo schema — the 4-step booking flow. Helps AI answer engines summarize
-  // "how does KeeprSteady work?" accurately.
+  // "how does BookingBlues work?" accurately.
   const howToJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'HowTo',
     name: `How ${BRAND.name} books your missed calls`,
     description: `${BRAND.name} turns a missed call into a booked appointment automatically over SMS.`,
     step: [
-      { '@type': 'HowToStep', name: 'Miss a call', text: 'A customer calls and you can’t pick up; the call forwards to your KeeprSteady number.' },
-      { '@type': 'HowToStep', name: 'Text back instantly', text: 'KeeprSteady texts the caller back within seconds and asks the right questions for your business: the job details for a trade, or the intake a Medicare agent needs.' },
+      { '@type': 'HowToStep', name: 'Miss a call', text: 'A customer calls and you can’t pick up; the call forwards to your BookingBlues number.' },
+      { '@type': 'HowToStep', name: 'Text back instantly', text: 'BookingBlues texts the caller back within seconds and asks the right questions for your business: the job details for a trade, or the intake a Medicare agent needs.' },
       { '@type': 'HowToStep', name: 'Book the appointment', text: 'The AI checks your Google Calendar availability and books the appointment (home services can optionally collect a deposit).' },
       { '@type': 'HowToStep', name: 'Confirm', text: 'The appointment lands on your Google Calendar with the caller’s details; both sides get confirmations and a 24-hour reminder.' },
     ],

@@ -92,7 +92,7 @@ describe('pages', () => {
       when: describeWhen(appt.startIso, appt.endIso, 'America/New_York'),
       callNote: null,
       googleUrl: 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=x',
-      icsUrl: 'https://api.keeprsteady.com/v1/appointments/x.ics',
+      icsUrl: 'https://api.bookingblues.com/v1/appointments/x.ics',
     });
     expect(page).toContain('Tue, Nov 17, 9:00 AM – 10:00 AM');
     expect(page).toContain('Add to Google Calendar');

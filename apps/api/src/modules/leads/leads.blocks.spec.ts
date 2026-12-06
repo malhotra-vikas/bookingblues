@@ -5,7 +5,7 @@ const base = {
   email: 'op@example.com',
   businessName: 'Zeus Electrical',
   phoneE164: '+14155551234',
-  adminUrl: 'https://keeprsteady.com/admin/leads',
+  adminUrl: 'https://bookingblues.com/admin/leads',
 };
 
 type Block = { type?: string; block_id?: string; elements?: Array<{ action_id?: string }> };

@@ -22,7 +22,7 @@ export default async function QrPosterPage(): Promise<JSX.Element> {
       <div className="space-y-3">
         <h1 className="text-2xl font-semibold dark:text-slate-100">Call-us poster</h1>
         <p className="text-sm text-muted dark:text-slate-400">
-          Your poster is available once your KeeprSteady number is set up.{' '}
+          Your poster is available once your BookingBlues number is set up.{' '}
           <Link href="/onboarding" className="text-accent dark:text-accent-light">
             Go to onboarding
           </Link>

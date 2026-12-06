@@ -16,7 +16,7 @@ export async function fetchOperatorEmail(db: AuthAdminClient, userId: string): P
 }
 
 /**
- * Every KeeprSteady admin's email (auth users with `app_metadata.role = 'admin'`),
+ * Every BookingBlues admin's email (auth users with `app_metadata.role = 'admin'`),
  * looked up live so promoting/demoting an admin needs no config change.
  */
 export async function fetchAdminEmails(db: AuthAdminClient): Promise<string[]> {

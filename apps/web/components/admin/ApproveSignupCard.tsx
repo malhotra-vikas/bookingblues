@@ -54,7 +54,7 @@ export function ApproveSignupCard({ operator }: Props): JSX.Element {
         <div>
           <h2 className="text-sm font-semibold text-amber-900 dark:text-amber-200">Waiting for approval</h2>
           <p className="mt-1 text-sm text-amber-900 dark:text-amber-200">
-            {operator.business_name} can set everything up except their KeeprSteady number.
+            {operator.business_name} can set everything up except their BookingBlues number.
             {trialing && operator.has_subscription ? ' Their trial is on hold, so their card is not charged.' : ''}
           </p>
         </div>

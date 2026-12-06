@@ -2,10 +2,10 @@ import QRCode from 'qrcode';
 
 /**
  * "Call us" QR code for an operator. Scanning it offers to CALL the operator's
- * KeeprSteady (Twilio) number, which runs the existing missed-call flow
+ * BookingBlues (Twilio) number, which runs the existing missed-call flow
  * unchanged: greeting → press-1 SMS consent → opening text → AI booking.
  *
- * It points at the KeeprSteady number, not the operator's own phone: calling
+ * It points at the BookingBlues number, not the operator's own phone: calling
  * the operator would ring them first, and if they answered the flow wouldn't
  * start. No server side and no tracking (a plain `tel:` link). ADR 0011.
  */

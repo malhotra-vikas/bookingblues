@@ -54,7 +54,7 @@ export function buildIcs(ev: CalendarEvent, nowIso: string = new Date().toISOStr
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//KeeprSteady//Appointments//EN',
+    'PRODID:-//BookingBlues//Appointments//EN',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     'BEGIN:VEVENT',

@@ -27,6 +27,23 @@ const nextConfig = {
   // already shared (emails, flyers, QR codes) and search rankings carry over.
   async redirects() {
     return [
+      // Old brand domain (KeeprSteady, renamed to BookingBlues 2026-12). While
+      // keeprsteady.com / www / missedcalls still point at this web service,
+      // send every path (assets included) to the same path on the new domain.
+      // api.keeprsteady.com is served by the API service, not here, so Twilio /
+      // Stripe / Google callbacks on the old API host are unaffected.
+      {
+        source: '/:path*',
+        has: [{ type: 'host', value: '(www\\.)?keeprsteady\\.com' }],
+        destination: 'https://bookingblues.com/:path*',
+        statusCode: 301,
+      },
+      {
+        source: '/:path*',
+        has: [{ type: 'host', value: 'missedcalls\\.keeprsteady\\.com' }],
+        destination: 'https://bookingblues.com/survey',
+        statusCode: 301,
+      },
       { source: '/for/medicare-agents', destination: '/for/insurance-agents', permanent: true },
     ];
   },

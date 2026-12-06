@@ -1,6 +1,6 @@
 /**
  * Usage + billing alert emails (#usage-metering). Pure builders: every email has
- * an operator-facing version and a shorter internal version for KeeprSteady
+ * an operator-facing version and a shorter internal version for BookingBlues
  * admins. Bodies never include caller data — only counts and amounts.
  */
 import { brandedEmailHtml, escapeHtml } from '../../common/email/email-layout';

@@ -69,10 +69,10 @@ Nothing here charges anyone. These objects are inert until the API's
 cd apps/api
 # dry-run
 node -r dotenv/config scripts/stripe-golive-create.mjs \
-  --api-url https://api.keeprsteady.com dotenv_config_path=../../.env.golive.local
+  --api-url https://api.bookingblues.com dotenv_config_path=../../.env.golive.local
 # create
 node -r dotenv/config scripts/stripe-golive-create.mjs --apply \
-  --api-url https://api.keeprsteady.com dotenv_config_path=../../.env.golive.local
+  --api-url https://api.bookingblues.com dotenv_config_path=../../.env.golive.local
 ```
 
 > `--api-url` is **required in practice**: `.env.local` sets
@@ -100,8 +100,8 @@ the wrong moment to also change what we subscribe to.
 
 | Endpoint | URL | Events |
 |---|---|---|
-| Platform | `https://api.keeprsteady.com/webhooks/stripe` | 10 (checkout + subscription + invoice lifecycle) |
-| Connect (`connect: true`) | `https://api.keeprsteady.com/webhooks/stripe/connect` | 4 (`account.updated`, `payment_intent.succeeded`, `payment_intent.payment_failed`, `charge.refunded`) |
+| Platform | `https://api.bookingblues.com/webhooks/stripe` | 10 (checkout + subscription + invoice lifecycle) |
+| Connect (`connect: true`) | `https://api.bookingblues.com/webhooks/stripe/connect` | 4 (`account.updated`, `payment_intent.succeeded`, `payment_intent.payment_failed`, `charge.refunded`) |
 
 > ⚠️ Stripe returns a webhook **signing secret only at creation time**. The
 > script prints it once. If an endpoint already exists it cannot re-read the
@@ -117,7 +117,7 @@ The script prints a ready-to-paste block of every env var it produced.
       **loss liability** (this was done in test; live is separate).
 - [ ] **Public business name / statement descriptor** — currently the live
       dashboard display name is **`bookingblues`**, which is what shows on a
-      subscriber's card statement. Change to **KeeprSteady**.
+      subscriber's card statement. Change to **BookingBlues**.
 - [ ] **Customer Portal** → configure in live (cancel / update payment method /
       switch plan). The portal has separate test and live configuration; if it's
       unconfigured in live, `GET /v1/billing/portal-session` will fail.
@@ -203,7 +203,7 @@ Unavoidable; test `acct_…` IDs don't exist in live.
 
 ## 5. Verify
 
-- [ ] `GET https://api.keeprsteady.com/v1/health` → 200.
+- [ ] `GET https://api.bookingblues.com/v1/health` → 200.
 - [ ] `/pricing` shows $199 / $650 / $1,499 and the Founding banner (if promo on).
 - [ ] Stripe dashboard is in **live** mode → Checkout a real card on the cheapest
       plan → subscription appears live, `operators` row gets the live

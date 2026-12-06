@@ -1,4 +1,4 @@
-# Missed-calls questionnaire — `missedcalls.keeprsteady.com`
+# Missed-calls questionnaire — `missedcalls.bookingblues.com`
 
 Six-question research survey linked from the outbound lead email. Responses are
 **emailed** to `SURVEY_INBOX_EMAIL` (one or more addresses) via Resend — there is
@@ -7,7 +7,7 @@ an ongoing funnel).
 
 ## Where it lives
 
-**The questionnaire's real home is `https://keeprsteady.com/survey`.** It is a
+**The questionnaire's real home is `https://bookingblues.com/survey`.** It is a
 page in the existing `web` app — no new Railway service, no DNS required. It
 works the moment the app deploys.
 
@@ -24,9 +24,9 @@ and nothing depends on it.
 
 | Request | Result |
 |---|---|
-| `keeprsteady.com/survey` | **serves the questionnaire** ← use this link |
-| `missedcalls.keeprsteady.com/` | only if you set up the alias below |
-| `missedcalls.keeprsteady.com/<other path>` | 308 → `keeprsteady.com/<same path>` (Railway route only) |
+| `bookingblues.com/survey` | **serves the questionnaire** ← use this link |
+| `missedcalls.bookingblues.com/` | only if you set up the alias below |
+| `missedcalls.bookingblues.com/<other path>` | 308 → `bookingblues.com/<same path>` (Railway route only) |
 
 The subdomain host is matched on its **leading label** (`missedcalls.`), so
 Railway preview domains and a local `missedcalls.localhost:3000` work without
@@ -47,16 +47,16 @@ needs to know the hostname.
    redirect-only sink) is the conventional choice. Proxied is **required** here:
    the redirect rule and Universal SSL only apply to proxied records.
 2. Rules → Redirect Rules → Create:
-   - When: `Hostname` equals `missedcalls.keeprsteady.com`
-   - Then: Static redirect → `https://keeprsteady.com/survey`, status **301**
+   - When: `Hostname` equals `missedcalls.bookingblues.com`
+   - Then: Static redirect → `https://bookingblues.com/survey`, status **301**
 3. Universal SSL already covers one level of subdomain, so TLS just works.
 
 **Option B — Railway custom domain.** If Railway will accept it (custom-domain
 count is plan-limited, which is the usual reason it refuses), add
-`missedcalls.keeprsteady.com` on the `web` service, then add the Cloudflare
+`missedcalls.bookingblues.com` on the `web` service, then add the Cloudflare
 `CNAME` it gives you as **DNS-only (grey cloud)** — a proxied record with a
 challenge enabled returns `403 cf-mitigated: challenge` to non-JS clients, which
-is what already bit `api.keeprsteady.com` and the web root. Middleware then
+is what already bit `api.bookingblues.com` and the web root. Middleware then
 rewrites the subdomain's root to `/survey`.
 
 Either option is verified by `node apps/api/scripts/verify-survey.mjs`, which
@@ -74,15 +74,15 @@ Files:
 
 ## Go-live checklist
 
-1. **Nothing to do for the page itself** — `keeprsteady.com/survey` is live on
+1. **Nothing to do for the page itself** — `bookingblues.com/survey` is live on
    deploy. The vanity subdomain above is optional and can come later (or never).
 
 2. **Env** — set on the `api` service if the default isn't wanted. Accepts a
    **comma-separated list** for multiple recipients (all on one `To:` line, so a
    reply reaches the whole list; whitespace around commas is ignored):
    ```
-   SURVEY_INBOX_EMAIL=sales@keeprsteady.com                          # default
-   SURVEY_INBOX_EMAIL=sales@keeprsteady.com,vikas@keeprsteady.com    # multiple
+   SURVEY_INBOX_EMAIL=sales@bookingblues.com                          # default
+   SURVEY_INBOX_EMAIL=sales@bookingblues.com,vikas@bookingblues.com    # multiple
    ```
    Every address is validated at boot — one malformed entry and the API refuses
    to start (CLAUDE.md §7), so check the deploy logs after changing it.
@@ -103,17 +103,17 @@ Files:
 Bare link (anonymous is allowed and expected):
 
 ```
-https://keeprsteady.com/survey
+https://bookingblues.com/survey
 ```
 
 Prefilled + attributed — recommended for a known lead, since it removes typing
 and tags the response to the campaign:
 
 ```
-https://keeprsteady.com/survey?email={{email}}&name={{first_name}}&business={{business}}&src=lead-email-2026-07
+https://bookingblues.com/survey?email={{email}}&name={{first_name}}&business={{business}}&src=lead-email-2026-07
 ```
 
-If you set up the vanity subdomain, `https://missedcalls.keeprsteady.com/` works
+If you set up the vanity subdomain, `https://missedcalls.bookingblues.com/` works
 too and carries the same query params through the redirect — but the apex link
 above works today and needs no DNS.
 

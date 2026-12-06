@@ -209,7 +209,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }): JSX.Element {
           id="consent-help"
           className="text-[11px] text-slate-500 dark:text-slate-400 text-center leading-relaxed"
         >
-          By starting your trial, you authorize KeeprSteady to charge your card the plan rate
+          By starting your trial, you authorize BookingBlues to charge your card the plan rate
           after your 7-day free trial ends. Deposit collection is on by default on Crew
           (disableable in onboarding) and mandatory on Fleet.
         </p>

@@ -4,7 +4,7 @@ import { MissedCallsSurvey } from '../../components/survey/MissedCallsSurvey';
 import { BRAND } from '../../lib/brand';
 
 /**
- * Missed-calls questionnaire, served at https://missedcalls.keeprsteady.com
+ * Missed-calls questionnaire, served at https://missedcalls.bookingblues.com
  * (middleware rewrites that host's root here) and linked from the outbound
  * lead email.
  *
@@ -13,7 +13,7 @@ import { BRAND } from '../../lib/brand';
  * crawlable copy on a second hostname would split ranking signals.
  */
 export const metadata: Metadata = {
-  // Bare title — the root layout's template appends "— KeeprSteady".
+  // Bare title — the root layout's template appends "— BookingBlues".
   title: 'Quick questions on missed calls',
   description:
     'Six quick questions about the calls your business misses. Takes about a minute — no signup, answer anonymously if you like.',
@@ -47,7 +47,7 @@ function param(
 export default async function SurveyPage({ searchParams }: PageProps): Promise<JSX.Element> {
   const sp = await searchParams;
   // Prefill from the emailed link, e.g.
-  // https://missedcalls.keeprsteady.com/?email=…&name=…&business=…&src=lead-email-jul
+  // https://missedcalls.bookingblues.com/?email=…&name=…&business=…&src=lead-email-jul
   const prefill = {
     email: param(sp, 'email', 160),
     name: param(sp, 'name', 120),
