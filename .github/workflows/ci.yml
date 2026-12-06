@@ -1,6 +1,10 @@
 name: CI
 
 on:
+  # Every PR into main gets the full gate before merge (merging deploys prod
+  # via Railway). No secrets are used, so fork PRs are safe to run.
+  pull_request:
+    branches: [main]
   push:
     branches: [main]
   workflow_dispatch: {} # allow manual runs from the Actions tab
