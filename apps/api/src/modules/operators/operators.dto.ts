@@ -10,7 +10,13 @@ const Interval = z
 
 const DayKey = z.enum(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']);
 
-export const BusinessHoursSchema = z.record(DayKey, z.array(Interval));
+// Length is checked before any element is validated: zod 3 keeps validating every
+// element after a failed .max(), so an oversized array of bad intervals would
+// still build one issue per element (GHSA-mrhx-c7xc-m3w5, no zod 3 fix). The
+// pipe stops at the length check. Real schedules use 1-3 intervals per day.
+export const MAX_INTERVALS_PER_DAY = 12;
+const DayIntervals = z.array(z.unknown()).max(MAX_INTERVALS_PER_DAY).pipe(z.array(Interval));
+export const BusinessHoursSchema = z.record(DayKey, DayIntervals);
 export type BusinessHours = z.infer<typeof BusinessHoursSchema>;
 
 function isIanaTimezone(tz: string): boolean {
