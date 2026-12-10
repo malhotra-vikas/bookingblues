@@ -80,7 +80,7 @@ export default async function TradePage({
     })),
   };
   // Service schema — describes the answering service for this specific trade so
-  // AI engines can answer "answering service for {trade}" with KeeprSteady.
+  // AI engines can answer "answering service for {trade}" with BookingBlues.
   const serviceJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Service',

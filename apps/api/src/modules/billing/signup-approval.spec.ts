@@ -95,7 +95,7 @@ function setup(opts: {
         listUsers: () =>
           Promise.resolve({
             data: {
-              users: (opts.admins ?? ['boss@keeprsteady.com']).map((email) => ({
+              users: (opts.admins ?? ['boss@bookingblues.com']).map((email) => ({
                 email,
                 app_metadata: { role: 'admin' },
               })),
@@ -113,7 +113,7 @@ function setup(opts: {
   const env = {
     SIGNUP_APPROVAL_REQUIRED: opts.gate ?? true,
     TRIAL_DAYS: opts.trialDays ?? 7,
-    APP_URL: 'https://keeprsteady.com/',
+    APP_URL: 'https://bookingblues.com/',
   };
   const service = new SignupApprovalService(
     stripe as never,
@@ -155,11 +155,11 @@ describe('SignupApprovalService.onSubscription', () => {
     expect(email.send).toHaveBeenCalledTimes(1);
     expect(email.send).toHaveBeenCalledWith(
       expect.objectContaining({
-        to: ['boss@keeprsteady.com'],
+        to: ['boss@bookingblues.com'],
         subject: 'New signup waiting for approval: Acme Plumbing',
       }),
     );
-    expect(String(email.send.mock.calls[0][0].html)).toContain('https://keeprsteady.com/admin/operators/op_1');
+    expect(String(email.send.mock.calls[0][0].html)).toContain('https://bookingblues.com/admin/operators/op_1');
     expect(row.approval_requested_at).toBe(NOW.toISOString());
 
     // The hold fires subscription.updated: already held, already emailed → nothing more.
@@ -225,7 +225,7 @@ describe('SignupApprovalService.approve', () => {
       }),
     );
     expect(email.send).toHaveBeenCalledWith(
-      expect.objectContaining({ to: 'owner@acme.test', subject: 'You’re approved: pick your KeeprSteady number' }),
+      expect.objectContaining({ to: 'owner@acme.test', subject: 'You’re approved: pick your BookingBlues number' }),
     );
     expect(String(email.send.mock.calls[0][0].text)).toContain('December 11, 2026');
   });

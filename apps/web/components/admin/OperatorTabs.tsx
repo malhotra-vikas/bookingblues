@@ -412,7 +412,7 @@ function PaymentsTab({ operatorId }: { operatorId: string }): JSX.Element {
           <div className="space-y-3">
             <p>
               Issues a full refund to the caller on the operator's Stripe Connect account, and
-              reverses KeeprSteady' application fee. Cannot be undone.
+              reverses BookingBlues' application fee. Cannot be undone.
             </p>
             <label className="block text-xs text-muted dark:text-slate-400">
               Reason (required, recorded in audit log)
@@ -449,7 +449,7 @@ function PaymentsTab({ operatorId }: { operatorId: string }): JSX.Element {
   );
 }
 
-/** KeeprSteady subscription charges (platform Stripe account), read live from Stripe. */
+/** BookingBlues subscription charges (platform Stripe account), read live from Stripe. */
 function SubscriptionChargesSection({ operatorId }: { operatorId: string }): JSX.Element {
   const [rows, setRows] = useState<SubscriptionCharge[] | null>(null);
   const [confirmFor, setConfirmFor] = useState<SubscriptionCharge | null>(null);

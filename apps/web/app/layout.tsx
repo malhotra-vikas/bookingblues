@@ -18,7 +18,7 @@ const ORG_JSONLD = {
   logo: `${SITE}/icon-512.png`,
   description:
     'AI booking assistant for home-service businesses and Medicare & insurance agents — texts back missed calls, books the appointment, and adds it to Google Calendar.',
-  sameAs: [BRAND.linkedinUrl, BRAND.instagramUrl, BRAND.xUrl],
+  sameAs: [BRAND.linkedinUrl, BRAND.instagramUrl, BRAND.xUrl].filter((u): u is string => Boolean(u)),
   contactPoint: {
     '@type': 'ContactPoint',
     email: BRAND.supportEmail,

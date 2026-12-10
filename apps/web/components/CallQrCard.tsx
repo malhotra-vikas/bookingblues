@@ -8,7 +8,7 @@ const CAPTION = 'SCAN TO CALL';
 
 interface Props {
   readonly businessName: string;
-  /** The operator's KeeprSteady number; null until provisioned. */
+  /** The operator's BookingBlues number; null until provisioned. */
   readonly twilioNumberE164: string | null;
 }
 
@@ -25,7 +25,7 @@ function download(href: string, filename: string): void {
 }
 
 /**
- * Settings card: a QR code that, when scanned, calls the operator's KeeprSteady
+ * Settings card: a QR code that, when scanned, calls the operator's BookingBlues
  * number, so the caller gets the usual "we'll text you" flow. Preview,
  * PNG/SVG download and a printable poster.
  */
@@ -40,7 +40,7 @@ export function CallQrCard({ businessName, twilioNumberE164 }: Props): JSX.Eleme
   if (!twilioNumberE164) {
     return (
       <p className="text-sm text-muted dark:text-slate-400">
-        Your QR code appears here once your KeeprSteady number is set up (onboarding step 3).
+        Your QR code appears here once your BookingBlues number is set up (onboarding step 3).
       </p>
     );
   }
@@ -74,7 +74,7 @@ export function CallQrCard({ businessName, twilioNumberE164 }: Props): JSX.Eleme
       <div className="space-y-2 text-sm dark:text-slate-200">
         <p>
           When a customer scans this, their phone offers to call{' '}
-          <strong>{formatPhone(twilioNumberE164)}</strong>, your KeeprSteady number. They get the same
+          <strong>{formatPhone(twilioNumberE164)}</strong>, your BookingBlues number. They get the same
           experience as a missed call: a short greeting, then a text to book.
         </p>
         <p className="text-xs text-muted dark:text-slate-400">
