@@ -3,9 +3,9 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "build": "next build",
-    "dev": "next dev -p 3000",
-    "start": "next start",
+    "build": "node init && next build",
+    "dev": "node init && next dev -p 3000",
+    "start": "node init && next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "echo 'no web tests yet' && exit 0",

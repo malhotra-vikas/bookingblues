@@ -5,13 +5,10 @@ build
 .next
 .turbo
 coverage
-.env
-.env.local
 .env.*.local
 .DS_Store
 *.log
 *.tsbuildinfo
-.vscode
 .idea
 .supabase
 apps/web/.next/
@@ -29,3 +26,4 @@ apps/api/test/**/*.js
 apps/api/test/**/*.d.ts
 apps/api/test/**/*.js.map
 apps/api/test/**/*.d.ts.map
+config.bat
