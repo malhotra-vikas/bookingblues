@@ -10,7 +10,7 @@ import { z } from 'zod';
  */
 export const CONSENT_VERSION = 'sms-consent-2026-06-22';
 export const CONSENT_TEXT =
-  'I agree to receive recurring automated text messages from KeeprSteady about ' +
+  'I agree to receive recurring automated text messages from BookingBlues about ' +
   'scheduling my service appointment. Message frequency varies. Message and data ' +
   'rates may apply. Reply STOP to opt out, HELP for help.';
 

@@ -4,7 +4,7 @@ import { ApplyForm } from '../../../components/careers/ApplyForm';
 import { BRAND } from '../../../lib/brand';
 
 export const metadata: Metadata = {
-  title: 'Careers — KeeprSteady',
+  title: 'Careers — BookingBlues',
   description:
     'Sell an AI dispatcher that sells itself. Direct Marketing Representative — 1099, remote, straight commission with 25% residuals on every signed lead for as long as they stay a customer.',
   alternates: { canonical: '/careers' },

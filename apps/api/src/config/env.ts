@@ -114,7 +114,7 @@ const baseSchema = z.object({
   // its +tag and Gmail-dot aliases (malhotra.vikas@gmail.com → malhotra.vikas+3@…).
   TRIAL_GUARD_EXEMPT_EMAILS: z.string().optional(),
   // Temporary: new signups wait for an admin to approve them before they can get
-  // a KeeprSteady number, and their trial starts at approval
+  // a BookingBlues number, and their trial starts at approval
   // (billing/signup-approval.service.ts). Unset / "false" = open signups.
   SIGNUP_APPROVAL_REQUIRED: z
     .enum(['true', 'false'])
@@ -133,11 +133,11 @@ const baseSchema = z.object({
   EMAIL_FROM: z.string().optional(),
   // Inbox(es) that receive careers applications from /careers. Comma-separated
   // for multiple recipients (one To: line). Parsed to a string[].
-  CAREERS_INBOX_EMAIL: emailList('CAREERS_INBOX_EMAIL', 'apply@keeprsteady.com'),
+  CAREERS_INBOX_EMAIL: emailList('CAREERS_INBOX_EMAIL', 'apply@bookingblues.com'),
   // Inbox(es) that receive missed-calls questionnaire responses submitted at
-  // missedcalls.keeprsteady.com. Comma-separated for multiple recipients — they
+  // missedcalls.bookingblues.com. Comma-separated for multiple recipients — they
   // all go on one To: line, so replies thread to everyone. Parsed to a string[].
-  SURVEY_INBOX_EMAIL: emailList('SURVEY_INBOX_EMAIL', 'sales@keeprsteady.com'),
+  SURVEY_INBOX_EMAIL: emailList('SURVEY_INBOX_EMAIL', 'sales@bookingblues.com'),
 
   // Shared secret guarding internal cron endpoints (daily summary etc.).
   // External cron (Railway, EasyCron, etc.) sends `X-Cron-Secret: <value>`.

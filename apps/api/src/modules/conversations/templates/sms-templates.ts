@@ -341,7 +341,7 @@ export function emergencyAlertSms(args: {
     `🚨 EMERGENCY CALL — ${args.businessName}\n` +
     `Caller •••${args.callerLast4} reports: ${args.reason}.\n` +
     `Call them back: ${args.callerFrom}\n` +
-    `(KeeprSteady AI is also responding to keep them engaged until you do.)`
+    `(BookingBlues AI is also responding to keep them engaged until you do.)`
   );
 }
 

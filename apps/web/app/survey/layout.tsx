@@ -6,7 +6,7 @@ import { BRAND } from '../../lib/brand';
 
 /**
  * Standalone chrome for the survey subdomain. Deliberately NOT the marketing
- * layout: its nav links are root-relative, and on missedcalls.keeprsteady.com
+ * layout: its nav links are root-relative, and on missedcalls.bookingblues.com
  * they'd point at paths this host doesn't serve. Everything here is an absolute
  * link back to the apex domain.
  */

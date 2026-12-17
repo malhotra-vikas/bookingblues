@@ -8,8 +8,8 @@ import { TRIAL_COPY } from '../../../lib/brand';
 import { getPromo } from '../../../lib/plans';
 
 export const metadata: Metadata = {
-  title: 'Start Free Trial — KeeprSteady',
-  description: 'Create your KeeprSteady account. 7-day free trial, no charge until day 8.',
+  title: 'Start Free Trial — BookingBlues',
+  description: 'Create your BookingBlues account. 7-day free trial, no charge until day 8.',
   robots: { index: false, follow: true },
   alternates: { canonical: '/signup' },
 };

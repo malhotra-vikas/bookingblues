@@ -7,7 +7,7 @@ import { BRAND } from '../lib/brand';
  * surfaces, and point crawlers at the sitemap. Served at /robots.txt.
  *
  * AEO: we explicitly WELCOME the AI answer-engine crawlers (ChatGPT, Claude,
- * Perplexity, Gemini/Google) so KeeprSteady can be cited and recommended inside
+ * Perplexity, Gemini/Google) so BookingBlues can be cited and recommended inside
  * their answers. Each gets the same access as a normal crawler (public pages
  * only; app/auth routes stay private).
  */

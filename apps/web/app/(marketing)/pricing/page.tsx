@@ -7,7 +7,7 @@ import { getPlanPrices, getPromo } from '../../../lib/plans';
 import { PricingTiers } from './PricingTiers';
 
 export const metadata: Metadata = {
-  title: 'Pricing — KeeprSteady AI Dispatcher',
+  title: 'Pricing — BookingBlues AI Dispatcher',
   description:
     'Solo, Crew, and Fleet plans. No long-term contracts. Try free for 7 days.',
   alternates: { canonical: '/pricing' },
@@ -23,7 +23,7 @@ export default async function PricingPage(): Promise<JSX.Element> {
           Never lose another job to a missed call.
         </h1>
         <p className="mt-3 text-muted">
-          Not an answering service. When you can&rsquo;t pick up, KeeprSteady texts the caller back
+          Not an answering service. When you can&rsquo;t pick up, BookingBlues texts the caller back
           in seconds, qualifies the job, books it on your calendar, and collects the deposit —
           before they call the next guy.
         </p>
@@ -42,14 +42,14 @@ export default async function PricingPage(): Promise<JSX.Element> {
         </p>
         <p className="text-[15px] text-ink dark:text-slate-100 leading-relaxed">
           The average missed call in the trades is a <strong>$300–$1,500 job</strong>. Miss three a
-          week and you&rsquo;re handing competitors five figures a year. KeeprSteady turns those
+          week and you&rsquo;re handing competitors five figures a year. BookingBlues turns those
           missed calls into booked appointments with a deposit already down — so the job actually
           shows up.
         </p>
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
           <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-950/40 p-4">
             <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-              Without KeeprSteady
+              Without BookingBlues
             </p>
             <ul className="mt-2 space-y-1.5 text-sm text-muted">
               <li>Call goes to voicemail</li>
@@ -60,7 +60,7 @@ export default async function PricingPage(): Promise<JSX.Element> {
           </div>
           <div className="rounded-xl border border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/30 p-4">
             <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
-              With KeeprSteady
+              With BookingBlues
             </p>
             <ul className="mt-2 space-y-1.5 text-sm text-ink dark:text-slate-100">
               <li>Caller gets a text back in seconds</li>
@@ -158,11 +158,11 @@ export default async function PricingPage(): Promise<JSX.Element> {
 const INLINE_FAQ: ReadonlyArray<{ q: string; a: string }> = [
   {
     q: 'How is this different from an answering service?',
-    a: 'An answering service takes a message and hands you a callback list. KeeprSteady books the job and collects the deposit for you — you wake up to confirmed appointments on your calendar, not a stack of people to chase. It qualifies the lead first, so out-of-scope and tire-kicker calls never make it onto your schedule.',
+    a: 'An answering service takes a message and hands you a callback list. BookingBlues books the job and collects the deposit for you — you wake up to confirmed appointments on your calendar, not a stack of people to chase. It qualifies the lead first, so out-of-scope and tire-kicker calls never make it onto your schedule.',
   },
   {
     q: 'I already call people back — why do I need this?',
-    a: 'By the time you are out from under the sink, the homeowner has already called the next contractor. Speed wins the job. KeeprSteady replies within seconds, 24/7, while you keep working — and it does not just answer, it books the appointment and takes the deposit.',
+    a: 'By the time you are out from under the sink, the homeowner has already called the next contractor. Speed wins the job. BookingBlues replies within seconds, 24/7, while you keep working — and it does not just answer, it books the appointment and takes the deposit.',
   },
   {
     q: 'Can I cancel anytime?',
@@ -182,6 +182,6 @@ const INLINE_FAQ: ReadonlyArray<{ q: string; a: string }> = [
   },
   {
     q: 'Is deposit collection required?',
-    a: 'On Solo, deposit is off by default — enable it anytime in settings. On Crew, deposit is on by default but can be disabled in onboarding with one toggle (your dashboard will show estimated revenue forfeited if you turn it off). On Fleet, deposit is mandatory and cannot be disabled. You always set your own deposit amount and receive 100% of it. KeeprSteady adds a platform fee on top (15% Solo, 12% Crew, 10% Fleet — the fee drops as you scale) charged to the customer via a single Stripe transaction — we never touch your funds.',
+    a: 'On Solo, deposit is off by default — enable it anytime in settings. On Crew, deposit is on by default but can be disabled in onboarding with one toggle (your dashboard will show estimated revenue forfeited if you turn it off). On Fleet, deposit is mandatory and cannot be disabled. You always set your own deposit amount and receive 100% of it. BookingBlues adds a platform fee on top (15% Solo, 12% Crew, 10% Fleet — the fee drops as you scale) charged to the customer via a single Stripe transaction — we never touch your funds.',
   },
 ];

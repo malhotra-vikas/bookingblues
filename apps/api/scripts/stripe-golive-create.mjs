@@ -43,7 +43,7 @@ if (!live && !ALLOW_TEST) {
 // NOTE: .env.local sets API_URL=http://localhost:3001 for local dev. Webhook
 // endpoints created from that value would point at localhost and silently never
 // fire, so --api-url wins over the env and a non-public URL is rejected below.
-const API_URL = argOf('--api-url', process.env.API_URL ?? 'https://api.keeprsteady.com');
+const API_URL = argOf('--api-url', process.env.API_URL ?? 'https://api.bookingblues.com');
 const stripe = new Stripe(key);
 const TAG = 'keeprsteady_golive'; // metadata marker used for idempotent matching
 
@@ -88,7 +88,7 @@ if (!apiUrlIsPublic) {
   console.error(
     `\nRefusing to run: API_URL="${API_URL}" is not a public https URL.\n` +
       `Webhook endpoints created from it would never receive events.\n` +
-      `Pass --api-url https://api.keeprsteady.com (it overrides .env.local).`,
+      `Pass --api-url https://api.bookingblues.com (it overrides .env.local).`,
   );
   process.exit(1);
 }
@@ -223,7 +223,7 @@ for (const [label, url, events, connect, envKey] of [
       url,
       enabled_events: events,
       ...(connect ? { connect: true } : {}),
-      description: `KeeprSteady ${label} (${events.length} events)`,
+      description: `BookingBlues ${label} (${events.length} events)`,
       metadata: { tag: TAG },
     });
     log(`  → created ${label} endpoint ${hook.id}`);

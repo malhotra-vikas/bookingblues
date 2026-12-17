@@ -248,7 +248,7 @@ export class SlackWebhooksController {
             response_type: 'ephemeral',
             text:
               'Say how it ended: `/bb resolve booked [note]` or `/bb resolve not-booked [note]`. ' +
-              'To save an appointment in KeeprSteady, use `/bb book` instead (it closes the escalation for you).',
+              'To save an appointment in BookingBlues, use `/bb book` instead (it closes the escalation for you).',
           };
         }
         const note = noteWords.join(' ').trim();
@@ -632,7 +632,7 @@ export class SlackWebhooksController {
               {
                 type: 'mrkdwn',
                 text:
-                  'To save the appointment in KeeprSteady (dashboard, 24-hour reminder, confirmation text), press Cancel and use *📅 Book a slot* instead; it closes this for you. ' +
+                  'To save the appointment in BookingBlues (dashboard, 24-hour reminder, confirmation text), press Cancel and use *📅 Book a slot* instead; it closes this for you. ' +
                   '"Booked" here only records the outcome.',
               },
             ],
@@ -783,7 +783,7 @@ export class SlackWebhooksController {
               type: 'mrkdwn',
               text:
                 "Books the appointment in the operator's calendar and texts the caller a tap-to-add calendar link. Uses the operator's standard visit length. " +
-                "If Google Calendar refuses it, the booking is still saved in KeeprSteady (dashboard + 24-hour reminder) and you'll be told to add it to their calendar by hand." +
+                "If Google Calendar refuses it, the booking is still saved in BookingBlues (dashboard + 24-hour reminder) and you'll be told to add it to their calendar by hand." +
                 (attempt ? '\n_Pre-filled from the booking the assistant tried._' : ''),
             },
           },
@@ -949,7 +949,7 @@ export class SlackWebhooksController {
       const calendarNote =
         result.calendarError != null
           ? `\n⚠ It is *not* on ${op.business_name}'s Google Calendar: ${calendarProblemText(result.calendarError)} ` +
-            `Add it to their calendar by hand. It is saved in KeeprSteady, so it shows on their dashboard and the caller still gets the 24-hour reminder.`
+            `Add it to their calendar by hand. It is saved in BookingBlues, so it shows on their dashboard and the caller still gets the 24-hour reminder.`
           : '';
       await notify(
         `📅 <@${slackUserId}> booked ${callerName} for ${when}. Confirmation text with a calendar link sent to the caller.${feeNote}${calendarNote}`,
@@ -1080,7 +1080,7 @@ export class SlackWebhooksController {
         no_open_escalation:
           "⚠ No open escalation OR conversation thread match for this thread. Can't bridge to SMS.",
         no_matching_thread:
-          "⚠ Couldn't match this thread to a conversation — was the thread opened by KeeprSteady?",
+          "⚠ Couldn't match this thread to a conversation — was the thread opened by BookingBlues?",
         no_operator_number: '⚠ Operator has no Twilio number assigned — SMS not sent.',
         exception: '⚠ Internal error while bridging to SMS — check Railway logs.',
       } as Record<string, string>

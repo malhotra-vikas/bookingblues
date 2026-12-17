@@ -1,12 +1,12 @@
 /**
- * Shared branded email shell (KeeprSteady). Mirrors the Supabase auth templates
+ * Shared branded email shell (BookingBlues). Mirrors the Supabase auth templates
  * in docs/SUPABASE_EMAIL_TEMPLATES.md so every transactional email we send from
  * the app looks the same: white card on a light background, uppercase brand
  * eyebrow, primary button, and a footer tagline. Table-based markup for email
  * client compatibility; all styles inline.
  */
 
-const BRAND_NAME = 'KeeprSteady';
+const BRAND_NAME = 'BookingBlues';
 const BRAND_BLUE = '#0b5cd6';
 const FOOTER_TAGLINE = 'We text back missed calls so you stop losing jobs to voicemail.';
 

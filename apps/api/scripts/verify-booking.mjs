@@ -109,7 +109,7 @@ const expectedCharge = (op?.booking_fee_cents ?? 0) + (pay.application_fee_cents
 pay.amount_cents === expectedCharge
   ? pass(`amount=${money(pay.amount_cents)} = deposit ${money(op?.booking_fee_cents)} + platform fee ${money(pay.application_fee_cents)}`)
   : info(`amount=${money(pay.amount_cents)}, app fee=${money(pay.application_fee_cents)} (deposit ${money(op?.booking_fee_cents)})`);
-pay.application_fee_cents > 0 ? pass(`application_fee=${money(pay.application_fee_cents)} (KeeprSteady cut)`) : fail('application_fee_cents is 0');
+pay.application_fee_cents > 0 ? pass(`application_fee=${money(pay.application_fee_cents)} (BookingBlues cut)`) : fail('application_fee_cents is 0');
 
 // --- Stripe cross-check (optional) ---
 if (stripe && pay.stripe_payment_intent_id && pay.stripe_connected_account_id) {

@@ -54,7 +54,7 @@ export function buildIcs(ev: CalendarEvent, nowIso: string = new Date().toISOStr
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//KeeprSteady//Appointments//EN',
+    'PRODID:-//BookingBlues//Appointments//EN',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     'BEGIN:VEVENT',
@@ -157,12 +157,12 @@ function page(title: string, body: string): string {
   body{margin:0;background:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:#0f172a}
   main{max-width:420px;margin:0 auto;padding:32px 20px}
   .card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:24px}
-  .brand{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#6B3FA0;margin:0 0 12px}
+  .brand{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#1D4ED8;margin:0 0 12px}
   h1{font-size:20px;margin:0 0 6px}
   p{font-size:15px;line-height:1.5;color:#475569;margin:0 0 14px}
   .btn{display:block;text-align:center;text-decoration:none;font-weight:600;font-size:16px;border-radius:10px;padding:14px;margin-top:10px}
-  .primary{background:#6B3FA0;color:#fff}
-  .secondary{background:#fff;color:#6B3FA0;border:1px solid #d8c8ef}
+  .primary{background:#1D4ED8;color:#fff}
+  .secondary{background:#fff;color:#1D4ED8;border:1px solid #BFDBFE}
   .small{font-size:12px;color:#94a3b8;margin-top:16px}
 </style></head>
 <body><main><div class="card">${body}</div></main></body></html>`;

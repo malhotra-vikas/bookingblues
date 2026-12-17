@@ -8,7 +8,7 @@
  * share a truck only if their padded intervals do NOT overlap; the number of
  * padded intervals overlapping at any instant is the number of trucks needed.
  *
- * Capacity is computed from KeeprSteady's own appointments only (external Google
+ * Capacity is computed from BookingBlues's own appointments only (external Google
  * Calendar events are intentionally not counted — product decision 2026-07-10).
  */
 

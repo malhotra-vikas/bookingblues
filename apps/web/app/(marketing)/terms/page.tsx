@@ -4,9 +4,9 @@ import { BRAND, TERMS } from '../../../lib/brand';
 import { getPlanPrices, usd } from '../../../lib/plans';
 
 export const metadata: Metadata = {
-  title: 'Terms of Service — KeeprSteady',
+  title: 'Terms of Service — BookingBlues',
   description:
-    'Subscription terms, billing, deposit pass-through structure, TCPA compliance, and dispute resolution for KeeprSteady.',
+    'Subscription terms, billing, deposit pass-through structure, TCPA compliance, and dispute resolution for BookingBlues.',
   alternates: { canonical: '/terms' },
 };
 

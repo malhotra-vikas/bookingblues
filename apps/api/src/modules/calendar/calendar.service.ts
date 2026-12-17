@@ -296,9 +296,9 @@ export class CalendarService {
 
       const event = await this.insertEvent({
         operatorId: args.operatorId,
-        summary: '✅ KeeprSteady test appointment',
+        summary: '✅ BookingBlues test appointment',
         description:
-          'This is a test booking created by KeeprSteady to confirm your Google Calendar ' +
+          'This is a test booking created by BookingBlues to confirm your Google Calendar ' +
           'connection is working. It behaves exactly like a real booking. Safe to delete.',
         startIso,
         endIso,

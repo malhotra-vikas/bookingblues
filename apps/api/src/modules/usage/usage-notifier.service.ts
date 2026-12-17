@@ -9,7 +9,7 @@ import type { Env } from '../../config/env';
 import type { EmailContent, OperatorRef } from './usage-emails';
 
 /**
- * Sends a usage/billing alert to the operator AND every KeeprSteady admin
+ * Sends a usage/billing alert to the operator AND every BookingBlues admin
  * (auth users with `app_metadata.role = 'admin'`, looked up live). An alert
  * must never block the caller flow or a Stripe webhook, so send failures are
  * logged loudly instead of thrown — the dedupe rows mean we don't retry.

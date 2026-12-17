@@ -3,9 +3,9 @@ import type { Metadata } from 'next';
 import { BRAND } from '../../../lib/brand';
 
 export const metadata: Metadata = {
-  title: 'SMS Messaging Program — KeeprSteady',
+  title: 'SMS Messaging Program — BookingBlues',
   description:
-    'How KeeprSteady sends text messages on behalf of home-service contractors: consumer-initiated opt-in, message frequency, rates, and how to get HELP or STOP.',
+    'How BookingBlues sends text messages on behalf of home-service contractors: consumer-initiated opt-in, message frequency, rates, and how to get HELP or STOP.',
   alternates: { canonical: '/messaging' },
 };
 
@@ -34,7 +34,7 @@ export default function MessagingProgramPage(): JSX.Element {
           <li>
             <strong>Opt-in methods:</strong> (1) a consumer-initiated phone call followed by a verbal
             (IVR) disclosure on that same call, and (2) an explicit web opt-in form at{' '}
-            <a href="/messaging/opt-in" className="underline">keeprsteady.com/messaging/opt-in</a>{' '}
+            <a href="/messaging/opt-in" className="underline">bookingblues.com/messaging/opt-in</a>{' '}
             (name, mobile number, and an unchecked-by-default consent checkbox). No purchased or
             rented lists, and no third-party data.
           </li>

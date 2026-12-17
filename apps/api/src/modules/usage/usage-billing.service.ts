@@ -309,7 +309,7 @@ export class UsageBillingService implements BillingEventHooks {
           collection_method: 'charge_automatically',
           auto_advance: true,
           pending_invoice_items_behavior: 'exclude',
-          description: 'KeeprSteady usage overage',
+          description: 'BookingBlues usage overage',
           metadata: meta,
           ...(paymentMethod ? { default_payment_method: paymentMethod } : {}),
         },

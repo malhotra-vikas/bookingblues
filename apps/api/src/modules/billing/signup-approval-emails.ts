@@ -24,7 +24,7 @@ export function pendingApprovalAdminEmail(args: {
     ['Category', args.category ?? 'not picked yet'],
   ];
   const intro =
-    'A new account finished checkout and is waiting for your approval. They can set everything up except their KeeprSteady number. Their free trial starts when you approve them.';
+    'A new account finished checkout and is waiting for your approval. They can set everything up except their BookingBlues number. Their free trial starts when you approve them.';
   const factsHtml = facts.map(([k, v]) => `<strong>${escapeHtml(k)}:</strong> ${escapeHtml(v)}`).join('<br>');
   return {
     subject: `New signup waiting for approval: ${args.businessName}`,
@@ -56,11 +56,11 @@ export function approvedOperatorEmail(args: {
     : null;
   const lines = [
     `Good news: ${args.businessName} is approved.`,
-    'You can now pick your KeeprSteady number and finish setup. Once your missed calls forward to it, we start texting your callers back.',
+    'You can now pick your BookingBlues number and finish setup. Once your missed calls forward to it, we start texting your callers back.',
     ...(trialLine ? [trialLine] : []),
   ];
   return {
-    subject: 'You’re approved: pick your KeeprSteady number',
+    subject: 'You’re approved: pick your BookingBlues number',
     html: brandedEmailHtml({
       heading: 'Your account is approved',
       bodyHtml: lines.map((l) => `<p style="margin:0 0 14px;">${escapeHtml(l)}</p>`).join(''),

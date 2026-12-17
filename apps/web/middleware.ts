@@ -19,7 +19,7 @@ const AUTH_PAGES = ['/login', '/signup'];
 const TERMS_GATE_PREFIXES = ['/dashboard', '/onboarding', '/settings'];
 
 /**
- * The survey subdomain (missedcalls.keeprsteady.com) is served by this same
+ * The survey subdomain (missedcalls.bookingblues.com) is served by this same
  * Next app. It has exactly one page: the root serves /survey, and every other
  * path bounces to the apex domain so the subdomain can never shadow the
  * marketing site or split its SEO. Matched by leading label so Railway preview
@@ -49,11 +49,11 @@ export async function middleware(req: NextRequest) {
     return NextResponse.redirect(away, 308);
   }
 
-  // NOTE: keeprsteady.com/survey deliberately serves the questionnaire directly
+  // NOTE: bookingblues.com/survey deliberately serves the questionnaire directly
   // rather than redirecting to the subdomain.
   //
   // Railway must register a custom domain before it can terminate TLS for it, so
-  // missedcalls.keeprsteady.com cannot be made to work from Cloudflare alone.
+  // missedcalls.bookingblues.com cannot be made to work from Cloudflare alone.
   // The apex is therefore the questionnaire's real home, and the subdomain is an
   // optional vanity alias that 301s here via a Cloudflare Redirect Rule.
   //

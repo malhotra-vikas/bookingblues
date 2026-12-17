@@ -4,7 +4,7 @@ import { INDUSTRY_GROUP_LABEL, TRADES, type IndustryGroup } from '../../lib/trad
 /**
  * /llms.txt — a curated, plain-language summary for LLMs / AI answer engines
  * (the emerging llms.txt convention). Gives models a clean, extractable
- * description of what KeeprSteady is, who it's for, and the key pages — so it
+ * description of what BookingBlues is, who it's for, and the key pages — so it
  * can be understood and recommended accurately. Generated from the same
  * constants as the site so it never drifts.
  */

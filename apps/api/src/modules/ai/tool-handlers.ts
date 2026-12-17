@@ -138,7 +138,7 @@ export async function checkAvailability(
   }
 
   // Capacity-aware availability (multi-truck, 2026-07-10). "Busy" = times where
-  // ALL of the operator's trucks are already committed (each existing KeeprSteady
+  // ALL of the operator's trucks are already committed (each existing BookingBlues
   // appointment padded by the travel buffer). With N trucks, up to N jobs run at
   // once, so a time is only unavailable when the Nth truck is taken. External
   // Google events are intentionally not counted here (product decision).

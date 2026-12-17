@@ -7,9 +7,9 @@ import { BRAND, TRIAL_COPY } from '../../../lib/brand';
 import { getPlanPrices, getPromo, usd } from '../../../lib/plans';
 
 export const metadata: Metadata = {
-  title: 'KeeprSteady vs. Answering Services & AI Receptionists',
+  title: 'BookingBlues vs. Answering Services & AI Receptionists',
   description:
-    'How KeeprSteady compares to Numa, Goodcall, Jobber AI Receptionist, and Smith.ai. The only one that qualifies the lead, books the job, and collects the deposit.',
+    'How BookingBlues compares to Numa, Goodcall, Jobber AI Receptionist, and Smith.ai. The only one that qualifies the lead, books the job, and collects the deposit.',
   alternates: { canonical: '/comparison' },
 };
 
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
  * July 2026 and are intentionally conservative — competitor features and pricing
  * change often, so the page shows a "verify" note. The differentiators we lead
  * on (deposit collection at booking, human-in-the-loop monitoring, trade-specific
- * scoping) are KeeprSteady's, not knocks on anyone else.
+ * scoping) are BookingBlues's, not knocks on anyone else.
  */
 type Mark = 'yes' | 'no' | 'partial';
 
@@ -30,7 +30,7 @@ interface Column {
 }
 
 const COLUMNS: readonly Column[] = [
-  { name: 'KeeprSteady', kind: 'Missed-call → booked job', highlight: true },
+  { name: 'BookingBlues', kind: 'Missed-call → booked job', highlight: true },
   { name: 'Numa', kind: 'AI receptionist' },
   { name: 'Goodcall', kind: 'AI phone agent' },
   { name: 'Jobber AI', kind: 'Receptionist add-on' },
@@ -53,7 +53,7 @@ const ROWS: readonly Row[] = [
   {
     label: 'Qualifies the lead to your specific trade',
     marks: ['yes', 'no', 'no', 'no', 'partial'],
-    note: 'Most tools are general-purpose; KeeprSteady scopes each conversation to your trade.',
+    note: 'Most tools are general-purpose; BookingBlues scopes each conversation to your trade.',
   },
   {
     label: 'Books the appointment on your calendar',
@@ -84,16 +84,16 @@ export default async function ComparisonPage(): Promise<JSX.Element> {
 
   const faq = [
     {
-      q: 'Why does KeeprSteady cost more than a $49 AI receptionist?',
+      q: 'Why does BookingBlues cost more than a $49 AI receptionist?',
       a: `Because you are not buying answered calls — you are buying booked jobs with a deposit already down. One recovered $300–$1,500 job pays for months of the ${usd(soloMonthly)}/mo Solo plan. The cheaper tools take a message or book an unconfirmed slot; they do not lock in the money or filter the job to your trade.`,
     },
     {
       q: 'Do the other tools collect a deposit?',
-      a: 'Not that we have found publicly documented as of July 2026. Deposit collection at booking is the core of what KeeprSteady does — it turns a soft "maybe" appointment into a committed job and cuts no-shows.',
+      a: 'Not that we have found publicly documented as of July 2026. Deposit collection at booking is the core of what BookingBlues does — it turns a soft "maybe" appointment into a committed job and cuts no-shows.',
     },
     {
       q: 'Is this a voice AI that answers the phone?',
-      a: 'No. KeeprSteady works over SMS after a missed call, which is where homeowners actually engage. You forward busy/no-answer calls to your KeeprSteady number and the AI takes it from there by text.',
+      a: 'No. BookingBlues works over SMS after a missed call, which is where homeowners actually engage. You forward busy/no-answer calls to your BookingBlues number and the AI takes it from there by text.',
     },
   ];
 
@@ -118,7 +118,7 @@ export default async function ComparisonPage(): Promise<JSX.Element> {
           The only one that collects the deposit before they hang up.
         </h1>
         <p className="mt-3 text-muted">
-          Answering services take a message. AI receptionists book a slot. KeeprSteady qualifies the
+          Answering services take a message. AI receptionists book a slot. BookingBlues qualifies the
           lead, books the job, <strong>and collects the deposit</strong> — so the appointment
           actually shows up. Here&rsquo;s how we stack up against the tools contractors compare us to.
         </p>
@@ -203,7 +203,7 @@ export default async function ComparisonPage(): Promise<JSX.Element> {
         </p>
         <p className="text-[15px] text-ink dark:text-slate-100 leading-relaxed">
           A $49 tool that takes a message still leaves you chasing callbacks and eating no-shows.
-          KeeprSteady delivers a <strong>confirmed appointment with a deposit down</strong>. One
+          BookingBlues delivers a <strong>confirmed appointment with a deposit down</strong>. One
           recovered {usd(300)}–{usd(1_500)} job pays for months of Solo at {usd(soloMonthly)}/mo —
           the math works after a single missed call.
         </p>

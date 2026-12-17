@@ -90,7 +90,7 @@ export const SubmitSurveySchema = z
 type SubmitSurvey = z.infer<typeof SubmitSurveySchema>;
 
 /**
- * Public missed-calls questionnaire, served at missedcalls.keeprsteady.com and
+ * Public missed-calls questionnaire, served at missedcalls.bookingblues.com and
  * linked from the outbound lead email. Emails each submission to the survey
  * inbox via Resend — no persistence (see the delivery decision in
  * docs/PROGRESS.md); reply-to is the respondent when they gave an email, so a

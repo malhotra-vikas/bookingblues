@@ -247,13 +247,13 @@ All variables loaded via `apps/api/src/config/env.ts` using `zod` validation. Th
 | `TRIAL_DAYS` | api | Default 7; mirrored on Stripe Checkout creation |
 | `TRIAL_GUARD_EXEMPT_EMAIL_DOMAINS` | api | Comma-separated login-email domains skipped by the one-trial-per-person guard (§17 Trial abuse). Unset in prod. |
 | `TRIAL_GUARD_EXEMPT_EMAILS` | api | Comma-separated mailboxes skipped by the same guard; each covers all its `+tag` / Gmail-dot aliases. Prod: `malhotra.vikas@gmail.com` (owner's test accounts). |
-| `SIGNUP_APPROVAL_REQUIRED` | api | **Temporary.** `true` = new signups need an admin's approval before they can get a KeeprSteady number; their trial starts at approval (§9.1 Signup approval). Unset/`false` = open signups. Approve everyone waiting before turning it off. |
+| `SIGNUP_APPROVAL_REQUIRED` | api | **Temporary.** `true` = new signups need an admin's approval before they can get a BookingBlues number; their trial starts at approval (§9.1 Signup approval). Unset/`false` = open signups. Approve everyone waiting before turning it off. |
 | `GOOGLE_OAUTH_CLIENT_ID` | api | |
 | `GOOGLE_OAUTH_CLIENT_SECRET` | api | |
 | `GOOGLE_OAUTH_REDIRECT_URI` | api | |
 | `RESEND_API_KEY` | api | |
-| `CAREERS_INBOX_EMAIL` | api | Recipient(s) for `/careers` applications (resume attached, Reply-To = applicant). Comma-separated for several; validated at boot; the first is named to applicants in error messages. Default `apply@keeprsteady.com`. Scheduling links are web env vars (below). |
-| `SURVEY_INBOX_EMAIL` | api | Recipient(s) for missed-calls questionnaire responses (`missedcalls.keeprsteady.com`). Comma-separated for several; every address validated at boot. Default `sales@keeprsteady.com`. See `docs/SURVEY_SUBDOMAIN.md`. |
+| `CAREERS_INBOX_EMAIL` | api | Recipient(s) for `/careers` applications (resume attached, Reply-To = applicant). Comma-separated for several; validated at boot; the first is named to applicants in error messages. Default `apply@bookingblues.com`. Scheduling links are web env vars (below). |
+| `SURVEY_INBOX_EMAIL` | api | Recipient(s) for missed-calls questionnaire responses (`missedcalls.bookingblues.com`). Comma-separated for several; every address validated at boot. Default `sales@bookingblues.com`. See `docs/SURVEY_SUBDOMAIN.md`. |
 | `ENCRYPTION_KEY` | api | 32-byte hex, AES-256-GCM key for at-rest encryption of Google refresh tokens |
 | `SENTRY_DSN_API` | api | Sentry DSN for the API (server). No-op when unset. |
 | `SENTRY_DSN_WEB` | web | Sentry DSN for the Web server/edge runtime. No-op when unset. |
@@ -262,9 +262,9 @@ All variables loaded via `apps/api/src/config/env.ts` using `zod` validation. Th
 | `LOG_LEVEL` | api | `info` in prod, `debug` in dev |
 | `ENABLED_CATEGORIES` | api | Comma-separated category slugs operators may pick. Unset = the 5 trades (`DEFAULT_ENABLED_CATEGORIES`). `insurance` is opt-in: add it here AND in `NEXT_PUBLIC_ENABLED_CATEGORIES`. |
 | `NEXT_PUBLIC_ENABLED_CATEGORIES` | web | Same list for the onboarding wizard's category picker. Keep in sync with the API. |
-| `NEXT_PUBLIC_DEMO_BOOKING_URL` | web | Client pitch / demo Cal.com link (header, home, pricing, FAQ, comparison, trade pages, contact, survey). Default `https://cal.com/brandon-sommer-bpg3fw/30min`. Built into the bundle via `next.config.mjs` `env`: a change applies after the web rebuild. |
+| `NEXT_PUBLIC_DEMO_BOOKING_URL` | web | Client pitch / demo Cal.com link (header, home, pricing, FAQ, comparison, trade pages, contact, survey). Default `https://cal.com/malhotra-vikas/intro-call`. Built into the bundle via `next.config.mjs` `env`: a change applies after the web rebuild. |
 | `NEXT_PUBLIC_DEMO_BOOKING_EMBED_URL` | web | Optional: inline calendar on `/contact`. Unset = the demo link itself. Never Cal.com's `/embed` URL in a plain iframe: that page stays hidden without Cal's embed script (blank box, 2026-11-10). |
-| `NEXT_PUBLIC_CAREERS_BOOKING_URL` | web | Careers interview / onboarding Cal.com link (careers page). Default `https://cal.com/brandon-sommer-bpg3fw/15min`. |
+| `NEXT_PUBLIC_CAREERS_BOOKING_URL` | web | Careers interview / onboarding Cal.com link (careers page). Default `https://cal.com/malhotra-vikas/15min`. |
 | `NEXT_PUBLIC_SETUP_CALL_BOOKING_URL` | web | "Schedule a setup call" banner in the onboarding wizard. Empty = hidden. |
 | `CRON_SHARED_SECRET` | api | `X-Cron-Secret` header value for `/v1/internal/*` cron endpoints (incl. the daily `usage/reconcile-overage` and the 10-minute `webhooks/replay`). Unset = those endpoints refuse every call. |
 | `SLACK_BOT_TOKEN` | api | `xoxb-…` for the single BookingBlues-team workspace (ADR 0010). Must be redacted in logs. |
@@ -903,6 +903,6 @@ Track significant decisions in `docs/adr/NNNN-title.md`. Initial set:
 - 0006 — pg-boss for queues in MVP, revisit for v2.
 - 0007 — SMS-only AI for MVP, no voice AI.
 - 0008 — Forward-only migrations, no down migrations.
-- 0011 — "Call us" QR code: `tel:` link to the operator's KeeprSteady number (runs the missed-call flow unchanged), generated in the web app with `qrcode`.
+- 0011 — "Call us" QR code: `tel:` link to the operator's BookingBlues number (runs the missed-call flow unchanged), generated in the web app with `qrcode`.
 
 When a decision in this file changes, write the next ADR and update the relevant section here.

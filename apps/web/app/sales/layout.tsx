@@ -22,7 +22,7 @@ export default async function SalesLayout({ children }: { children: ReactNode })
   return (
     <div className="min-h-screen flex flex-col bg-paper">
       <header className="border-b border-slate-200 px-6 py-3 flex items-center gap-4">
-        <Link href="/sales" className="no-underline" aria-label="KeeprSteady Sales">
+        <Link href="/sales" className="no-underline" aria-label="BookingBlues Sales">
           <Logo />
         </Link>
         <span className="text-sm font-semibold text-ink">Sales</span>

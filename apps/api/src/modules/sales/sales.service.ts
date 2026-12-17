@@ -186,7 +186,7 @@ export class SalesService {
    * account: a confirmed auth user (with the rep-chosen password), a trialing
    * operator row (business name + mobile pre-filled), and the lead auto-claimed
    * for the rep — so it shows immediately with a business name, "Trial" status,
-   * and a working "Login as". A branded KeeprSteady welcome email is sent (not
+   * and a working "Login as". A branded BookingBlues welcome email is sent (not
    * the raw Supabase invite).
    */
   async createLead(args: {
@@ -217,7 +217,7 @@ export class SalesService {
         code: already ? 'sales.lead_email_taken' : 'sales.lead_create_failed',
         status: already ? 409 : 502,
         detail: already
-          ? 'That email already has a KeeprSteady account — it may already be a lead or an existing operator.'
+          ? 'That email already has a BookingBlues account — it may already be a lead or an existing operator.'
           : `Could not create the client account: ${error?.message ?? 'unknown error'}`,
       });
     }
@@ -273,10 +273,10 @@ export class SalesService {
     await this.email
       .send({
         to: args.email,
-        subject: `Welcome to KeeprSteady, ${args.businessName}!`,
+        subject: `Welcome to BookingBlues, ${args.businessName}!`,
         html: this.welcomeHtml(args.businessName),
         text:
-          `Welcome to KeeprSteady, ${args.businessName}!\n\n` +
+          `Welcome to BookingBlues, ${args.businessName}!\n\n` +
           `Your account is ready and you're on a free ${this.env.TRIAL_DAYS}-day trial. ` +
           `Log in at ${this.env.APP_URL}/login with ${args.email} and the password your rep set — ` +
           `you can change it anytime in Settings.\n\nFinish setup: ${this.env.APP_URL}/onboarding`,
@@ -336,10 +336,10 @@ export class SalesService {
 
   private welcomeHtml(businessName: string): string {
     return brandedEmailHtml({
-      heading: `Welcome to KeeprSteady, ${escapeHtml(businessName)}! 🎉`,
+      heading: `Welcome to BookingBlues, ${escapeHtml(businessName)}! 🎉`,
       bodyHtml:
         `<p style="margin:0 0 12px;">Your account is set up and you're on a <strong>free ${this.env.TRIAL_DAYS}-day trial</strong> — no charge yet.</p>` +
-        `<p style="margin:0;">KeeprSteady texts back the calls you miss, books the job, and drops it on your calendar. Let's finish setting you up:</p>`,
+        `<p style="margin:0;">BookingBlues texts back the calls you miss, books the job, and drops it on your calendar. Let's finish setting you up:</p>`,
       cta: { label: 'Log in & finish setup →', href: `${this.env.APP_URL}/login` },
       footnoteHtml:
         'Your sales rep set an initial password for you — you can change it anytime in Settings. Questions? Just reply to this email.',

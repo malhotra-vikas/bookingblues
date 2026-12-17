@@ -13,7 +13,7 @@ export default function MarketingLayout({ children }: { children: ReactNode }): 
           <Link href="/" className="no-underline" aria-label={`${BRAND.name} home`}>
             <Logo />
           </Link>
-          {/* Legal-entity attribution for A2P 10DLC: ties the keeprsteady.com
+          {/* Legal-entity attribution for A2P 10DLC: ties the bookingblues.com
               site to the registered brand (Malhotra Consultants LLC) right in
               the header so a reviewer sees it without scrolling to the footer. */}
           <span className="hidden sm:inline text-xs text-muted dark:text-slate-400 leading-tight">

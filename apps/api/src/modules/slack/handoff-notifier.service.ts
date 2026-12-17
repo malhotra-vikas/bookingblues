@@ -9,7 +9,7 @@ import type { Env } from '../../config/env';
 import { handoffEmails, type HandoffEmail, type HandoffEmailContent } from './handoff-emails';
 
 /**
- * Emails the operator and every KeeprSteady admin when the bot hands a caller to
+ * Emails the operator and every BookingBlues admin when the bot hands a caller to
  * a person. Runs alongside the #hitl Slack alarm, not instead of it. Never
  * throws: a mail problem must not stop the handoff, so failures are logged loudly.
  */

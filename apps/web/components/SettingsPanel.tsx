@@ -602,7 +602,7 @@ export function SettingsPanel({ operator }: { operator: Operator }): JSX.Element
                   For a ${(feeCents / 100).toFixed(2)} deposit
                 </div>
                 <EconomicsRow label="Your deposit" amount={feeCents} />
-                <EconomicsRow label={`KeeprSteady fee (${platformFeePct}%, on top)`} amount={platformCents} />
+                <EconomicsRow label={`BookingBlues fee (${platformFeePct}%, on top)`} amount={platformCents} />
                 <div className="border-t border-slate-200 dark:border-slate-700 mt-2 pt-2">
                   <EconomicsRow label="Customer pays" amount={customerPaysCents} bold />
                 </div>
@@ -619,7 +619,7 @@ export function SettingsPanel({ operator }: { operator: Operator }): JSX.Element
                   {(emergencyCents / 100).toFixed(2)} emergency)
                 </div>
                 <EconomicsRow label="Deposit + emergency fee" amount={emergency.base} />
-                <EconomicsRow label={`KeeprSteady fee (${platformFeePct}%, on top)`} amount={emergency.platform} />
+                <EconomicsRow label={`BookingBlues fee (${platformFeePct}%, on top)`} amount={emergency.platform} />
                 <div className="border-t border-amber-200 dark:border-amber-900 mt-2 pt-2">
                   <EconomicsRow label="Customer pays" amount={emergency.customerPays} bold />
                 </div>
@@ -638,7 +638,7 @@ export function SettingsPanel({ operator }: { operator: Operator }): JSX.Element
       {/* ── Stripe Connect ───────────────────────────────────────────── */}
       <Card
         title="Payouts (Stripe Connect)"
-        description="Where booking-fee money lands. KeeprSteady collects, takes our cut, deposits the rest to your bank."
+        description="Where booking-fee money lands. BookingBlues collects, takes our cut, deposits the rest to your bank."
       >
         <ConnectStatusBadge status={connectStatus} />
         <p className="text-sm text-muted">
@@ -730,7 +730,7 @@ export function SettingsPanel({ operator }: { operator: Operator }): JSX.Element
                 View on Google Calendar →
               </a>
             ) : null}{' '}
-            It&apos;s a real event labeled &quot;KeeprSteady test appointment&quot; — safe to delete.
+            It&apos;s a real event labeled &quot;BookingBlues test appointment&quot; — safe to delete.
           </p>
         ) : null}
         {operator.google_calendar_id ? (
@@ -751,7 +751,7 @@ export function SettingsPanel({ operator }: { operator: Operator }): JSX.Element
       {/* ── Call-us QR code ──────────────────────────────────────────── */}
       <Card
         title="Call-us QR code"
-        description="Customers scan it to call your KeeprSteady number and get a text to book, same as a missed call."
+        description="Customers scan it to call your BookingBlues number and get a text to book, same as a missed call."
       >
         <CallQrCard businessName={operator.business_name} twilioNumberE164={operator.twilio_number_e164} />
       </Card>
@@ -759,7 +759,7 @@ export function SettingsPanel({ operator }: { operator: Operator }): JSX.Element
       {/* ── Billing ──────────────────────────────────────────────────── */}
       <Card
         title="Subscription"
-        description="Your KeeprSteady plan. Manage card, change plans, or cancel via the customer portal."
+        description="Your BookingBlues plan. Manage card, change plans, or cancel via the customer portal."
       >
         <div className="flex items-center justify-between">
           <div>

@@ -12,7 +12,7 @@ import type { Env } from '../../config/env';
  * bot offered times and then every booking failed with 403 at events.insert.
  */
 export const REQUIRED_CALENDAR_SCOPES = [
-  // Create/update/delete the appointment events KeeprSteady books.
+  // Create/update/delete the appointment events BookingBlues books.
   'https://www.googleapis.com/auth/calendar.events',
   // Read-only free/busy availability ONLY (freeBusy.query). Narrower than
   // calendar.readonly — easier for Google's sensitive-scope reviewers to

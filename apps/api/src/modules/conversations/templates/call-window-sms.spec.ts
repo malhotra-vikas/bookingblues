@@ -21,7 +21,7 @@ describe('call window texts (office / insurance appointments)', () => {
     const sms = bookingConfirmationSms({
       businessName: 'Jamal Insurance',
       friendlyTime: 'Tue, Nov 10, 9:00 AM',
-      icsUrl: 'https://keeprsteady.com/a/x.ics',
+      icsUrl: 'https://bookingblues.com/a/x.ics',
       callerName: 'Vikas',
       category: 'insurance',
       callWindow: window,
@@ -37,7 +37,7 @@ describe('call window texts (office / insurance appointments)', () => {
     const moved = rescheduleConfirmationSms({
       businessName: 'Jamal Insurance',
       friendlyTime: 'Tue, Nov 10, 9:00 AM',
-      icsUrl: 'https://keeprsteady.com/a/x.ics',
+      icsUrl: 'https://bookingblues.com/a/x.ics',
       category: 'insurance',
       callWindow: window,
     });
@@ -50,7 +50,7 @@ describe('call window texts (office / insurance appointments)', () => {
     const sms = bookingConfirmationSms({
       businessName: 'Acme Plumbing',
       friendlyTime: 'Tue, Nov 10, 9:00 AM',
-      icsUrl: 'https://keeprsteady.com/a/x.ics',
+      icsUrl: 'https://bookingblues.com/a/x.ics',
       category: 'plumbing',
     });
     expect(sms).toContain('for Tue, Nov 10, 9:00 AM.');

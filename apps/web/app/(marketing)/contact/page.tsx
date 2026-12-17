@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import { BRAND } from '../../../lib/brand';
 
 export const metadata: Metadata = {
-  title: 'Contact — KeeprSteady',
+  title: 'Contact — BookingBlues',
   description: `Book a demo or email ${BRAND.salesEmail}. We answer in one business day.`,
   alternates: { canonical: '/contact' },
 };
@@ -30,7 +30,7 @@ export default function ContactPage(): JSX.Element {
           */}
           <iframe
             src={BRAND.demoBookingEmbedUrl}
-            title="Book a demo with KeeprSteady"
+            title="Book a demo with BookingBlues"
             className="w-full"
             style={{ height: '720px', border: '0' }}
             loading="lazy"

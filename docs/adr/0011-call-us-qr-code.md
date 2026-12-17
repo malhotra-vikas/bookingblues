@@ -13,10 +13,10 @@ on main was reverted on 2026-11-09 to keep the stable flow.
 
 ## Decision
 
-- The QR code encodes `tel:<operator's KeeprSteady/Twilio number>`. Scanning
+- The QR code encodes `tel:<operator's BookingBlues/Twilio number>`. Scanning
   it offers to CALL that number, which runs the existing missed-call flow
   unchanged, including the IVR consent. No server code, no new consent path.
-- It points at the KeeprSteady number, not the operator's own phone: calling
+- It points at the BookingBlues number, not the operator's own phone: calling
   the operator would ring them first, and if they answered, the flow wouldn't
   start.
 - Generated in the browser with `qrcode` (1.5.4, MIT, widely used) and
@@ -38,6 +38,6 @@ on main was reverted on 2026-11-09 to keep the stable flow.
 - No scan counts or attribution. A redirect URL (`/t/<code>`) would add those
   and survive a number change; revisit with the text-first work (PROGRESS.md
   item 7).
-- If an operator's KeeprSteady number changes (released / re-provisioned),
+- If an operator's BookingBlues number changes (released / re-provisioned),
   printed codes stop working; they must reprint.
 - When text-first ships, an `sms:` QR option can sit beside this one.
