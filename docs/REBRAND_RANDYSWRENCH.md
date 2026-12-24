@@ -1,18 +1,16 @@
-# KeeprSteady → Randy's Wrench cutover
+# Randy's Wrench launch checklist
 
-Branch `rebrand-randyswrench` renames everything user-facing to Randy's Wrench,
-moves every hostname and mailbox to `randyswrench.com`, swaps the purple palette
-for blue, ships a wrench-in-a-text-bubble logo, and 301-redirects
-`keeprsteady.com`, `www.` and `missedcalls.` to the new domain
-(`apps/web/next.config.mjs`). It includes and replaces `rebrand-bookingblues`
+Randy's Wrench is a fresh start, not a rename of the running KeeprSteady service
+(decided 2026-12-24). It gets its own Twilio, Stripe, Google and every other account.
+KeeprSteady is then switched off, with `keeprsteady.com` redirecting for a while.
+
+The code is on branch `rebrand-randyswrench`: new name, domain, logo and colors, trades
+only, Solo as the only plan (ADR 0012). It includes and replaces `rebrand-bookingblues`
 (PR #23). Do not merge that one.
 
-**Do not merge before section 2.** Merging to `main` deploys production. The
-redirect sends every visitor to `randyswrench.com`, and the API's CORS allows only
-`APP_URL`, so the domain and env vars must be live together with the code.
-
-`api.keeprsteady.com` is served by the API service, not the web app, so it is not
-redirected. Twilio, Stripe and Google keep calling it until section 3.
+**Do not merge this branch into `main` while KeeprSteady is running.** `main` deploys the
+KeeprSteady Railway project. The new Railway project deploys straight from this branch, so
+both can run side by side and nothing has to be switched in one sitting.
 
 ## Naming rules
 
@@ -22,89 +20,108 @@ redirected. Twilio, Stripe and Google keep calling it until section 3.
 | Domain, handles, Slack bot name | `randyswrench` |
 | Stripe statement descriptor | `RANDYS WRENCH` (Stripe rejects apostrophes) |
 | Stripe shortened descriptor (card prefix) | 10 characters at most, e.g. `RANDYSWRCH` |
-| Legal entity | Malhotra Consultants LLC (unchanged) |
+| Legal entity | Malhotra Consultants LLC, unless a separate company is formed (see Twilio below) |
 
-Kept on purpose: the repo name, the `@bookingblues/*` packages, the Railway project
-and service names, the `@bookingblues` calendar UID (changing it would duplicate
-events in customers' calendars), the `keeprsteady_golive` Stripe metadata tag, committed
-migrations, and dated history docs.
+Kept on purpose: the repo name, the `@bookingblues/*` packages, the `@bookingblues`
+calendar UID, committed migrations, and dated history docs.
 
-## 1. Prep (additive, safe before cutover)
+## What carries over
 
-- [ ] **Buy randyswrench.com** and put its DNS on Cloudflare.
-- [ ] **Railway domains.** `@bookingblues/web`: add `randyswrench.com` and
-      `www.randyswrench.com` (port 3000). `@bookingblues/api`: add
-      `api.randyswrench.com` (port 3001). Keep the keeprsteady.com domains attached.
-- [ ] **DNS records** for `@`, `www`, `api` (and optionally `missedcalls`) at the
-      targets Railway shows. `api` must be **DNS-only (grey cloud)**: a Cloudflare
-      challenge on the API blocked every webhook in June 2026. Leave the web root
-      unchallenged too, for Google's verification crawler.
-- [ ] **Mailboxes** `sales@`, `support@`, `apply@` reach someone. They are printed
-      on the site, and support is the SMS HELP contact.
-- [ ] **Resend**: add and verify `randyswrench.com` (SPF, DKIM, return-path).
-- [ ] **Supabase Auth**: add `https://randyswrench.com/**` to Redirect URLs. Keep the
-      keeprsteady entries. (Site URL and templates change at cutover.)
-- [ ] **Google Search Console**: verify `randyswrench.com` (needed for the OAuth
-      authorized domain).
-- [ ] **Google OAuth client**: add redirect URI
-      `https://api.randyswrench.com/webhooks/google/oauth/callback`, keep the old one.
-      Prepare the consent-screen branding draft (name, logo, links). Google keeps
-      showing the current branding until the draft is verified and published, and it
-      must be published within 7 days of verification.
-- [ ] **Twilio A2P 10DLC campaign**: this is the slow one. The registered brand
-      (Malhotra Consultants LLC) stays, but the campaign's description, samples and
-      opt-in URL name KeeprSteady. Twilio locks some fields after approval, so check
-      whether it can be edited or a new campaign is needed. Twilio quotes up to 5
-      business days for standard campaign vetting. The reviewer must be able to open
-      the opt-in page on the new domain, so this may only clear after cutover.
+| From KeeprSteady | Carries over? |
+|---|---|
+| Stripe customers and saved cards | Can be copied to a new account |
+| Stripe subscriptions, coupons, invoices, connected accounts | No. Recreate or onboard again |
+| Twilio numbers | Only between a main account and its subaccounts. Otherwise ask Twilio Support |
+| Twilio brand and campaign approval | No |
+| Google verification and calendar connections | No. A new OAuth client needs its own review, and everyone reconnects |
+| Database | Start empty. On 2026-12-24 no operator had a live Stripe subscription |
 
-## 2. Cutover (one sitting)
+## 1. Accounts (order matters)
 
-- [ ] Railway `@bookingblues/api` vars: `APP_URL=https://randyswrench.com`,
-      `API_URL=https://api.randyswrench.com`,
-      `GOOGLE_OAUTH_REDIRECT_URI=https://api.randyswrench.com/webhooks/google/oauth/callback`,
-      `EMAIL_FROM="Randy's Wrench <hello@randyswrench.com>"`, and
-      `CAREERS_INBOX_EMAIL` / `SURVEY_INBOX_EMAIL` if they are set to old addresses.
-- [ ] Railway cron services: they call `$API_URL`. Update it if it is set per service.
-- [ ] Railway `@bookingblues/web` vars: `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_API_URL`,
-      and the `NEXT_PUBLIC_*_BOOKING_URL` Cal.com links if they are set to the old
-      ones (unset uses the defaults in `lib/brand.ts`).
-- [ ] Merge `rebrand-randyswrench` into `main`.
-- [ ] Supabase: Site URL `https://randyswrench.com`, sender name, and the templates in
-      `docs/SUPABASE_EMAIL_TEMPLATES.md`.
-- [ ] Stripe (live): business name, website, support email, both statement
-      descriptors, product names, Checkout and Customer Portal branding (logo,
-      `#1D4ED8`).
-- [ ] Smoke test: `curl -sI https://keeprsteady.com/pricing` gives a 301 to
-      randyswrench.com; `https://api.randyswrench.com/v1/health` gives 200; sign in,
-      open the dashboard, connect Google Calendar on a test operator, get one
-      Supabase and one Resend email, and run one missed call through to a booking.
+- [ ] **randyswrench.com** bought, DNS on Cloudflare.
+- [ ] **Mailboxes** `sales@`, `support@`, `apply@`. Use one of these to own the accounts
+      below, not a personal or KeeprSteady address.
+- [ ] **Supabase**: new project. `supabase link`, then `supabase db push` (categories are
+      seeded by a migration). Custom SMTP through Resend, templates from
+      `docs/SUPABASE_EMAIL_TEMPLATES.md`, Site URL `https://randyswrench.com`, redirect
+      `https://randyswrench.com/**`. Make the first admin by setting
+      `app_metadata.role = 'admin'` on the user (ADR 0009).
+- [ ] **Resend**: new account or team, `randyswrench.com` verified.
+- [ ] **OpenAI**: new project and key. **Sentry**: new projects (optional).
+- [ ] **Slack**: new app from `docs/slack-app-manifest.yaml`.
+- [ ] **Stripe**: new account, activated, with Connect turned on. See section 3.
+- [ ] **Twilio**: new account, upgraded from trial. See section 4.
+- [ ] **Google Cloud**: new project (production only, not named staging). See section 5.
 
-**Rollback:** revert the merge and restore the old variable values. The
-keeprsteady.com domains are still attached. Browsers may cache the 301s, so test on
-the new domain before announcing anything.
+## 2. Hosting
 
-## 3. Move integrations off api.keeprsteady.com
+- [ ] New Railway project. Services `api` and `web` from this repo, branch
+      `rebrand-randyswrench`, plus the six cron services in CLAUDE.md §14.
+- [ ] Domains: web gets `randyswrench.com` and `www` (port 3000); API gets
+      `api.randyswrench.com` (port 3001).
+- [ ] The `api` DNS record is **DNS-only (grey cloud)**. A Cloudflare challenge on it
+      blocked every webhook in June 2026. Leave the website unchallenged too: Twilio and
+      Google reviewers must be able to open it.
+- [ ] Variables from `.env.example`. New values for every secret, including
+      `ENCRYPTION_KEY` and `CRON_SHARED_SECRET`. Copy nothing from KeeprSteady.
+      `ENABLED_CATEGORIES` and `NEXT_PUBLIC_ENABLED_CATEGORIES` stay unset (the five trades).
+      `SIGNUP_APPROVAL_REQUIRED=true` until launch.
+- [ ] Set `TERMS.version` and `effectiveDate` in `apps/web/lib/brand.ts` to launch day.
+- [ ] `https://api.randyswrench.com/v1/health` returns 200, sign-up works, and
+      `/messaging`, `/messaging/opt-in`, `/privacy` and `/terms` load.
 
-- [ ] **Twilio numbers**: every assigned number's Voice and SMS URLs to
-      `https://api.randyswrench.com/webhooks/twilio/...` (paths unchanged). New numbers
-      pick up `API_URL` automatically.
-- [ ] **Stripe webhooks**: edit both endpoint URLs (platform and Connect). Editing
-      keeps the signing secret; recreating does not.
-- [ ] **Slack app**: request URLs, app name and icon (`docs/slack-app-manifest.yaml`).
-- [ ] Finish the A2P campaign and publish the Google branding.
-- [ ] Remove the old Google and Supabase redirect entries once nothing uses them.
+## 3. Stripe
 
-## 4. keeprsteady.com afterwards
+- [ ] `STRIPE_SECRET_KEY=... node apps/api/scripts/stripe-golive-create.mjs --api-url https://api.randyswrench.com`
+      shows what it will create; add `--apply` to create it. That covers the Solo product,
+      both prices, the $25 first-month coupon and both webhook endpoints. It prints the env
+      vars, including webhook secrets that are only shown once.
+- [ ] Customer portal: turn it on in the Dashboard, then run
+      `scripts/stripe-portal-config.mjs --apply`.
+- [ ] Branding: business name, logo, `#1D4ED8`, website, support email, both descriptors.
 
-The redirects and `api.keeprsteady.com` only work while that domain's DNS points at
-this Railway project. Finish section 3 before that changes, or any number, webhook or
-OAuth client still using the old host breaks. QR posters already printed encode the
-operator's phone number, not a URL, so they keep working.
+## 4. Twilio
+
+- [ ] **Settle the tax ID first.** The LLC's EIN already has an approved brand in the
+      KeeprSteady account. Twilio allows one brand per business identity under an EIN and
+      rejects extras ([30898](https://twilio.com/docs/api/errors/30898),
+      [30712](https://www.twilio.com/docs/api/errors/30712)). Ask Twilio Support before
+      submitting. Do not delete the KeeprSteady brand while its number is still in use.
+- [ ] Submit only after section 2 is live. Four KeeprSteady rejections in June 2026 came
+      from an unclear description, consent the reviewer couldn't verify, a website that
+      didn't show the registered company, and a missing opt-in form link. The site now
+      covers all four.
+- [ ] Messaging Service linked to the campaign, its SID in `TWILIO_MESSAGING_SERVICE_SID`.
+- [ ] Press-1 test call: pressing 1 sends a text, hanging up sends nothing.
+
+## 5. Google
+
+- [ ] Verify `randyswrench.com` in Search Console with an Owner or Editor of the project.
+- [ ] OAuth client with redirect
+      `https://api.randyswrench.com/webhooks/google/oauth/callback`.
+- [ ] Consent screen: name, logo, home, privacy and terms links. Scopes
+      `calendar.freebusy` and `calendar.events` only. Publish the branding first.
+- [ ] Record the demo video on the live site (Settings, "Run test booking" uses both
+      scopes) and submit. Google says up to 10 days. Until then users see an "unverified
+      app" warning, and only 100 new users in total can connect.
+
+## 6. Launch and KeeprSteady shutdown
+
+- [ ] Full run on the new stack: sign up, pay, get a number, connect a calendar, miss a
+      call, book, get the confirmation texts and emails.
+- [ ] Turn off `SIGNUP_APPROVAL_REQUIRED` after approving everyone waiting.
+- [ ] Move `keeprsteady.com`, `www` and `missedcalls` from the old Railway web service to
+      the new one. `apps/web/next.config.mjs` then sends them to randyswrench.com. The
+      redirects are 301s, which browsers remember, so do this last.
+- [ ] Tell whoever still uses the KeeprSteady number, then stop its Railway project,
+      release the number, close its Stripe webhooks and remove its Google client.
+- [ ] Merge this branch into `main` once the old Railway project is gone, and point the new
+      one at `main`.
+- [ ] End the redirect when you no longer want it: detach the domains and delete the two
+      host rules.
 
 ## Still open
 
-- Social profiles: set `linkedinUrl` / `instagramUrl` / `xUrl` in
-  `apps/web/lib/brand.ts` when they exist. The footer hides the icons until then.
-- `TERMS.version` was not bumped, so existing users are not asked to re-accept the
-  Terms under the new name.
+- Solo stops at 80 people a month with no larger plan. Kept as is for launch; can change.
+- Social profiles: set `linkedinUrl` / `instagramUrl` / `xUrl` in `apps/web/lib/brand.ts`.
+- The repository is public.

@@ -36,7 +36,7 @@ export default async function TermsPage(): Promise<JSX.Element> {
       <Section title="2. Description of Service">
         <p>
           {BRAND.name} provides an AI-powered SMS booking and dispatch assistant for home service
-          contractors and insurance agencies. The Service includes:
+          contractors. The Service includes:
         </p>
         <ul>
           <li>A dedicated Twilio phone number that receives calls forwarded by the Subscriber</li>
@@ -47,11 +47,6 @@ export default async function TermsPage(): Promise<JSX.Element> {
             is updated and any deposit stays with the appointment); cancellations are passed to
             our team
           </li>
-          <li>
-            For insurance agencies: collection of appointment intake details (name, date of birth,
-            current doctor and prescriptions) and a &ldquo;what to bring&rdquo; list in
-            confirmation and reminder texts (see Section 5a)
-          </li>
           <li>Google Calendar integration for appointment scheduling</li>
           <li>Optional non-refundable booking deposit collection via Stripe</li>
           <li>Human-in-the-loop monitoring by {BRAND.name} staff</li>
@@ -60,28 +55,14 @@ export default async function TermsPage(): Promise<JSX.Element> {
       </Section>
 
       <Section title="3. Subscription Plans and Billing">
-        <h3>3a. Plan Tiers</h3>
-        <p>{BRAND.name} offers three subscription tiers:</p>
+        <h3>3a. Subscription Plan</h3>
+        <p>{BRAND.name} offers one subscription plan:</p>
         <ul>
           <li>
             <strong>Solo — {usd(prices.solo.monthlyUsd)}/month:</strong> Up to 80 AI conversations/mo. Optional deposit
-            collection (15% platform fee). No overages (see Section 3e).
-          </li>
-          <li>
-            <strong>Crew — {usd(prices.crew.monthlyUsd)}/month:</strong> Up to 500 AI conversations/mo. Deposit collection
-            on by default, disableable in onboarding. Subscriber sets deposit amount and receives
-            100% of it; {BRAND.name} adds 12% on top charged to the End User via Stripe Connect
-            application fee. Overages billed at $100 per 50 additional conversations.
-          </li>
-          <li>
-            <strong>Fleet — {usd(prices.fleet.monthlyUsd)}/month:</strong> Up to 1,500 AI conversations/mo. Deposit
-            collection is mandatory and cannot be disabled. Subscriber sets deposit amount and
-            receives 100% of it; {BRAND.name} adds 10% on top charged to the End User via Stripe
-            Connect application fee. Overages billed at $100 per 50 additional conversations.
-          </li>
-          <li>
-            Insurance agency Subscribers do not collect booking deposits on any plan; the
-            conversation limits, overages and free-trial terms above apply unchanged.
+            collection (off by default). Subscriber sets the deposit amount and receives 100% of it; {BRAND.name}{' '}
+            adds a 15% platform fee on top, charged to the End User via Stripe Connect application
+            fee. No overages (see Section 3e).
           </li>
         </ul>
         <h3>3b. Free Trial</h3>
@@ -89,7 +70,7 @@ export default async function TermsPage(): Promise<JSX.Element> {
           New Subscribers receive a 7-day free trial. A valid payment method is required to start
           the trial. You will not be charged if you cancel before the trial period ends. If you
           do not cancel, your subscription begins automatically on day 8. The free trial covers up
-          to 30 people on any plan; once reached, new callers receive a short follow-up text instead
+          to 30 people; once reached, new callers receive a short follow-up text instead
           of the AI until you end the trial and start your paid plan, which you may do at any time.
           The free trial is limited to one per person or business: a new account that reuses the
           email address, phone number, payment card or calendar account of an earlier subscription
@@ -118,7 +99,7 @@ export default async function TermsPage(): Promise<JSX.Element> {
             Stripe Connect&apos;s <code>application_fee_amount</code> mechanism.
           </li>
           <li>
-            {BRAND.name}&apos;s platform fee (10% on Solo, 15% on Crew, 20% on Fleet) is
+            {BRAND.name}&apos;s platform fee (15%) is
             collected by Stripe as an application fee and routed to {BRAND.name}&apos;s Stripe
             account within the same transaction.
           </li>
@@ -148,17 +129,13 @@ export default async function TermsPage(): Promise<JSX.Element> {
           A &ldquo;conversation&rdquo; is one unique person (phone number) the AI exchanges
           messages with during a monthly usage period; further messages from the same person in
           that period count once. Usage periods start on the Subscriber&apos;s billing date and
-          reset monthly, including on annual plans.
+          reset monthly, including with annual billing.
         </p>
         <p>
-          On Crew and Fleet plans, conversations exceeding the monthly limit are billed in
-          batches of 50 conversations at $100 per batch (any part of a batch is billed as a full
-          batch). On monthly plans, overage charges are added to the following month&apos;s
-          invoice; on annual plans they are charged at the end of each monthly usage period.
-          On the Solo plan there are no overages: once the limit is reached, new people are not
-          engaged by the AI until the Subscriber upgrades or the usage period resets.{' '}
+          There are no overage charges. Once the monthly limit is reached, new people are not
+          engaged by the AI until the usage period resets.{' '}
           {BRAND.name} will notify Subscribers by email when they reach 80% and 100% of their
-          monthly conversation limit. If an overage or subscription payment fails, AI booking
+          monthly conversation limit. If a subscription payment fails, AI booking
           is paused until the payment succeeds.
         </p>
         <h3>3f. Price Changes</h3>
@@ -245,28 +222,6 @@ export default async function TermsPage(): Promise<JSX.Element> {
           </li>
           <li>Maintain the confidentiality of your account credentials</li>
         </ul>
-        <h3>5a. Insurance Agency Subscribers</h3>
-        <p>
-          If you use the Service as an insurance agency, the AI books an office or phone
-          appointment with your agency. Before booking it asks the End User what they need and,
-          where they choose to share them, their name, date of birth, current doctor and
-          prescriptions. It records only what the End User actually says and accepts a refusal to
-          answer. The AI never asks for a Medicare number (MBI), Social Security number or payment
-          details, and does not give insurance or medical advice, quote premiums, recommend a plan
-          or assess eligibility — those are for your licensed agent. Intake answers are stored
-          encrypted and shown to you on your dashboard, booking email and calendar event.
-        </p>
-        <p>
-          Requests for an additional, separate appointment are passed to our team; rescheduling
-          works as described in Section 2.
-        </p>
-        <p>
-          You are solely responsible for holding the licenses your business requires and for
-          complying with the laws and regulations that apply to your insurance marketing and
-          sales activities and to the health information your clients share — including, for
-          Medicare, the applicable federal marketing and appointment rules. You are responsible
-          for determining whether your use of the Service meets those requirements.
-        </p>
       </Section>
 
       <Section title="6. TCPA Compliance">

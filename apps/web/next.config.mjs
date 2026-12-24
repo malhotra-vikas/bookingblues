@@ -44,7 +44,13 @@ const nextConfig = {
         destination: 'https://randyswrench.com/survey',
         statusCode: 301,
       },
-      { source: '/for/medicare-agents', destination: '/for/insurance-agents', permanent: true },
+      // Randy's Wrench launched for the trades only (docs/adr/0012). Temporary, because
+      // the insurance pages may come back.
+      {
+        source: '/for/:page(insurance-agents|medicare-agents|fmos)',
+        destination: '/',
+        permanent: false,
+      },
     ];
   },
 };

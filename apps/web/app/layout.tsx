@@ -17,7 +17,7 @@ const ORG_JSONLD = {
   url: SITE,
   logo: `${SITE}/icon-512.png`,
   description:
-    'AI booking assistant for home-service businesses and Medicare & insurance agents — texts back missed calls, books the appointment, and adds it to Google Calendar.',
+    'AI booking assistant for home-service businesses — texts back missed calls, books the appointment, and adds it to Google Calendar.',
   sameAs: [BRAND.linkedinUrl, BRAND.instagramUrl, BRAND.xUrl].filter((u): u is string => Boolean(u)),
   contactPoint: {
     '@type': 'ContactPoint',
@@ -39,11 +39,11 @@ const spaceGrotesk = Space_Grotesk({
 export const metadata: Metadata = {
   metadataBase: new URL(`https://${BRAND.domain}`),
   title: {
-    default: `${BRAND.name} — AI Missed-Call Booking for Home Services & Medicare Agents`,
+    default: `${BRAND.name} — AI Missed-Call Booking for the Trades`,
     template: `%s — ${BRAND.name}`,
   },
   description:
-    'AI books your missed calls by text in under 10 seconds. Built for plumbers, HVAC, roofers and electricians, and for Medicare & insurance agents and FMOs. 7-day free trial.',
+    'AI books your missed calls by text in under 10 seconds. Built for plumbers, HVAC, roofers, electricians and garage-door companies. 7-day free trial.',
   applicationName: BRAND.name,
   icons: {
     icon: [
@@ -58,16 +58,16 @@ export const metadata: Metadata = {
     type: 'website',
     siteName: BRAND.name,
     url: `https://${BRAND.domain}`,
-    title: `${BRAND.name} — AI Missed-Call Booking for Home Services & Medicare Agents`,
+    title: `${BRAND.name} — AI Missed-Call Booking for the Trades`,
     description:
-      'AI books your missed calls by text in under 10 seconds. Built for home-service pros and for Medicare & insurance agents and FMOs.',
+      'AI books your missed calls by text in under 10 seconds. Built for home-service pros.',
     images: [{ url: '/og-image.png', width: 1200, height: 630, alt: BRAND.name }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: `${BRAND.name} — AI Missed-Call Booking for Home Services & Medicare Agents`,
+    title: `${BRAND.name} — AI Missed-Call Booking for the Trades`,
     description:
-      'AI books your missed calls by text in under 10 seconds. Built for home-service pros and for Medicare & insurance agents and FMOs.',
+      'AI books your missed calls by text in under 10 seconds. Built for home-service pros.',
     images: ['/og-image.png'],
   },
 };

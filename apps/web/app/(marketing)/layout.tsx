@@ -24,9 +24,6 @@ export default function MarketingLayout({ children }: { children: ReactNode }): 
           <Link href="/pricing" className="no-underline hover:text-accent">
             Pricing
           </Link>
-          <Link href="/for/insurance-agents" className="no-underline hover:text-accent hidden md:inline">
-            Insurance agents
-          </Link>
           <Link href="/comparison" className="no-underline hover:text-accent">
             Compare
           </Link>

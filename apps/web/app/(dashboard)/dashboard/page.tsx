@@ -5,6 +5,7 @@ import { PeriodSelector } from '../../../components/dashboard/PeriodSelector';
 import { ResolveConversationButton } from '../../../components/dashboard/ResolveConversationButton';
 import { TrialBanner } from '../../../components/TrialBanner';
 import { ApiError, apiAsUser } from '../../../lib/api';
+import { BRAND } from '../../../lib/brand';
 
 interface Metrics {
   conversations: { total: number; booked: number; out_of_scope: number; escalated: number; active: number };
@@ -22,7 +23,7 @@ interface Metrics {
 interface Usage {
   conversations_used: number;
   conversations_limit: number | null;
-  /** 'block' = Solo stops new people at the limit; 'overage' = Crew/Fleet billed for extras. */
+  /** 'block' = Solo stops new people at the limit; 'overage' = plans that bill for extras. */
   policy?: 'block' | 'overage' | null;
   /** The 30-person free-trial cap applies instead of the plan limit. */
   trial?: boolean;
@@ -435,7 +436,7 @@ function UsageMeter({
     note = `Free-trial limit reached — new callers get a “we’ll call you back” text instead of the AI. End your trial (top of the page) to start your plan and unlock its full limit.`;
   else if (trial) note = `Your free trial includes ${limit} people. Ending the trial early unlocks your plan’s full limit.`;
   else if (blocked)
-    note = 'Limit reached — new callers get a “we’ll call you back” text instead of the AI. Upgrade to keep every caller covered.';
+    note = 'Limit reached — new callers get a “we’ll call you back” text instead of the AI.';
   else if (over && policy === 'overage')
     note = `${used - limit} over your plan — extra people are billed on your next invoice.`;
   else if (atLimit) note = 'You’ve used all the people included in your plan.';
@@ -470,9 +471,9 @@ function UsageMeter({
         {blocked && !trial ? (
           <>
             {' '}
-            <Link href="/settings" className="underline text-accent">
-              Upgrade
-            </Link>
+            <a href={`mailto:${BRAND.supportEmail}`} className="underline text-accent">
+              Need more? Email us
+            </a>
           </>
         ) : null}
       </p>

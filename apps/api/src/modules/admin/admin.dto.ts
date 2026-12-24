@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { OfferedPlanSchema } from '../billing/billing.dto';
+
 // ── Promote / demote admins ──────────────────────────────────────────────────
 export const PromoteAdminSchema = z.object({
   user_email: z.string().email(),
@@ -79,7 +81,7 @@ export type Impersonate = z.infer<typeof ImpersonateSchema>;
 // Special pricing for one operator: pay `price_cents` per month (monthly) or per
 // year (annual) for `periods` months/years on `plan`, then the regular price.
 export const SetSpecialPricingSchema = z.object({
-  plan: z.enum(['solo', 'crew', 'fleet']),
+  plan: OfferedPlanSchema,
   cadence: z.enum(['monthly', 'annual']),
   price_cents: z.number().int().min(0),
   periods: z.number().int().min(1).max(60),

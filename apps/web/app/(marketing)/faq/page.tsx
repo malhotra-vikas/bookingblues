@@ -47,16 +47,16 @@ export default async function FaqPage(): Promise<JSX.Element> {
       a: `Google Calendar is live today. Jobber and Housecall Pro integrations are in active development — appointments will sync automatically to your dispatch software. ServiceTitan is on the roadmap after that. If you are on one of these already, you can still use ${BRAND.name} today via the Google Calendar sync.`,
     },
     {
-      q: 'How do plans and pricing work?',
-      a: `Solo ${usd(prices.solo.monthlyUsd)}/mo includes 80 AI conversations/mo (a conversation is one person the AI talks with in a month); deposit collection is off by default and you can enable it anytime (Randy's Wrench adds 15% on top, charged to the customer); there are no overages — at the limit, new callers get a "we'll call you back" text. Crew ${usd(prices.crew.monthlyUsd)}/mo includes 500 conversations; deposit is on by default and can be disabled in onboarding (we add 12% on top); overages are billed at $100 per 50 additional conversations. Fleet ${usd(prices.fleet.monthlyUsd)}/mo includes 1,500 conversations; deposit collection is mandatory at this tier (we add 10% on top); overages same as Crew. Annual billing saves you 2 months on every plan.`,
+      q: 'How does pricing work?',
+      a: `There's one plan, Solo, at ${usd(prices.solo.monthlyUsd)}/mo or ${usd(prices.solo.annualUsd)}/yr (2 months free). It includes 80 AI conversations a month. A conversation is one person the AI talks with in a month, however many texts that takes. Deposit collection is off by default and you can turn it on anytime (Randy's Wrench adds 15% on top, charged to the customer).`,
     },
     {
-      q: 'How do overages work on Crew and Fleet?',
-      a: 'A conversation is one person the AI talks with in a month — the same caller texting again that month counts once. Once you exceed your monthly limit, overages are billed in batches of 50 conversations at $100 per batch. You get an email alert at 80% and 100% of your limit. Overages appear on your next monthly invoice (annual plans are billed for overage at the end of each month). Solo has no overages: at the limit, new callers get a text saying you’ll call them back until you upgrade or the month resets.',
+      q: 'What happens if I reach 80 conversations?',
+      a: `We don't bill you for extra usage. New callers past the limit get a "we'll call you back" text until your month resets, and people already talking to the AI can keep texting it. The same person texting again that month counts once. You get an email at 80% and 100% of your limit. If you regularly need more, email ${BRAND.salesEmail}.`,
     },
     {
       q: 'Is the booking deposit required?',
-      a: "On Solo, deposit is off by default — enable it anytime in settings. On Crew, deposit is on by default but can be disabled in onboarding with one toggle (your dashboard will show estimated revenue forfeited if you turn it off). On Fleet, deposit is mandatory and cannot be disabled. You always set your own deposit amount and receive 100% of it. Randy's Wrench adds a platform fee on top (15% Solo, 12% Crew, 10% Fleet — the fee drops as you scale) charged to the customer via a single Stripe transaction — we never touch your funds.",
+      a: "No. It's off by default, and you can turn it on anytime in settings. You set the deposit amount and receive 100% of it. Randy's Wrench adds a 15% platform fee on top, charged to the customer in the same Stripe transaction. We never touch your funds.",
     },
     {
       q: 'What does the AI do if it cannot book?',
@@ -68,19 +68,11 @@ export default async function FaqPage(): Promise<JSX.Element> {
     },
     {
       q: 'Is the free trial limited?',
-      a: 'The trial covers up to 30 people on any plan, and there is one free trial per business. If you reach 30 before day 8, end the trial from your dashboard to start your plan right away with its full monthly limit.',
+      a: 'The trial covers up to 30 people, and there is one free trial per business. If you reach 30 before day 8, end the trial from your dashboard to start your plan right away with its full monthly limit.',
     },
     {
       q: 'Where does my customer data live?',
-      a: `Postgres on Supabase, with row-level security so other subscribers on the platform can never see your data. Twilio holds the phone numbers, Google holds the calendar, Stripe holds the cards. ${BRAND.name} holds the conversation transcripts and appointment metadata only. For insurance agencies, the client's intake answers (name, date of birth, doctor, prescriptions) are additionally stored encrypted and shown only to you — on your dashboard, booking email and calendar event — and are never included in the client's calendar link. The text transcript itself (which contains whatever the client typed) is visible to you and to our monitoring team, like any conversation.`,
-    },
-    {
-      q: "Does Randy's Wrench work for insurance agencies?",
-      a: `Yes. Insurance agencies (Medicare, health, life and other personal insurance) get a version built for office and phone appointments: no service area, deposits or emergency handling. The AI asks what the caller needs, then their name, date of birth, current doctor and prescriptions — saying why each is asked, recording only what the caller actually says, and accepting "I'd rather not say". It never asks for a Medicare number or Social Security number, and never gives insurance or medical advice or recommends a plan — that's for your licensed agent. The booking confirmation and the 24-hour reminder tell the client what to bring: their Medicare card, a photo ID, current plan card and letters, a medication list, their doctors' and pharmacy names, and any Medicaid or Extra Help letters.`,
-    },
-    {
-      q: "Can an FMO roll Randy's Wrench out to its agents?",
-      a: `Yes. FMOs use it mostly at event tables: a QR code on the table lets every walk-up your agents can't talk to right away scan, talk to Randy's Wrench AI, give their intake and book a phone appointment, so busy agents don't lose people who walk away. It also books the calls agents miss at the office. Each agent in your downline gets their own ${BRAND.name} account, number, QR code and Google Calendar, and their clients' intake answers are visible only to that agent. There's no single dashboard across agents yet. Book a demo and we'll help you plan the rollout. Details: ${BRAND.domain}/for/fmos.`,
+      a: `Postgres on Supabase, with row-level security so other subscribers on the platform can never see your data. Twilio holds the phone numbers, Google holds the calendar, Stripe holds the cards. ${BRAND.name} holds the conversation transcripts and appointment metadata only. The text transcript is visible to you and to our monitoring team.`,
     },
     {
       q: 'Can callers reschedule by text?',

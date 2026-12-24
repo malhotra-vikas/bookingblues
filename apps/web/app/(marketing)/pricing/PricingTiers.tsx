@@ -35,7 +35,7 @@ export function PricingTiers({
         </div>
       </div>
 
-      <div className="mt-8 grid gap-5 lg:grid-cols-3 items-stretch">
+      <div className="mt-8 mx-auto grid max-w-md gap-5 items-stretch">
         {PLANS.map((plan, i) => (
           <Reveal key={plan.slug} delay={i * 110} className="h-full">
             <TierCard plan={plan} cadence={cadence} price={prices[plan.slug]} promo={promo} />
@@ -102,9 +102,6 @@ function TierCard({
       {recommended ? (
         <>
           <div aria-hidden className="absolute inset-x-0 top-0 h-1.5 rounded-t-2xl bg-brand-sheen" />
-          <span className="absolute -top-3 left-1/2 -translate-x-1/2 inline-block rounded-full bg-brand-sheen text-white text-[11px] font-semibold tracking-wide uppercase px-3 py-1 shadow-glow">
-            Most popular
-          </span>
         </>
       ) : null}
 

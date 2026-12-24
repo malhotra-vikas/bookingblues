@@ -10,7 +10,7 @@ import Stripe from 'stripe';
  *   node scripts/create-founding-coupons.mjs
  *
  * Then set in the API env (same mode as the key):
- *   STRIPE_COUPON_FOUNDING_SOLO / _CREW / _FLEET  = printed ids
+ *   STRIPE_COUPON_FOUNDING_SOLO = printed id
  *   PROMO_FOUNDING_ENDS_AT = the printed end date
  */
 const key = process.env.STRIPE_SECRET_KEY;
@@ -24,8 +24,6 @@ const live = key.startsWith('sk_live');
 // Regular MONTHLY prices in cents. Keep in sync with the live Stripe prices.
 const PLANS = [
   { slug: 'SOLO', name: 'Solo', priceCents: 19900 },
-  { slug: 'CREW', name: 'Crew', priceCents: 65000 },
-  { slug: 'FLEET', name: 'Fleet', priceCents: 149900 },
 ];
 const FIRST_MONTH_CENTS = 2500; // $25
 // End of 2027, US Eastern. Stripe can't extend redeem_by on an existing coupon,

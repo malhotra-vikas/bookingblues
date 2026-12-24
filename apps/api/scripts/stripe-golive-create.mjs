@@ -1,9 +1,9 @@
 import Stripe from 'stripe';
 
 /**
- * Build the LIVE-mode Stripe scaffolding for the test→live cutover: the three
- * plan products, their six prices, the Founding Member coupons, and both webhook
- * endpoints (platform + Connect).
+ * Build the LIVE-mode Stripe scaffolding in the Randy's Wrench account: the Solo
+ * product, its two prices, its Founding Member coupon, and both webhook endpoints
+ * (platform + Connect).
  *
  * Creating these has NO customer impact on its own — nothing charges until
  * STRIPE_SECRET_KEY on the API is swapped to the live key. Build first, flip
@@ -45,14 +45,11 @@ if (!live && !ALLOW_TEST) {
 // fire, so --api-url wins over the env and a non-public URL is rejected below.
 const API_URL = argOf('--api-url', process.env.API_URL ?? 'https://api.randyswrench.com');
 const stripe = new Stripe(key);
-const TAG = 'keeprsteady_golive'; // metadata marker used for idempotent matching
+const TAG = 'randyswrench_golive'; // metadata marker used for idempotent matching
 
-// Plans. Amounts MUST match apps/web/lib/brand.ts PLANS (the marketing page) and
-// the test-mode prices they replace.
+// Plans. Amounts MUST match apps/web/lib/brand.ts PLANS (the marketing page).
 const PLANS = [
   { slug: 'SOLO', name: 'Solo', monthly: 19_900, annual: 199_000 },
-  { slug: 'CREW', name: 'Crew', monthly: 65_000, annual: 650_000 },
-  { slug: 'FLEET', name: 'Fleet', monthly: 149_900, annual: 1_499_000 },
 ];
 
 const FOUNDING_FIRST_MONTH_CENTS = 2_500; // $25 first month

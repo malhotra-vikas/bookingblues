@@ -239,8 +239,7 @@ All variables loaded via `apps/api/src/config/env.ts` using `zod` validation. Th
 | `STRIPE_SECRET_KEY` | api | Platform key |
 | `STRIPE_WEBHOOK_SECRET` | api | Platform webhook secret |
 | `STRIPE_CONNECT_WEBHOOK_SECRET` | api | Connected accounts webhook secret |
-| `STRIPE_PRICE_STARTER` | api | Randy's Wrench Starter plan price ID |
-| `STRIPE_PRICE_PRO` | api | |
+| `STRIPE_PRICE_SOLO_MONTHLY` / `STRIPE_PRICE_SOLO_ANNUAL` | api | Solo plan price IDs, the only plan on sale. Printed by `scripts/stripe-golive-create.mjs`. |
 | `STRIPE_PUBLISHABLE_KEY` | web | |
 | `PLATFORM_TAKE_RATE_BPS` | api | Default 1000 (10%) for booking fee cut |
 | `MIN_PLATFORM_FEE_CENTS` | api | Default 100 ($1.00) floor on platform fee |
@@ -399,6 +398,7 @@ operators.overage_unpaid_invoice_id  -- set while a standalone (annual-plan) ove
 ```
 
 Usage windows are monthly, anchored on `operators.current_period_start` (`modules/usage/usage-window.ts`).
+**Only Solo is on sale** (`OFFERED_PLANS` in `billing.dto.ts`, `PLANS` in `apps/web/lib/brand.ts`, ADR 0012); the Crew / Fleet rules below are kept but unused.
 Limits (`billing/plan-limits.ts`): Solo 80 people (blocks new callers at the limit), Crew 500 / Fleet 1500
 (overage $100 per started batch of 50). **Free trial: 30 people on any plan, blocking, never billed**
 (`usageLimitsFor`, `TRIAL_PEOPLE_LIMIT`) — applies only to Stripe trials (`trialing` + `stripe_subscription_id`);
@@ -828,7 +828,7 @@ Rollbacks: keep last 3 successful deploys pinned. Migrations forward-only, so da
 
 In:
 - Operator signup, subscription, login.
-- Onboarding wizard (5 categories at launch: Plumbing, HVAC, Electrical, Roofing, Garage Door). A 6th, **Insurance Agencies** (`insurance`), is opt-in via `ENABLED_CATEGORIES`: office appointments, no deposit/address/emergency steps, encrypted intake answers (name, DOB, doctor, prescriptions — never MBI/SSN), no Slack `#convos` thread. Behaviour switches live in `ai/category-profile.ts`.
+- Onboarding wizard (5 categories at launch: Plumbing, HVAC, Electrical, Roofing, Garage Door). A 6th, **Insurance Agencies** (`insurance`), is **not offered at the Randy's Wrench launch** (ADR 0012) and stays off unless enabled via `ENABLED_CATEGORIES`: office appointments, no deposit/address/emergency steps, encrypted intake answers (name, DOB, doctor, prescriptions — never MBI/SSN), no Slack `#convos` thread. Behaviour switches live in `ai/category-profile.ts`.
 - Twilio number provisioning, voice greeting, SMS conversation.
 - AI bot booking against Google Calendar.
 - Optional booking fee via Stripe Connect Express.
@@ -904,5 +904,6 @@ Track significant decisions in `docs/adr/NNNN-title.md`. Initial set:
 - 0007 — SMS-only AI for MVP, no voice AI.
 - 0008 — Forward-only migrations, no down migrations.
 - 0011 — "Call us" QR code: `tel:` link to the operator's Randy's Wrench number (runs the missed-call flow unchanged), generated in the web app with `qrcode`.
+- 0012 — Randy's Wrench launches for the trades only, with Solo as the only plan. Insurance and Crew / Fleet code is kept but switched off.
 
 When a decision in this file changes, write the next ADR and update the relevant section here.

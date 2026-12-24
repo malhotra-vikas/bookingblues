@@ -210,8 +210,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }): JSX.Element {
           className="text-[11px] text-slate-500 dark:text-slate-400 text-center leading-relaxed"
         >
           By starting your trial, you authorize Randy&apos;s Wrench to charge your card the plan rate
-          after your 7-day free trial ends. Deposit collection is on by default on Crew
-          (disableable in onboarding) and mandatory on Fleet.
+          after your 7-day free trial ends.
         </p>
       ) : null}
     </form>

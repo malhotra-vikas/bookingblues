@@ -41,7 +41,8 @@ export function usageAlertEmail(args: {
   const { operator, threshold, used, limit, policy } = args;
   const plan = planName(operator.plan);
   const resets = dateLabel(args.resetsAt);
-  const settingsUrl = `${args.appUrl}/settings`;
+  // No bigger plan is on sale, so a blocked operator is sent to us, not to an upgrade.
+  const ctaUrl = policy === 'block' ? `${args.appUrl}/contact` : `${args.appUrl}/settings`;
 
   if (args.trial) {
     return trialLimitEmail({ ...args, plan, dashboardUrl: `${args.appUrl}/dashboard` });
@@ -54,7 +55,7 @@ export function usageAlertEmail(args: {
     detail =
       `Your AI dispatcher has talked to ${used} of ${limit} people this month. ` +
       `New callers will no longer get the AI — they get a short text saying you'll call them back — ` +
-      `until you upgrade to Crew or Fleet or your usage resets on ${resets}. ` +
+      `until your usage resets on ${resets}. ` +
       `People who already talked to the AI this month can keep texting it.`;
   } else if (threshold === 100) {
     heading = `You've reached your ${plan} plan limit`;
@@ -65,8 +66,8 @@ export function usageAlertEmail(args: {
     heading = `You've used ${threshold}% of your ${plan} plan`;
     detail =
       `Your AI dispatcher has talked to ${used} of ${limit} people this month. ` +
-      `At ${limit}, new callers stop getting the AI until you upgrade or your usage resets on ${resets}. ` +
-      `Upgrade to Crew to keep every caller covered.`;
+      `At ${limit}, new callers stop getting the AI until your usage resets on ${resets}. ` +
+      `If you expect to go past that, get in touch and we'll help.`;
   } else {
     heading = `You've used ${threshold}% of your ${plan} plan`;
     detail =
@@ -80,17 +81,17 @@ export function usageAlertEmail(args: {
     html: brandedEmailHtml({
       heading: escapeHtml(heading),
       bodyHtml: `<p>${escapeHtml(detail)}</p>`,
-      cta: { label: policy === 'block' ? 'Upgrade plan' : 'View plan', href: settingsUrl },
+      cta: { label: policy === 'block' ? 'Contact us' : 'View plan', href: ctaUrl },
     }),
-    text: `${heading}\n\n${detail}\n\n${settingsUrl}`,
+    text: `${heading}\n\n${detail}\n\n${ctaUrl}`,
   };
 
   const adminSubject = `[Usage ${threshold}%] ${operator.businessName} — ${used}/${limit} people (${plan})`;
   const adminDetail =
     policy === 'block' && threshold === 100
-      ? 'Solo limit reached: new callers are no longer getting the AI until they upgrade or the window resets.'
+      ? 'Solo limit reached: new callers are no longer getting the AI until the window resets.'
       : policy === 'block'
-        ? 'Solo plan nearing its limit — a good moment to suggest Crew.'
+        ? 'Solo plan nearing its limit — new callers stop getting the AI when it is reached.'
         : 'Overage will be billed on their next invoice if they go past the limit.';
   return {
     operator: operatorEmail,

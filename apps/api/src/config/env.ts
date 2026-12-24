@@ -76,8 +76,8 @@ const baseSchema = z.object({
   // Six Stripe price IDs — one per (plan × cadence) combo. Created in the
   // Stripe Dashboard under three products (Solo / Crew / Fleet), each with a
   // monthly + annual recurring price. Resolved at checkout time via
-  // `priceForPlan(plan, cadence)` in billing.service.ts. Required in
-  // STRICT_ENV_REQUIRED mode (pre-launch lockdown).
+  // `priceForPlan(plan, cadence)` in billing.service.ts. Only Solo is on sale
+  // (OFFERED_PLANS), so only its two are required in STRICT_ENV_REQUIRED mode.
   STRIPE_PRICE_SOLO_MONTHLY: z.string().optional(),
   STRIPE_PRICE_SOLO_ANNUAL: z.string().optional(),
   STRIPE_PRICE_CREW_MONTHLY: z.string().optional(),
@@ -240,10 +240,6 @@ const strictRequiredInProd = [
   'STRIPE_CONNECT_WEBHOOK_SECRET',
   'STRIPE_PRICE_SOLO_MONTHLY',
   'STRIPE_PRICE_SOLO_ANNUAL',
-  'STRIPE_PRICE_CREW_MONTHLY',
-  'STRIPE_PRICE_CREW_ANNUAL',
-  'STRIPE_PRICE_FLEET_MONTHLY',
-  'STRIPE_PRICE_FLEET_ANNUAL',
   'GOOGLE_OAUTH_CLIENT_ID',
   'GOOGLE_OAUTH_CLIENT_SECRET',
   'GOOGLE_OAUTH_REDIRECT_URI',

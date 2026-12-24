@@ -155,7 +155,7 @@ export function Wizard({
   const [pendingAreaCode, setPendingAreaCode] = useState('');
   const [candidates, setCandidates] = useState<TwilioCandidate[] | null>(null);
   // Deposit default depends on the plan's policy when the operator hasn't
-  // configured a fee yet: Solo off, Crew on, Fleet mandatory (#booking-fee).
+  // configured a fee yet (brand.ts depositMode, #booking-fee).
   const initialDepositMode = PLANS.find((p) => p.slug === op?.plan)?.depositMode;
   const [pendingFeeEnabled, setPendingFeeEnabled] = useState(
     initialDepositMode === 'mandatory'
@@ -566,7 +566,7 @@ export function Wizard({
               ))}
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid gap-3 max-w-sm">
               {PLANS.map((plan) => {
                 const busyHere = isBusy(`startBilling:${plan.slug}:${pendingCadence}`);
                 const monthlyEquivalent =
@@ -588,11 +588,6 @@ export function Wizard({
                         : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900'
                     }`}
                   >
-                    {plan.recommended ? (
-                      <span className="absolute -top-2 left-3 inline-block rounded-full bg-accent text-white text-[10px] font-semibold tracking-wide uppercase px-2 py-0.5">
-                        Most popular
-                      </span>
-                    ) : null}
                     <p className="text-xs uppercase tracking-wide text-muted">{plan.name}</p>
                     {showSpecial && special ? (
                       <>
@@ -1037,7 +1032,7 @@ export function Wizard({
                 disabled={depositMandatory}
                 onChange={(e) => setPendingFeeEnabled(e.target.checked)}
               />
-              Collect a booking fee{depositMandatory ? ' (required on Fleet)' : ''}
+              Collect a booking fee{depositMandatory ? ' (required on your plan)' : ''}
             </label>
             {pendingFeeEnabled ? (
               <div>

@@ -105,8 +105,8 @@ export function SettingsPanel({ operator }: { operator: Operator }): JSX.Element
   const office = isOfficeCategory(operator.category);
   const [businessName, setBusinessName] = useState(operator.business_name);
   const [timezone, setTimezone] = useState(operator.timezone);
-  // Office categories never take a deposit, even on Fleet (where it's
-  // otherwise mandatory) — saving the profile must not switch one on.
+  // Office categories never take a deposit, even on a plan that
+  // otherwise requires one — saving the profile must not switch one on.
   const [feeEnabled, setFeeEnabled] = useState(
     office
       ? false
@@ -143,7 +143,7 @@ export function SettingsPanel({ operator }: { operator: Operator }): JSX.Element
     return d?.open && !(d.start < d.end);
   });
 
-  // Per-plan take rate (Solo 10% / Crew 15% / Fleet 20%), charged ON TOP of the
+  // Per-plan take rate (brand.ts platformFeePct), charged ON TOP of the
   // deposit and paid by the customer. Mirrors computeBookingFeeCharge on the API.
   const currentPlan = PLANS.find((p) => p.slug === operator.plan);
   const platformFeePct = currentPlan?.platformFeePct ?? 10;
@@ -551,7 +551,7 @@ export function SettingsPanel({ operator }: { operator: Operator }): JSX.Element
             disabled={depositMandatory}
             onChange={(e) => setFeeEnabled(e.target.checked)}
           />
-          Collect a booking fee{depositMandatory ? ' (required on Fleet)' : ''}
+          Collect a booking fee{depositMandatory ? ' (required on your plan)' : ''}
         </label>
         {feeEnabled && (
           <>
@@ -759,7 +759,7 @@ export function SettingsPanel({ operator }: { operator: Operator }): JSX.Element
       {/* ── Billing ──────────────────────────────────────────────────── */}
       <Card
         title="Subscription"
-        description="Your Randy's Wrench plan. Manage card, change plans, or cancel via the customer portal."
+        description="Your Randy's Wrench plan. Manage your card, switch between monthly and annual, or cancel via the customer portal."
       >
         <div className="flex items-center justify-between">
           <div>

@@ -2,14 +2,14 @@ import Stripe from 'stripe';
 
 /**
  * Check (default) or fix (--apply) the Stripe customer-portal configuration so
- * operators can switch plans themselves. Prod 2026-11-04: the LIVE portal was
- * cancel-only, while the Solo limit emails say "upgrade to Crew".
+ * operators can switch between monthly and annual billing themselves. (Prod
+ * 2026-11-04: the LIVE portal was cancel-only.)
  *
  *   STRIPE_SECRET_KEY=sk_… node scripts/stripe-portal-config.mjs            # check (exit 1 if wrong)
  *   STRIPE_SECRET_KEY=sk_… node scripts/stripe-portal-config.mjs --apply    # fix the default config
  *
  * Expected: plan switching on, `price` updates only (no quantity), every
- * STRIPE_PRICE_{SOLO,CREW,FLEET}_{MONTHLY,ANNUAL} offered, prorations invoiced
+ * STRIPE_PRICE_SOLO_{MONTHLY,ANNUAL} offered, prorations invoiced
  * immediately (`always_invoice`), billing date unchanged.
  */
 const key = process.env.STRIPE_SECRET_KEY;
@@ -21,7 +21,7 @@ const APPLY = process.argv.includes('--apply');
 const stripe = new Stripe(key);
 const mode = key.includes('_live_') ? 'LIVE' : 'TEST';
 
-const PRICE_ENVS = ['SOLO', 'CREW', 'FLEET'].flatMap((p) => [`STRIPE_PRICE_${p}_MONTHLY`, `STRIPE_PRICE_${p}_ANNUAL`]);
+const PRICE_ENVS = ['SOLO'].flatMap((p) => [`STRIPE_PRICE_${p}_MONTHLY`, `STRIPE_PRICE_${p}_ANNUAL`]);
 const priceIds = PRICE_ENVS.map((k) => process.env[k]).filter(Boolean);
 if (priceIds.length !== PRICE_ENVS.length) {
   console.error(`Missing price env vars: ${PRICE_ENVS.filter((k) => !process.env[k]).join(', ')}`);

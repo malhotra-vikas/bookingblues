@@ -9,7 +9,7 @@ import { PricingTiers } from './PricingTiers';
 export const metadata: Metadata = {
   title: 'Pricing',
   description:
-    'Solo, Crew, and Fleet plans. No long-term contracts. Try free for 7 days.',
+    'One simple plan for the trades. No long-term contracts. Try free for 7 days.',
   alternates: { canonical: '/pricing' },
 };
 
@@ -86,7 +86,7 @@ export default async function PricingPage(): Promise<JSX.Element> {
         </p>
       </section>
 
-      {/* ── 10% alignment selling point ─────────────────────────────────── */}
+      {/* ── Aligned-incentives selling point ─────────────────────────────────── */}
       <section className="mt-6 rounded-xl border border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/30 p-6 max-w-3xl mx-auto">
         <p className="text-xs font-semibold tracking-[0.16em] uppercase text-emerald-700 dark:text-emerald-300 mb-2">
           Aligned incentives
@@ -94,8 +94,7 @@ export default async function PricingPage(): Promise<JSX.Element> {
         <p className="text-[15px] text-ink dark:text-slate-100 leading-relaxed">
           <strong>You set the deposit. We add our fee on top — charged to the customer, not
           taken from you.</strong>{' '}
-          Solo: +15%. Crew: +12%. Fleet: +10% — the bigger you grow, the smaller our cut. Our
-          incentive is exactly the same as yours: book more jobs.
+          The fee is 15%. Our incentive is exactly the same as yours: book more jobs.
         </p>
       </section>
 
@@ -109,7 +108,7 @@ export default async function PricingPage(): Promise<JSX.Element> {
           recovering work for you, cancel in 2 clicks from Settings — no email, no phone call.
         </p>
         <p className="mt-2 text-sm text-muted">
-          The trial covers up to 30 people on any plan · one free trial per business.
+          The trial covers up to 30 people · one free trial per business.
         </p>
       </section>
 
@@ -174,14 +173,14 @@ const INLINE_FAQ: ReadonlyArray<{ q: string; a: string }> = [
   },
   {
     q: 'Is the free trial limited?',
-    a: 'The trial covers up to 30 people on any plan, and there is one free trial per business. Reach 30 before day 8? End the trial from your dashboard to start your plan right away with its full monthly limit.',
+    a: 'The trial covers up to 30 people, and there is one free trial per business. Reach 30 before day 8? End the trial from your dashboard to start your plan right away with its full monthly limit.',
   },
   {
     q: 'What counts as a "conversation"?',
-    a: 'One person the AI texts with during your monthly usage period — however many messages that takes, and the same caller coming back later that month still counts once. We count people, not individual SMS segments. You get an email at 80% and 100% of your limit. On Crew and Fleet, extra people are billed at $100 per 50; on Solo, new callers past the limit get a "we\'ll call you back" text until you upgrade or the month resets.',
+    a: 'One person the AI texts with during your monthly usage period — however many messages that takes, and the same caller coming back later that month still counts once. We count people, not individual SMS segments. You get an email at 80% and 100% of your limit. New callers past the limit get a "we\'ll call you back" text until the month resets, and we don\'t bill you for extra usage.',
   },
   {
     q: 'Is deposit collection required?',
-    a: "On Solo, deposit is off by default — enable it anytime in settings. On Crew, deposit is on by default but can be disabled in onboarding with one toggle (your dashboard will show estimated revenue forfeited if you turn it off). On Fleet, deposit is mandatory and cannot be disabled. You always set your own deposit amount and receive 100% of it. Randy's Wrench adds a platform fee on top (15% Solo, 12% Crew, 10% Fleet — the fee drops as you scale) charged to the customer via a single Stripe transaction — we never touch your funds.",
+    a: "No. It's off by default, and you can turn it on anytime in settings. You set the deposit amount and receive 100% of it. Randy's Wrench adds a 15% platform fee on top, charged to the customer in the same Stripe transaction. We never touch your funds.",
   },
 ];

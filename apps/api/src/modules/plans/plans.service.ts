@@ -4,6 +4,7 @@ import { PinoLogger } from 'nestjs-pino';
 import { StripeService } from '../../common/stripe/stripe.service';
 import { ENV_TOKEN } from '../../config/config.module';
 import type { Env } from '../../config/env';
+import { OFFERED_PLANS } from '../billing/billing.dto';
 import { isFoundingPromoActive } from '../billing/founding-promo';
 
 export interface PlanCadencePrice {
@@ -25,6 +26,10 @@ export interface PromoInfo {
   readonly ends_at: string | null;
   readonly first_month_usd: number;
 }
+
+/** Plans on sale (OFFERED_PLANS) — the only ones this endpoint lists. */
+const isOffered = (slug: PlanPricing['slug']): boolean =>
+  (OFFERED_PLANS as ReadonlyArray<string>).includes(slug);
 
 /** Which env price IDs back each plan/cadence. Keys are `keyof Env`. */
 const PLAN_PRICE_ENVS = [
@@ -73,7 +78,8 @@ export class PlansService {
     // Resolve every configured price id once (deduped), tolerating failures.
     const idToPrice = new Map<string, { amount: number | null; currency: string }>();
     const ids = new Set<string>();
-    for (const p of PLAN_PRICE_ENVS) {
+    const offered = PLAN_PRICE_ENVS.filter((p) => isOffered(p.slug));
+    for (const p of offered) {
       const m = this.env[p.monthly];
       const a = this.env[p.annual];
       if (typeof m === 'string' && m) ids.add(m);
@@ -106,7 +112,7 @@ export class PlansService {
       };
     };
 
-    const data: PlanPricing[] = PLAN_PRICE_ENVS.map((p) => ({
+    const data: PlanPricing[] = offered.map((p) => ({
       slug: p.slug,
       monthly: cadence(p.monthly),
       annual: cadence(p.annual),

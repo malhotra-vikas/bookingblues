@@ -79,7 +79,12 @@ export const TRIAL_COPY = {
   cardOnFile: 'Card on file to start · Cancel in 2 clicks from Settings — no email, no phone call.',
 } as const;
 
-export type PlanSlug = 'solo' | 'crew' | 'fleet';
+/**
+ * Plans on sale. Randy's Wrench launched with Solo only (docs/adr/0012). Mirrors
+ * OFFERED_PLANS in apps/api/src/modules/billing/billing.dto.ts; the Crew and Fleet
+ * rules still exist in the API, so adding one back means editing both lists.
+ */
+export type PlanSlug = 'solo';
 
 export interface Plan {
   slug: PlanSlug;
@@ -90,10 +95,9 @@ export interface Plan {
   annualPriceUsd: number;
   conversationsPerMonth: number;
   approxMessagesPerMonth: number;
-  // Take rate charged on top of the deposit (paid by the caller). Rewards scale —
-  // bigger plan, smaller cut. Mirrors the API defaults in
+  // Take rate charged on top of the deposit (paid by the caller). Mirrors the API defaults in
   // apps/api/src/modules/billing/plan-policy.ts + env PLATFORM_TAKE_RATE_BPS_*.
-  platformFeePct: 10 | 12 | 15;
+  platformFeePct: number;
   depositMode: 'off-by-default' | 'on-by-default' | 'mandatory';
   features: string[];
   recommended: boolean;
@@ -103,7 +107,7 @@ export const PLANS: readonly Plan[] = [
   {
     slug: 'solo',
     name: 'Solo',
-    tagline: "For the solo operator who can't answer under a sink.",
+    tagline: "For the tradesperson who can't answer under a sink.",
     // NOTE: this is the fallback price only. The live price a visitor sees and
     // is charged comes from the Stripe Price behind STRIPE_PRICE_SOLO_MONTHLY /
     // _ANNUAL (read via /v1/plans). Updating the number here does NOT change
@@ -119,45 +123,9 @@ export const PLANS: readonly Plan[] = [
       'AI qualifies, books & confirms every missed-call lead',
       'Google Calendar booking — no double-bookings',
       'Confirmation texts + email to you and the customer',
-      'Overages: not available — upgrade to Crew',
-    ],
-    recommended: false,
-  },
-  {
-    slug: 'crew',
-    name: 'Crew',
-    tagline: "For a growing team where the owner isn't the one answering.",
-    monthlyPriceUsd: 650,
-    annualPriceUsd: 6_500,
-    conversationsPerMonth: 500,
-    approxMessagesPerMonth: 6_000,
-    platformFeePct: 12,
-    depositMode: 'on-by-default',
-    features: [
-      'Everything in Solo',
-      'Deposit collection on by default — lock in every booking',
-      'Priority support',
-      'Overages: $100 per batch of 50 conversations',
+      'No overage charges',
     ],
     recommended: true,
-  },
-  {
-    slug: 'fleet',
-    name: 'Fleet',
-    tagline: 'For multi-crew and multi-location operations.',
-    monthlyPriceUsd: 1_499,
-    annualPriceUsd: 14_990,
-    conversationsPerMonth: 1_500,
-    approxMessagesPerMonth: 18_000,
-    platformFeePct: 10,
-    depositMode: 'mandatory',
-    features: [
-      'Everything in Crew',
-      'Multi-location / multi-number support',
-      'Dedicated account manager',
-      'Overages: $100 per batch of 50 conversations',
-    ],
-    recommended: false,
   },
 ] as const;
 
