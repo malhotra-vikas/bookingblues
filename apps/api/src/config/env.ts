@@ -114,7 +114,7 @@ const baseSchema = z.object({
   // its +tag and Gmail-dot aliases (malhotra.vikas@gmail.com → malhotra.vikas+3@…).
   TRIAL_GUARD_EXEMPT_EMAILS: z.string().optional(),
   // Temporary: new signups wait for an admin to approve them before they can get
-  // a KeeprSteady number, and their trial starts at approval
+  // a Randy's Wrench number, and their trial starts at approval
   // (billing/signup-approval.service.ts). Unset / "false" = open signups.
   SIGNUP_APPROVAL_REQUIRED: z
     .enum(['true', 'false'])
@@ -133,11 +133,11 @@ const baseSchema = z.object({
   EMAIL_FROM: z.string().optional(),
   // Inbox(es) that receive careers applications from /careers. Comma-separated
   // for multiple recipients (one To: line). Parsed to a string[].
-  CAREERS_INBOX_EMAIL: emailList('CAREERS_INBOX_EMAIL', 'apply@keeprsteady.com'),
+  CAREERS_INBOX_EMAIL: emailList('CAREERS_INBOX_EMAIL', 'apply@randyswrench.com'),
   // Inbox(es) that receive missed-calls questionnaire responses submitted at
-  // missedcalls.keeprsteady.com. Comma-separated for multiple recipients — they
+  // missedcalls.randyswrench.com. Comma-separated for multiple recipients — they
   // all go on one To: line, so replies thread to everyone. Parsed to a string[].
-  SURVEY_INBOX_EMAIL: emailList('SURVEY_INBOX_EMAIL', 'sales@keeprsteady.com'),
+  SURVEY_INBOX_EMAIL: emailList('SURVEY_INBOX_EMAIL', 'sales@randyswrench.com'),
 
   // Shared secret guarding internal cron endpoints (daily summary etc.).
   // External cron (Railway, EasyCron, etc.) sends `X-Cron-Secret: <value>`.
@@ -155,7 +155,7 @@ const baseSchema = z.object({
   OUTBOUND_SMS_ALLOWLIST: z.string().optional(),
 
   // Slack (Slice 7.5 — HITL, ADR 0010).
-  // Single BookingBlues-team workspace. Bot token + default channel id come
+  // Single Randy's Wrench-team workspace. Bot token + default channel id come
   // from env (no per-operator OAuth — every escalation posts into one #hitl
   // channel with operator + business in the header). SLACK_SIGNING_SECRET is
   // still required for inbound webhook signature verification.

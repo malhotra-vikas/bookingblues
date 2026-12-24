@@ -3,9 +3,9 @@ import type { Metadata } from 'next';
 import { BRAND, TERMS } from '../../../lib/brand';
 
 export const metadata: Metadata = {
-  title: 'Privacy Policy — KeeprSteady',
+  title: 'Privacy Policy',
   description:
-    'How KeeprSteady collects, uses, retains, and protects information from contractors and end users.',
+    "How Randy's Wrench collects, uses, retains, and protects information from contractors and end users.",
   alternates: { canonical: '/privacy' },
 };
 

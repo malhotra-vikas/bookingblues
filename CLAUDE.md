@@ -1,4 +1,4 @@
-# CLAUDE.md — BookingBlues
+# CLAUDE.md — Randy's Wrench
 
 This file is the source of truth for Claude Code working in this repo. Read it fully before making changes. When something here is wrong or out of date, fix this file in the same PR as the code change.
 
@@ -6,7 +6,7 @@ This file is the source of truth for Claude Code working in this repo. Read it f
 
 ## 1. Product Overview
 
-**BookingBlues** converts missed calls into booked appointments for blue-collar service businesses (plumbers, roofers, HVAC, electricians, garage door, locksmith, pest control, landscaping). The contractor never picks up a missed call again, and never loses a job to a competitor who answered first.
+**Randy's Wrench** converts missed calls into booked appointments for blue-collar service businesses (plumbers, roofers, HVAC, electricians, garage door, locksmith, pest control, landscaping). The contractor never picks up a missed call again, and never loses a job to a competitor who answered first.
 
 **End-user (the "Operator")**: a small contractor or solo trade pro.
 **Caller**: a homeowner or property manager trying to reach the Operator.
@@ -116,7 +116,7 @@ The API is the only service that talks to Twilio, OpenAI, Stripe, and Google. Th
 | Telephony | Twilio (Programmable Voice + Messaging) | Number provisioning API, mature SMS |
 | AI | OpenAI Chat Completions, model `gpt-4.1-mini` for routing, `gpt-4.1` for booking | Tool calling, structured outputs |
 | Calendar | Google Calendar API v3 | Required by Operator audience |
-| Payments | Stripe (Subscriptions for BookingBlues SaaS, Connect Express for Operator booking fees) | Industry standard, marketplace pattern |
+| Payments | Stripe (Subscriptions for Randy's Wrench SaaS, Connect Express for Operator booking fees) | Industry standard, marketplace pattern |
 | Email | Resend | Simple API, good DX, transactional only |
 | HITL | Slack (single BB-team workspace, ADR 0010) | BB internal team handles escalations; one bot token in env, one shared #hitl channel for all operators |
 | Queue | Postgres-backed via `pg-boss` | One less infra dependency for MVP |
@@ -140,7 +140,7 @@ bookingblues/
 │   │   ├── src/
 │   │   │   ├── modules/
 │   │   │   │   ├── auth/
-│   │   │   │   ├── billing/         # BookingBlues subscription
+│   │   │   │   ├── billing/         # Randy's Wrench subscription
 │   │   │   │   ├── telephony/       # Twilio numbers, voice TwiML, SMS
 │   │   │   │   ├── conversations/   # SMS conversation state machine
 │   │   │   │   ├── ai/              # OpenAI client, prompts, tool dispatch
@@ -224,7 +224,7 @@ All variables loaded via `apps/api/src/config/env.ts` using `zod` validation. Th
 | Var | Used by | Purpose |
 |---|---|---|
 | `NODE_ENV` | both | `development` / `production` / `test` |
-| `APP_URL` | both | Public URL of the Web app, e.g. `https://bookingblues.com` |
+| `APP_URL` | both | Public URL of the Web app, e.g. `https://randyswrench.com` |
 | `API_URL` | both | Public URL of the API |
 | `SUPABASE_URL` | both | Project URL |
 | `SUPABASE_ANON_KEY` | web | RLS-bounded client key |
@@ -239,7 +239,7 @@ All variables loaded via `apps/api/src/config/env.ts` using `zod` validation. Th
 | `STRIPE_SECRET_KEY` | api | Platform key |
 | `STRIPE_WEBHOOK_SECRET` | api | Platform webhook secret |
 | `STRIPE_CONNECT_WEBHOOK_SECRET` | api | Connected accounts webhook secret |
-| `STRIPE_PRICE_STARTER` | api | BookingBlues Starter plan price ID |
+| `STRIPE_PRICE_STARTER` | api | Randy's Wrench Starter plan price ID |
 | `STRIPE_PRICE_PRO` | api | |
 | `STRIPE_PUBLISHABLE_KEY` | web | |
 | `PLATFORM_TAKE_RATE_BPS` | api | Default 1000 (10%) for booking fee cut |
@@ -247,13 +247,13 @@ All variables loaded via `apps/api/src/config/env.ts` using `zod` validation. Th
 | `TRIAL_DAYS` | api | Default 7; mirrored on Stripe Checkout creation |
 | `TRIAL_GUARD_EXEMPT_EMAIL_DOMAINS` | api | Comma-separated login-email domains skipped by the one-trial-per-person guard (§17 Trial abuse). Unset in prod. |
 | `TRIAL_GUARD_EXEMPT_EMAILS` | api | Comma-separated mailboxes skipped by the same guard; each covers all its `+tag` / Gmail-dot aliases. Prod: `malhotra.vikas@gmail.com` (owner's test accounts). |
-| `SIGNUP_APPROVAL_REQUIRED` | api | **Temporary.** `true` = new signups need an admin's approval before they can get a KeeprSteady number; their trial starts at approval (§9.1 Signup approval). Unset/`false` = open signups. Approve everyone waiting before turning it off. |
+| `SIGNUP_APPROVAL_REQUIRED` | api | **Temporary.** `true` = new signups need an admin's approval before they can get a Randy's Wrench number; their trial starts at approval (§9.1 Signup approval). Unset/`false` = open signups. Approve everyone waiting before turning it off. |
 | `GOOGLE_OAUTH_CLIENT_ID` | api | |
 | `GOOGLE_OAUTH_CLIENT_SECRET` | api | |
 | `GOOGLE_OAUTH_REDIRECT_URI` | api | |
 | `RESEND_API_KEY` | api | |
-| `CAREERS_INBOX_EMAIL` | api | Recipient(s) for `/careers` applications (resume attached, Reply-To = applicant). Comma-separated for several; validated at boot; the first is named to applicants in error messages. Default `apply@keeprsteady.com`. Scheduling links are web env vars (below). |
-| `SURVEY_INBOX_EMAIL` | api | Recipient(s) for missed-calls questionnaire responses (`missedcalls.keeprsteady.com`). Comma-separated for several; every address validated at boot. Default `sales@keeprsteady.com`. See `docs/SURVEY_SUBDOMAIN.md`. |
+| `CAREERS_INBOX_EMAIL` | api | Recipient(s) for `/careers` applications (resume attached, Reply-To = applicant). Comma-separated for several; validated at boot; the first is named to applicants in error messages. Default `apply@randyswrench.com`. Scheduling links are web env vars (below). |
+| `SURVEY_INBOX_EMAIL` | api | Recipient(s) for missed-calls questionnaire responses (`missedcalls.randyswrench.com`). Comma-separated for several; every address validated at boot. Default `sales@randyswrench.com`. See `docs/SURVEY_SUBDOMAIN.md`. |
 | `ENCRYPTION_KEY` | api | 32-byte hex, AES-256-GCM key for at-rest encryption of Google refresh tokens |
 | `SENTRY_DSN_API` | api | Sentry DSN for the API (server). No-op when unset. |
 | `SENTRY_DSN_WEB` | web | Sentry DSN for the Web server/edge runtime. No-op when unset. |
@@ -262,12 +262,12 @@ All variables loaded via `apps/api/src/config/env.ts` using `zod` validation. Th
 | `LOG_LEVEL` | api | `info` in prod, `debug` in dev |
 | `ENABLED_CATEGORIES` | api | Comma-separated category slugs operators may pick. Unset = the 5 trades (`DEFAULT_ENABLED_CATEGORIES`). `insurance` is opt-in: add it here AND in `NEXT_PUBLIC_ENABLED_CATEGORIES`. |
 | `NEXT_PUBLIC_ENABLED_CATEGORIES` | web | Same list for the onboarding wizard's category picker. Keep in sync with the API. |
-| `NEXT_PUBLIC_DEMO_BOOKING_URL` | web | Client pitch / demo Cal.com link (header, home, pricing, FAQ, comparison, trade pages, contact, survey). Default `https://cal.com/brandon-sommer-bpg3fw/30min`. Built into the bundle via `next.config.mjs` `env`: a change applies after the web rebuild. |
+| `NEXT_PUBLIC_DEMO_BOOKING_URL` | web | Client pitch / demo Cal.com link (header, home, pricing, FAQ, comparison, trade pages, contact, survey). Default `https://cal.com/malhotra-vikas/intro-call`. Built into the bundle via `next.config.mjs` `env`: a change applies after the web rebuild. |
 | `NEXT_PUBLIC_DEMO_BOOKING_EMBED_URL` | web | Optional: inline calendar on `/contact`. Unset = the demo link itself. Never Cal.com's `/embed` URL in a plain iframe: that page stays hidden without Cal's embed script (blank box, 2026-11-10). |
-| `NEXT_PUBLIC_CAREERS_BOOKING_URL` | web | Careers interview / onboarding Cal.com link (careers page). Default `https://cal.com/brandon-sommer-bpg3fw/15min`. |
+| `NEXT_PUBLIC_CAREERS_BOOKING_URL` | web | Careers interview / onboarding Cal.com link (careers page). Default `https://cal.com/malhotra-vikas/15min`. |
 | `NEXT_PUBLIC_SETUP_CALL_BOOKING_URL` | web | "Schedule a setup call" banner in the onboarding wizard. Empty = hidden. |
 | `CRON_SHARED_SECRET` | api | `X-Cron-Secret` header value for `/v1/internal/*` cron endpoints (incl. the daily `usage/reconcile-overage` and the 10-minute `webhooks/replay`). Unset = those endpoints refuse every call. |
-| `SLACK_BOT_TOKEN` | api | `xoxb-…` for the single BookingBlues-team workspace (ADR 0010). Must be redacted in logs. |
+| `SLACK_BOT_TOKEN` | api | `xoxb-…` for the single Randy's Wrench-team workspace (ADR 0010). Must be redacted in logs. |
 | `SLACK_DEFAULT_CHANNEL_ID` | api | `#hitl` — channel where escalation alarms + control buttons post. |
 | `SLACK_CONVOS_CHANNEL_ID` | api | `#convos` — channel where every conversation gets a monitoring thread (ADR 0010 amendment, Slice 7.5 follow-up). |
 | `SLACK_SIGNING_SECRET` | api | HMAC secret used by `SlackSignatureGuard` to verify inbound webhooks (events, commands, interactivity). |
@@ -520,20 +520,20 @@ The Web app uses the anon key and reads via RLS. The API uses the service role a
 
 ### 9.5 Stripe — two distinct flows
 
-**Flow A: BookingBlues SaaS subscription** (Operator pays us).
+**Flow A: Randy's Wrench SaaS subscription** (Operator pays us).
 - Standard Stripe Subscriptions on the platform account.
 - Checkout Session at signup with 7-day trial (see 9.1).
 - Customer Portal link in dashboard for cancel/upgrade/payment-method updates.
 - Webhook events handled: `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.trial_will_end`, `customer.subscription.deleted`, `invoice.created`, `invoice.payment_failed`, `invoice.payment_succeeded`. **`invoice.created` must be enabled on the live platform endpoint** — it's how monthly-plan overage gets added to the draft renewal invoice (`usage/usage-billing.service.ts`). Everything else is billed on its own invoice by the daily backstop cron `POST /v1/internal/usage/reconcile-overage`: annual plans (per closed month), and any monthly window the renewal missed (cancelled/downgraded before renewal, webhook failed until the draft finalized — 4-day grace). Overage is charged at the plan each person was counted under (`usage_callers.plan`); trial-counted windows (`usage_callers.in_trial`) are never billed. Before any standalone charge the line is looked up in Stripe, so crash recovery never double-bills.
 - On `payment_failed`, set `subscription_status='past_due'`. Pause AI conversation handling (calls still get the greeting and a polite "we will follow up" SMS, but no booking, no fee collection).
 
-**Flow B: Per-appointment booking fee** (Caller pays Operator directly, BookingBlues takes a cut).
+**Flow B: Per-appointment booking fee** (Caller pays Operator directly, Randy's Wrench takes a cut).
 
 Pattern: Stripe Connect Express **with Direct Charges**. The Operator's connected account is the merchant of record. The charge is created on the connected account using the `Stripe-Account` header. We specify `application_fee_amount` to take our cut, which lands on our platform balance automatically. We never hold caller funds.
 
 Why this pattern:
-- BookingBlues stays out of money transmission entirely. Stripe handles MoR, settlement, payouts, tax forms (1099-K), and dispute primary handling.
-- Operator's business name appears on the caller's statement. Caller experience reinforces the Operator brand, not BookingBlues.
+- Randy's Wrench stays out of money transmission entirely. Stripe handles MoR, settlement, payouts, tax forms (1099-K), and dispute primary handling.
+- Operator's business name appears on the caller's statement. Caller experience reinforces the Operator brand, not Randy's Wrench.
 - Refunds, payouts, and balance management happen on the connected account, on Stripe's normal schedule.
 - Zero hold logic. Zero transfer scheduling. Less code, fewer failure modes.
 
@@ -583,7 +583,7 @@ If any gate is false, the bot does not call `request_payment_link` and proceeds 
 
 **Webhook security**:
 - Two separate Stripe endpoints, two separate signing secrets:
-  - `/webhooks/stripe` (platform): subscription billing events for BookingBlues SaaS itself.
+  - `/webhooks/stripe` (platform): subscription billing events for Randy's Wrench SaaS itself.
   - `/webhooks/stripe/connect` (Connect): all booking-fee charge events plus connected account state events (`account.updated` for KYC and capability changes).
 - Critical: the Connect webhook envelope contains `account` (the connected account ID). Always cross-reference this against `operators.stripe_connect_account_id` before mutating state. Mismatch = reject.
 - Signature verification before any DB write.
@@ -716,7 +716,7 @@ GET    /v1/oauth/google/callback         # Auth-protected, completes calendar co
 20. **HTTPS only**. HSTS preload. Cookies are `Secure`, `HttpOnly`, `SameSite=Lax`.
 21. **Admin authorization** (Slice 15). `AdminGuard` requires `auth.users.app_metadata.role = 'admin'`. `app_metadata` is server-only-writable in Supabase, so operators cannot self-promote. The admin role is also derived locally at JWT-verify time and surfaced on `AuthenticatedUser.isAdmin`. See ADR 0009.
 22. **Audit log on every admin write** (Slice 15) — operator deactivation, refunds, subscription cancels, impersonation, force-end, admin promote/demote. Audit failures must NOT block the user action (denial-of-service vector); log loudly instead. `AuditLogService.fromRequest()` captures IP + user-agent for the entry.
-23. **Slack — single BookingBlues-team workspace** (Slice 7.5, ADR 0010). The bot token (`SLACK_BOT_TOKEN`) and target channel (`SLACK_DEFAULT_CHANNEL_ID`) live in env vars, not in the database — there is no per-operator OAuth, no `slack_connections` table, no encrypted-token-per-row. `SLACK_SIGNING_SECRET` remains the HMAC secret for inbound webhook signature verification (`X-Slack-Signature` v0 with a 5-minute replay window). The bot token must be redacted in logs (see §11.5 redact paths).
+23. **Slack — single Randy's Wrench-team workspace** (Slice 7.5, ADR 0010). The bot token (`SLACK_BOT_TOKEN`) and target channel (`SLACK_DEFAULT_CHANNEL_ID`) live in env vars, not in the database — there is no per-operator OAuth, no `slack_connections` table, no encrypted-token-per-row. `SLACK_SIGNING_SECRET` remains the HMAC secret for inbound webhook signature verification (`X-Slack-Signature` v0 with a 5-minute replay window). The bot token must be redacted in logs (see §11.5 redact paths).
 
 ---
 
@@ -793,7 +793,7 @@ Database migrations are **not** applied on deploy (there is no `db:migrate` scri
 
 Background workers: same Docker image as API, started with `node dist/jobs/worker.js`. Separate Railway service so we can scale independently.
 
-**Cron jobs** are separate Railway cron services in the BookingBlues project (config lives in Railway, not this repo). Each is image `curlimages/curl:8.11.1` (switched from `alpine:latest` 2026-11-10, so no `apk add curl` on every run) with start command `/bin/sh -c "curl -fsS -X POST \"$API_URL/v1/internal/<path>\" -H \"X-Cron-Secret:$CRON_SHARED_SECRET\""` (the secret stays an env reference). Redeploying a cron service does not run it; it waits for the next scheduled time.
+**Cron jobs** are separate Railway cron services in the BookingBlues project (the Railway project, repo and `@bookingblues/*` packages keep the original internal name) (config lives in Railway, not this repo). Each is image `curlimages/curl:8.11.1` (switched from `alpine:latest` 2026-11-10, so no `apk add curl` on every run) with start command `/bin/sh -c "curl -fsS -X POST \"$API_URL/v1/internal/<path>\" -H \"X-Cron-Secret:$CRON_SHARED_SECRET\""` (the secret stays an env reference). Redeploying a cron service does not run it; it waits for the next scheduled time.
 
 | Service | Schedule (UTC) | Endpoint |
 |---|---|---|
@@ -853,7 +853,7 @@ Roadmap order after MVP: dashboard analytics → Operator-editable bot persona �
 
 ## 17. Common Pitfalls and Gotchas
 
-- **Twilio A2P 10DLC**: US SMS requires brand and campaign registration. Build `twilio_numbers` provisioning to attach numbers to the BookingBlues Messaging Service which is registered under our brand. Plan 1 to 3 weeks for initial campaign approval. Until approved, use Twilio toll-free verified for early customers.
+- **Twilio A2P 10DLC**: US SMS requires brand and campaign registration. Build `twilio_numbers` provisioning to attach numbers to the Randy's Wrench Messaging Service which is registered under our brand. Plan 1 to 3 weeks for initial campaign approval. Until approved, use Twilio toll-free verified for early customers.
 - **Carrier conditional forwarding codes vary**. AT&T, Verizon, T-Mobile each differ. Show carrier-specific instructions; detect carrier via Twilio Lookup if possible.
 - **Google Calendar timezone bugs**: always pass `timeZone` on event insert. Free/busy queries return UTC. Convert via Operator's timezone in all bot-facing displays.
 - **Stripe Connect onboarding is asynchronous.** `charges_enabled` may be false for hours after Operator finishes. Gate fee-collection on the actual flag, not on Operator clicking "I finished".
@@ -866,7 +866,7 @@ Roadmap order after MVP: dashboard analytics → Operator-editable bot persona �
 - **Supabase Auth email links**: redirect URL must be in Supabase allowlist. Update for each environment.
 - **OpenAI cost**: log token usage per conversation. If average conversation exceeds $0.10, optimize the prompt before optimizing the model.
 - **Trial abuse**: card required at signup is the primary defense. **One free trial per person, lifetime** (`billing/trial-guard.service.ts`, table `trial_identities`, migration `20261104000002`): every account that gets a subscription records hashed identifiers — login email (lowercased, `+tag` dropped, Gmail dots removed), `personal_phone_e164`, card fingerprint, Google Calendar email. A new account matching another account's identifier gets no trial and no Founding coupon at checkout (email/phone), or has its trial ended on the spot with the Founding coupon removed (card on `customer.subscription.created`, Google email at calendar connect) → Stripe charges the card that day. Audited as `trial.denied_at_checkout` / `trial.ended_duplicate`. Rows survive operator deletion (`on delete set null`). `TRIAL_GUARD_EXEMPT_EMAIL_DOMAINS` / `TRIAL_GUARD_EXEMPT_EMAILS` skip internal/test accounts — neither checked nor recorded (release E2E: domain `e2e.test`; prod: the owner's `malhotra.vikas@gmail.com` and all its aliases). Not covered: a genuinely different person, card, phone and Google account each time (virtual/prepaid cards); `personal_phone_e164` is not yet SMS-verified.
-- **MoR boundary**: BookingBlues is explicitly NOT the merchant of record for booking fees. The Operator's connected account is. Do not write code that holds caller funds, schedules transfers, or routes payouts. If a future feature seems to require that, escalate; it likely changes our compliance posture.
+- **MoR boundary**: Randy's Wrench is explicitly NOT the merchant of record for booking fees. The Operator's connected account is. Do not write code that holds caller funds, schedules transfers, or routes payouts. If a future feature seems to require that, escalate; it likely changes our compliance posture.
 - **Direct charges and `Stripe-Account` header**: every Stripe API call related to booking fees must pass the connected account ID, both creating Checkout Sessions and issuing refunds. Wrap the Stripe SDK in a small helper that requires the connected account ID as a typed argument so this can't be forgotten. Calls without the header will succeed against the platform account, charging the wrong entity.
 - **Webhook routing for Direct Charges**: payment events for booking fees arrive on the **Connect** endpoint, not the platform endpoint. The event envelope's `account` field identifies which Operator's account. Always cross-reference against `operators.stripe_connect_account_id` before acting.
 - **Connected account negative balance**: if a refund happens and the Operator's connected account has insufficient balance, Stripe creates a negative balance recovered from future payouts. Surface this risk in Operator UX before they confirm a cancellation.
@@ -899,10 +899,10 @@ Track significant decisions in `docs/adr/NNNN-title.md`. Initial set:
 - 0002 — NestJS for API, Next.js App Router for Web.
 - 0003 — Supabase as DB + Auth, RLS as primary AuthZ.
 - 0004 — Conversation state in Postgres, not OpenAI threads.
-- 0005 — Stripe Connect Express with Direct Charges for booking fees. Operator is merchant of record. Platform takes `application_fee_amount`. No fund holds, no transfers, no MoR exposure for BookingBlues.
+- 0005 — Stripe Connect Express with Direct Charges for booking fees. Operator is merchant of record. Platform takes `application_fee_amount`. No fund holds, no transfers, no MoR exposure for Randy's Wrench.
 - 0006 — pg-boss for queues in MVP, revisit for v2.
 - 0007 — SMS-only AI for MVP, no voice AI.
 - 0008 — Forward-only migrations, no down migrations.
-- 0011 — "Call us" QR code: `tel:` link to the operator's KeeprSteady number (runs the missed-call flow unchanged), generated in the web app with `qrcode`.
+- 0011 — "Call us" QR code: `tel:` link to the operator's Randy's Wrench number (runs the missed-call flow unchanged), generated in the web app with `qrcode`.
 
 When a decision in this file changes, write the next ADR and update the relevant section here.

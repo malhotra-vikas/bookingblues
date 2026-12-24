@@ -35,7 +35,7 @@ if [[ "$(curl -s -o /dev/null -w '%{http_code}' https://api.openai.com/v1/models
   echo "⚠ OpenAI key is rejected by OpenAI — AI-conversation checks will fail (set E2E_OPENAI_API_KEY)." >&2
 fi
 
-# Active TEST-mode prices on the BookingBlues Stripe account (same amounts as live).
+# Active TEST-mode prices on the Randy's Wrench Stripe account (same amounts as live).
 export STRIPE_PRICE_SOLO_MONTHLY="price_1TxXtlBrlSqhHprpJxAIlRmT"
 export STRIPE_PRICE_SOLO_ANNUAL="price_1TxXtlBrlSqhHprphUDQHLny"
 export STRIPE_PRICE_CREW_MONTHLY="price_1Tc8QUBrlSqhHprpQF9m5o72"
@@ -64,7 +64,7 @@ export TWILIO_AUTH_TOKEN="e2e_twilio_auth_token"
 export TWILIO_MESSAGING_SERVICE_SID=""
 export OUTBOUND_SMS_ALLOWLIST=""
 export RESEND_API_KEY="re_e2e_fake"           # fakes.cjs captures, nothing is sent
-export EMAIL_FROM="KeeprSteady E2E <e2e@e2e.test>"
+export EMAIL_FROM="Randy's Wrench E2E <e2e@e2e.test>"
 export SLACK_BOT_TOKEN="xoxb-e2e-fake"          # fakes.cjs captures, nothing is posted
 export SLACK_SIGNING_SECRET="e2e_slack_signing"
 export SLACK_DEFAULT_CHANNEL_ID="C_E2E_HITL"

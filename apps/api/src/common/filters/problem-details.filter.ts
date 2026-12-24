@@ -9,7 +9,7 @@ import { AppError, ValidationError } from '../errors/app-error';
 /**
  * Per CLAUDE.md §10: errors serialize as RFC 7807 Problem Details JSON.
  *   {
- *     "type": "https://bookingblues.com/errors/<code>",
+ *     "type": "https://randyswrench.com/errors/<code>",
  *     "title": "<short reason>",
  *     "status": 400,
  *     "detail": "<human-readable explanation>",
@@ -68,7 +68,7 @@ interface ProblemDetails {
 function toProblem(exception: unknown, instance: string): ProblemDetails {
   if (exception instanceof AppError) {
     return {
-      type: `https://bookingblues.com/errors/${exception.code}`,
+      type: `https://randyswrench.com/errors/${exception.code}`,
       title: titleFor(exception.status),
       status: exception.status,
       detail: exception.detail,
@@ -99,7 +99,7 @@ function toProblem(exception: unknown, instance: string): ProblemDetails {
           ? String((body as { message: unknown }).message)
           : exception.message;
     return {
-      type: `https://bookingblues.com/errors/http_${status}`,
+      type: `https://randyswrench.com/errors/http_${status}`,
       title: titleFor(status),
       status,
       detail,
@@ -114,7 +114,7 @@ function toProblem(exception: unknown, instance: string): ProblemDetails {
   if (isExposedClientError(exception)) {
     const { status } = exception;
     return {
-      type: `https://bookingblues.com/errors/http_${status}`,
+      type: `https://randyswrench.com/errors/http_${status}`,
       title: titleFor(status),
       status,
       detail: exception.message,
@@ -124,7 +124,7 @@ function toProblem(exception: unknown, instance: string): ProblemDetails {
   }
 
   return {
-    type: 'https://bookingblues.com/errors/internal',
+    type: 'https://randyswrench.com/errors/internal',
     title: 'Internal Server Error',
     status: 500,
     detail: 'An unexpected error occurred',

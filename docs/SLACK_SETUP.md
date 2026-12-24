@@ -1,6 +1,6 @@
-# Slack setup for BookingBlues HITL (Slice 7.5 · ADR 0010)
+# Slack setup for Randy's Wrench HITL (Slice 7.5 · ADR 0010)
 
-One-time install into the **BookingBlues internal workspace**. Per ADR 0010,
+One-time install into the **Randy's Wrench internal workspace**. Per ADR 0010,
 the model is "BB owns the HITL workspace" — operators don't connect their own
 Slack. All operators' escalations land in one channel; the BB ops team
 triages, replies in-thread to bridge back to SMS via Twilio, or closes via
@@ -11,7 +11,7 @@ triages, replies in-thread to bridge back to SMS via Twilio, or closes via
 ## 1. Create the Slack app from the manifest
 
 1. Go to https://api.slack.com/apps → "Create New App" → "From an app manifest".
-2. Pick the **BookingBlues** workspace.
+2. Pick the **Randy's Wrench** workspace.
 3. Paste the contents of `docs/slack-app-manifest.yaml`.
    - **Before pasting, swap every `bookingbluesapi-production.up.railway.app`
      with your real API URL** (Railway public URL today, custom domain after
@@ -59,7 +59,7 @@ to the email fallback path (Slice 10), and the conversation still flips to
 In the BB Slack workspace, in each channel:
 
 ```
-/invite @KeeprSteady
+/invite @randyswrench
 ```
 
 Run in `#hitl` AND `#convos`. Without this, `chat.postMessage` returns
@@ -115,7 +115,7 @@ joins on `(channel_id, thread_ts)` to find the right escalation.
 - **`url_verification` fails** — signing-secret mismatch. Update env,
   restart API, click "Retry" in Slack dashboard.
 - **`chat.postMessage` returns `not_in_channel`** — the bot is not in the
-  channel `SLACK_DEFAULT_CHANNEL_ID` points to. Run `/invite @KeeprSteady`
+  channel `SLACK_DEFAULT_CHANNEL_ID` points to. Run `/invite @randyswrench`
   in that channel.
 - **Escalation posts but in-thread replies don't bridge to SMS** — confirm
   "Event Subscriptions" → "Subscribe to bot events" includes

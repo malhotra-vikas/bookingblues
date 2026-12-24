@@ -1,4 +1,4 @@
-# ADR 0010 — HITL via a single BookingBlues-team Slack workspace
+# ADR 0010 — HITL via a single Randy's Wrench-team Slack workspace
 
 **Status**: accepted (2026-05-12). Supersedes the per-operator Slack model
 shipped under Slice 7.5 (commits `b955847`, `4619da0`).
@@ -17,7 +17,7 @@ install ours. In practice:
   garage door, locksmiths. They live in SMS. Most do not run Slack.
 - Even operators with a Slack workspace are unlikely to staff it 24/7 for
   HITL response — escalations would just queue.
-- The humans actually closing the HITL loop in MVP are the **BookingBlues
+- The humans actually closing the HITL loop in MVP are the **Randy's Wrench
   internal team**: that's where the ops capacity lives, and the value prop
   ("we book your missed calls") implies BB owning the recovery path.
 
@@ -34,7 +34,7 @@ MVP scale, a wrong-end-of-the-stick architecture:
 
 ## Decision
 
-Adopt a single shared Slack workspace owned by BookingBlues. The HITL bot is
+Adopt a single shared Slack workspace owned by Randy's Wrench. The HITL bot is
 installed once into that workspace; the bot token and the channel ID live in
 env vars. All operators' escalations post into one `#hitl` channel, with the
 operator's business name + caller last-4 + reason in the post header so

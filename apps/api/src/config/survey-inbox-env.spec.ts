@@ -17,27 +17,27 @@ const inbox = (value?: string): ReadonlyArray<string> =>
 
 describe('SURVEY_INBOX_EMAIL', () => {
   it('defaults to the sales inbox as a single-element list', () => {
-    expect(inbox()).toEqual(['sales@keeprsteady.com']);
+    expect(inbox()).toEqual(['sales@randyswrench.com']);
   });
 
   it('parses one address', () => {
-    expect(inbox('ops@keeprsteady.com')).toEqual(['ops@keeprsteady.com']);
+    expect(inbox('ops@randyswrench.com')).toEqual(['ops@randyswrench.com']);
   });
 
   it('splits a comma-separated list and trims whitespace', () => {
-    expect(inbox('sales@keeprsteady.com, vikas@keeprsteady.com ,ops@keeprsteady.com')).toEqual([
-      'sales@keeprsteady.com',
-      'vikas@keeprsteady.com',
-      'ops@keeprsteady.com',
+    expect(inbox('sales@randyswrench.com, vikas@randyswrench.com ,ops@randyswrench.com')).toEqual([
+      'sales@randyswrench.com',
+      'vikas@randyswrench.com',
+      'ops@randyswrench.com',
     ]);
   });
 
   it('ignores empty entries from a stray trailing comma', () => {
-    expect(inbox('sales@keeprsteady.com,')).toEqual(['sales@keeprsteady.com']);
+    expect(inbox('sales@randyswrench.com,')).toEqual(['sales@randyswrench.com']);
   });
 
   it('refuses to boot when any address in the list is malformed', () => {
-    expect(() => inbox('sales@keeprsteady.com,not-an-email')).toThrow();
+    expect(() => inbox('sales@randyswrench.com,not-an-email')).toThrow();
     expect(() => inbox('not-an-email')).toThrow();
   });
 
@@ -53,7 +53,7 @@ describe('CAREERS_INBOX_EMAIL', () => {
       .CAREERS_INBOX_EMAIL;
 
   it('defaults to the apply inbox', () => {
-    expect(careers()).toEqual(['apply@keeprsteady.com']);
+    expect(careers()).toEqual(['apply@randyswrench.com']);
   });
 
   it('splits a comma-separated list', () => {

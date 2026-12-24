@@ -9,7 +9,8 @@ import { BRAND, PLANS, TRIAL_COPY } from '../../lib/brand';
 import { getPlanPrices, getPromo, usd } from '../../lib/plans';
 
 export const metadata: Metadata = {
-  title: `${BRAND.name} — AI booking assistant for home services & Medicare agents`,
+  // absolute: the root layout's template would append the brand name again.
+  title: { absolute: `${BRAND.name} — AI booking assistant for home services & Medicare agents` },
   description:
     `${BRAND.name} is an AI booking assistant for home-service businesses and Medicare & insurance agents. When you can't answer a call, it texts the caller back, books the appointment, and adds it to your Google Calendar. Built for plumbers, HVAC, roofers and electricians, and for Medicare agents, agencies and FMOs. Free 7-day trial.`,
   alternates: { canonical: '/' },
@@ -36,15 +37,15 @@ export default async function HomePage(): Promise<JSX.Element> {
     })),
   };
   // HowTo schema — the 4-step booking flow. Helps AI answer engines summarize
-  // "how does KeeprSteady work?" accurately.
+  // "how does Randy's Wrench work?" accurately.
   const howToJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'HowTo',
     name: `How ${BRAND.name} books your missed calls`,
     description: `${BRAND.name} turns a missed call into a booked appointment automatically over SMS.`,
     step: [
-      { '@type': 'HowToStep', name: 'Miss a call', text: 'A customer calls and you can’t pick up; the call forwards to your KeeprSteady number.' },
-      { '@type': 'HowToStep', name: 'Text back instantly', text: 'KeeprSteady texts the caller back within seconds and asks the right questions for your business: the job details for a trade, or the intake a Medicare agent needs.' },
+      { '@type': 'HowToStep', name: 'Miss a call', text: "A customer calls and you can’t pick up; the call forwards to your Randy's Wrench number." },
+      { '@type': 'HowToStep', name: 'Text back instantly', text: "Randy's Wrench texts the caller back within seconds and asks the right questions for your business: the job details for a trade, or the intake a Medicare agent needs." },
       { '@type': 'HowToStep', name: 'Book the appointment', text: 'The AI checks your Google Calendar availability and books the appointment (home services can optionally collect a deposit).' },
       { '@type': 'HowToStep', name: 'Confirm', text: 'The appointment lands on your Google Calendar with the caller’s details; both sides get confirmations and a 24-hour reminder.' },
     ],
@@ -60,7 +61,7 @@ export default async function HomePage(): Promise<JSX.Element> {
       ) : null}
       {/* ── Hero ───────────────────────────────────────────────────────── */}
       <section className="relative overflow-hidden border-b border-slate-200/70 bg-gradient-to-b from-accent-soft via-white to-white">
-        {/* Animated brand-purple blobs for ambient depth + motion. */}
+        {/* Animated brand-blue blobs for ambient depth + motion. */}
         <div aria-hidden className="blob h-72 w-72 bg-accent-glow/30 -top-16 -left-10 animate-blob" />
         <div aria-hidden className="blob h-96 w-96 bg-accent-violet/25 -top-24 right-0 animate-blob [animation-delay:4s]" />
         <div aria-hidden className="blob h-72 w-72 bg-accent/15 top-48 left-1/2 animate-blob [animation-delay:8s]" />

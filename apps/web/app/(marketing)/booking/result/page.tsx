@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import { BRAND } from '../../../../lib/brand';
 
 export const metadata: Metadata = {
-  title: `Booking — ${BRAND.name}`,
+  title: 'Booking',
   robots: { index: false },
 };
 

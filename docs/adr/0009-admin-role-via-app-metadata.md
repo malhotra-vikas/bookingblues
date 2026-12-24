@@ -9,7 +9,7 @@
 ## Context
 
 Slice 15 (CLAUDE.md §16 follow-up; PROGRESS.md "Internal admin dashboard") needs
-a way to identify BookingBlues *staff* — distinct from Operators and from
+a way to identify Randy's Wrench *staff* — distinct from Operators and from
 Operators' future team members. Staff need to read every Operator's data, issue
 refunds, force-end conversations, release Twilio numbers, and impersonate.
 

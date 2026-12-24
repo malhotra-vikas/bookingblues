@@ -8,9 +8,9 @@ import { z } from 'zod';
  * CONSENT_VERSION whenever the wording materially changes (old rows retain the
  * version they were captured under).
  */
-export const CONSENT_VERSION = 'sms-consent-2026-06-22';
+export const CONSENT_VERSION = 'sms-consent-2026-12-24';
 export const CONSENT_TEXT =
-  'I agree to receive recurring automated text messages from KeeprSteady about ' +
+  "I agree to receive recurring automated text messages from Randy's Wrench about " +
   'scheduling my service appointment. Message frequency varies. Message and data ' +
   'rates may apply. Reply STOP to opt out, HELP for help.';
 

@@ -23,7 +23,7 @@ function maskPhone(e164: string): string {
  * user-agent) as proof. Consent is never a condition of submitting the form —
  * a submission without it succeeds and simply records nothing.
  *
- * No auth (consumers aren't BookingBlues users), but per-IP throttled to keep
+ * No auth (consumers aren't Randy's Wrench users), but per-IP throttled to keep
  * the endpoint from being scripted into a spam vector. We never auto-send SMS
  * from here — this records consent only.
  */

@@ -7,7 +7,7 @@ import type { Env } from '../../config/env';
 
 /**
  * Thin typed wrapper around Slack Web API. Per ADR 0010 — HITL targets a
- * single BookingBlues-team workspace, so every call uses the platform bot
+ * single Randy's Wrench-team workspace, so every call uses the platform bot
  * token from SLACK_BOT_TOKEN. There's no per-operator install any more.
  *
  * Callers shouldn't pass bot tokens around — this client pulls from env.

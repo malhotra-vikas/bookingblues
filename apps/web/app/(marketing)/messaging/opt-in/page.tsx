@@ -5,9 +5,9 @@ import { BRAND } from '../../../../lib/brand';
 import { OptInForm } from './OptInForm';
 
 export const metadata: Metadata = {
-  title: 'Get scheduled by text — KeeprSteady',
+  title: 'Get scheduled by text',
   description:
-    'Opt in to receive a text from KeeprSteady to schedule your home-service appointment. Consumer-initiated, one-to-one, conversational. Reply STOP to opt out anytime.',
+    "Opt in to receive a text from Randy's Wrench to schedule your home-service appointment. Consumer-initiated, one-to-one, conversational. Reply STOP to opt out anytime.",
   alternates: { canonical: '/messaging/opt-in' },
 };
 

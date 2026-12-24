@@ -105,7 +105,7 @@ End-to-end checklist to get a working Railway environment so we can run the E2E 
 
 ### Stripe (test mode)
 1. https://dashboard.stripe.com → ensure **View test data** toggle is on (top-right).
-2. **Products → Add product** → "BookingBlues Starter" → recurring monthly $49 USD → save → copy the **price ID** (starts `price_…`).
+2. **Products → Add product** → "Randy's Wrench Starter" → recurring monthly $49 USD → save → copy the **price ID** (starts `price_…`).
 3. Repeat for Pro ($149).
 4. **Settings → Connect → Get started** → enable Connect platform → Express accounts.
 5. Developers → API keys → copy:
@@ -135,7 +135,7 @@ End-to-end checklist to get a working Railway environment so we can run the E2E 
 2. api service: `OPENAI_API_KEY=sk-proj-...`
 
 ### Google Cloud (Calendar OAuth)
-1. https://console.cloud.google.com → New Project "BookingBlues Staging".
+1. https://console.cloud.google.com → New Project "Randy's Wrench Staging".
 2. APIs & Services → **Library** → enable "Google Calendar API".
 3. APIs & Services → **OAuth consent screen** → External, Testing. Add yourself as a test user.
 4. APIs & Services → **Credentials** → Create OAuth Client ID → Web application.
