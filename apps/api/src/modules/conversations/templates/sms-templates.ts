@@ -322,19 +322,86 @@ export function escalationHandoffSms(): string {
   return "I've passed your message to the team — someone will reach out shortly.";
 }
 
-/** Emergency alert to the OPERATOR's personal phone (operator-facing, not the caller). */
+/** Curly quotes and long dashes push an SMS out of GSM-7, which more than doubles its cost. */
+function plainSmsText(text: string, max: number): string {
+  const plain = text
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
+    .replace(/[\u2013\u2014]/g, '-')
+    .replace(/\u2026/g, '...')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return plain.length > max ? `${plain.slice(0, max - 3).trimEnd()}...` : plain;
+}
+
+/** Texts to the OPERATOR's phone while they own a conversation (ADR 0014). */
+
+/** The assistant keeps talking to the caller until the operator steps in. */
 export function emergencyAlertSms(args: {
-  businessName: string;
-  callerLast4: string;
+  callerPhoneE164: string;
   reason: string;
-  callerFrom: string;
+  link: string;
 }): string {
+  const caller = formatUsPhone(args.callerPhoneE164);
+  return [
+    `EMERGENCY from ${caller}: ${plainSmsText(args.reason, 160)}`,
+    'Call them, or reply here and we text it to them. The assistant is answering until you do.',
+    args.link,
+  ].join('\n');
+}
+
+export function handoffAlertSms(args: {
+  callerPhoneE164: string;
+  /** Null when it may hold health details (insurance). */
+  reason: string | null;
+  /** False when the assistant failed rather than handed over: replies wouldn't be passed on. */
+  canReply: boolean;
+  link: string;
+}): string {
+  const caller = formatUsPhone(args.callerPhoneE164);
+  return [
+    `Randy's Wrench: ${caller} needs you.${args.reason ? ` ${plainSmsText(args.reason, 160)}` : ''}`,
+    args.canReply
+      ? 'Reply here and we text it to them. Send DONE to close it, or BOT to let the assistant take over again.'
+      : `Please call or text them at ${caller}.`,
+    args.link,
+  ].join('\n');
+}
+
+/** The caller texted again during a handoff. `body` is null when it may hold health details. */
+export function handoffCallerReplySms(args: {
+  callerPhoneE164: string;
+  body: string | null;
+  link: string;
+}): string {
+  const caller = formatUsPhone(args.callerPhoneE164);
+  return args.body ? `${caller}: ${args.body.slice(0, 1200)}` : `${caller} sent a new text. Read it: ${args.link}`;
+}
+
+export function handoffPickCallerSms(callerPhones: ReadonlyArray<string>): string {
+  const list = callerPhones.slice(0, 6).map(formatUsPhone).join(', ');
+  const example = callerPhones[0]?.slice(-4) ?? '1234';
   return (
-    `🚨 EMERGENCY CALL — ${args.businessName}\n` +
-    `Caller •••${args.callerLast4} reports: ${args.reason}.\n` +
-    `Call them back: ${args.callerFrom}\n` +
-    `(Randy's Wrench AI is also responding to keep them engaged until you do.)`
+    `Not sent: more than one caller is waiting (${list}). ` +
+    `Start your text with the last 4 digits of their number, like "${example} I'm on my way".`
   );
+}
+
+export function handoffNobodyWaitingSms(appUrl: string): string {
+  return `Not sent: no caller is waiting for a reply from you right now. See your conversations: ${appUrl}/dashboard`;
+}
+
+export function handoffClosedSms(callerPhoneE164: string): string {
+  return `Closed the conversation with ${formatUsPhone(callerPhoneE164)}.`;
+}
+
+export function handoffReturnedSms(callerPhoneE164: string): string {
+  return `The assistant will answer ${formatUsPhone(callerPhoneE164)} the next time they text.`;
+}
+
+export function handoffNotSentSms(callerPhoneE164: string, why: string | null): string {
+  const caller = formatUsPhone(callerPhoneE164);
+  return why ? `Not sent to ${caller}. ${why}` : `Your text to ${caller} could not be sent. Please call them.`;
 }
 
 /** Pretty-print a US E.164 number for SMS, e.g. +14155551234 → (415) 555-1234. */

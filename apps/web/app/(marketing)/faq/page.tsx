@@ -20,7 +20,7 @@ export default async function FaqPage(): Promise<JSX.Element> {
     },
     {
       q: "What if the AI gives my customer wrong information?",
-      a: `The AI can make mistakes, so you can read the full transcript of every conversation in your dashboard. It only books times that are free on your calendar, and when it gets stuck it stops and emails you the caller's number so you can take over. If something went wrong, contact us at ${BRAND.salesEmail} and we will make it right.`,
+      a: `The AI can make mistakes, so you can read the full transcript of every conversation in your dashboard. It only books times that are free on your calendar, and when it gets stuck it stops, then texts and emails you so you can take over. You can also step into any conversation yourself from the dashboard. If something went wrong, contact us at ${BRAND.salesEmail} and we will make it right.`,
     },
     {
       q: "What if the AI tries to book a job I can't take?",
@@ -40,7 +40,7 @@ export default async function FaqPage(): Promise<JSX.Element> {
     },
     {
       q: 'What about real emergencies — burst pipes, gas smells?',
-      a: "If a caller texts emergency keywords (burst pipe, no water, sewage backup, gas smell, carbon monoxide, no heat, no AC at extreme temperatures, sparks, exposed wires, flooding) the bot immediately SMSes your personal phone with the caller's number so you can call them back in 30 seconds. The bot keeps the conversation going in parallel until you take over — you do not have to choose between speed and AI assist.",
+      a: "If a caller texts emergency keywords (burst pipe, no water, sewage backup, gas smell, carbon monoxide, no heat, no AC at extreme temperatures, sparks, exposed wires, flooding) the bot immediately texts your phone and emails you with the caller's number, and flags the conversation in your dashboard. Call them, or answer by text from your phone or the dashboard. The bot keeps the conversation going until you step in.",
     },
     {
       q: 'Does it work with Jobber or Housecall Pro?',

@@ -14,13 +14,14 @@ describe('handoffEmails', () => {
     content: {
       operator: { why: 'Your Google Calendar is connected without permission.', steps: ['Reconnect Google Calendar.'] },
       admin: { why: "Jamal Insurance's calendar lacks permission.", steps: ['Ask them to reconnect.'], technical: 'book step · external.google 403' },
+      sms: 'x',
     },
   });
 
   it('operator: full caller number, reply step first, their own steps, link to the conversation', () => {
     expect(emails.operator.subject).toBe('A caller needs a reply: (848) 345-8488');
     expect(emails.operator.text).toContain('Caller: (848) 345-8488');
-    expect(emails.operator.text).toContain('1. Call or text the caller at (848) 345-8488');
+    expect(emails.operator.text).toContain('1. Answer the caller at (848) 345-8488');
     expect(emails.operator.text).toContain('2. Reconnect Google Calendar.');
     expect(emails.operator.text).toContain(`https://randyswrench.com/conversations/${base.conversationId}`);
     expect(emails.operator.text).toContain('someone will reach out shortly');

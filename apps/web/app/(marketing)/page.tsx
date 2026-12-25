@@ -139,7 +139,7 @@ export default async function HomePage(): Promise<JSX.Element> {
             <Reveal delay={180} className="h-full">
               <FeatureCard
                 title="Emergency alerts"
-                body="Burst pipe, gas smell, no AC at 95°, sewage backup — you get an SMS the moment those words come through. Call them back in 30 seconds, win the job."
+                body="Burst pipe, gas smell, no AC at 95°, sewage backup — you get a text and an email the moment those words come through. Call them back in 30 seconds, win the job."
                 icon={<IconBolt />}
               />
             </Reveal>
@@ -170,8 +170,8 @@ export default async function HomePage(): Promise<JSX.Element> {
             <div className="space-y-4 text-[15px] text-muted leading-relaxed">
               <p>
                 You can read every conversation from your dashboard. When a caller needs a person,
-                the AI stops, tells them someone will reach out, and emails you their number right
-                away.
+                the AI stops, tells them someone will reach out, and texts and emails you right away.
+                Reply to the text, or from your dashboard, and your answer goes to the caller.
               </p>
               <p>
                 After each interaction, you receive a{' '}
@@ -235,7 +235,7 @@ export default async function HomePage(): Promise<JSX.Element> {
                 <CompareRow label="Availability" a="Office hours, often US-only" b="24/7" c="24/7" />
                 <CompareRow label="Avg response time" a="3–8 min" b="<10 sec (canned)" c="<10 sec" />
                 <CompareRow label="Books on your calendar" a="Sometimes" b="No" c="Yes — direct to Google Calendar" />
-                <CompareRow label="When it gets stuck" a="Takes a message" b="Nothing" c="Hands the caller to you by email, with the full conversation" />
+                <CompareRow label="When it gets stuck" a="Takes a message" b="Nothing" c="Texts and emails you, so you can answer the caller yourself" />
                 <CompareRow label="Booking fee alignment" a="Flat per-call charge" b="None" c="You get 100% of the deposit; we add our fee on top" />
               </tbody>
             </table>

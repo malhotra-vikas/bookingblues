@@ -311,6 +311,9 @@ export type Database = {
           caller_phone_e164: string;
           completed_at: string | null;
           created_at: string;
+          emergency_at: string | null;
+          emergency_handled_at: string | null;
+          emergency_reason: string | null;
           id: string;
           intake_answers_enc: string | null;
           last_message_at: string | null;
@@ -325,6 +328,9 @@ export type Database = {
           caller_phone_e164: string;
           completed_at?: string | null;
           created_at?: string;
+          emergency_at?: string | null;
+          emergency_handled_at?: string | null;
+          emergency_reason?: string | null;
           id?: string;
           intake_answers_enc?: string | null;
           last_message_at?: string | null;
@@ -339,6 +345,9 @@ export type Database = {
           caller_phone_e164?: string;
           completed_at?: string | null;
           created_at?: string;
+          emergency_at?: string | null;
+          emergency_handled_at?: string | null;
+          emergency_reason?: string | null;
           id?: string;
           intake_answers_enc?: string | null;
           last_message_at?: string | null;
@@ -1017,7 +1026,7 @@ export type Database = {
         | "calendar_revoked"
         | "turn_cap";
       escalation_status: "open" | "resolved" | "abandoned";
-      message_role: "caller" | "bot" | "system";
+      message_role: "caller" | "bot" | "system" | "operator";
       payment_status:
         | "pending"
         | "succeeded"
@@ -1210,7 +1219,7 @@ export const Constants = {
         "turn_cap",
       ],
       escalation_status: ["open", "resolved", "abandoned"],
-      message_role: ["caller", "bot", "system"],
+      message_role: ["caller", "bot", "system", "operator"],
       payment_status: [
         "pending",
         "succeeded",

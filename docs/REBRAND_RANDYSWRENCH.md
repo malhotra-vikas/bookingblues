@@ -5,7 +5,7 @@ Randy's Wrench is a fresh start, not a rename of the running KeeprSteady service
 KeeprSteady is then switched off, with `keeprsteady.com` redirecting for a while.
 
 The code is on branch `rebrand-randyswrench`: new name, domain, logo and colors, trades
-only, Solo as the only plan (ADR 0012), no Slack (ADR 0013). It includes and replaces `rebrand-bookingblues`
+only, Solo as the only plan (ADR 0012), no Slack (ADR 0013, 0014). It includes and replaces `rebrand-bookingblues`
 (PR #23). Do not merge that one.
 
 **Do not merge this branch into `main` while KeeprSteady is running.** `main` deploys the
@@ -109,6 +109,9 @@ calendar UID, committed migrations, and dated history docs.
 
 - [ ] Full run on the new stack: sign up, pay, get a number, connect a calendar, miss a
       call, book, get the confirmation texts and emails.
+- [ ] From a phone that isn't the contractor's: text an emergency ("burst pipe") and ask for
+      a person. The contractor gets a text and an email for each, answers one by text and
+      one on the site, then sends DONE.
 - [ ] Turn off `SIGNUP_APPROVAL_REQUIRED` after approving everyone waiting.
 - [ ] Move `keeprsteady.com`, `www` and `missedcalls` from the old Railway web service to
       the new one. `apps/web/next.config.mjs` then sends them to randyswrench.com. The

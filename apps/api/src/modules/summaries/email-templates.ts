@@ -104,9 +104,14 @@ export function renderBookingSummary(args: BookingSummaryArgs): { subject: strin
       : '';
 
   const transcriptRows = args.transcript
-    .filter((m) => m.role === 'caller' || m.role === 'bot')
+    .filter((m) => m.role !== 'system')
     .map((m) => {
-      const who = m.role === 'caller' ? a.caller_name : `${args.operator.business_name} AI`;
+      const who =
+        m.role === 'caller'
+          ? a.caller_name
+          : m.role === 'operator'
+            ? args.operator.business_name
+            : `${args.operator.business_name} AI`;
       const t = new Date(m.created_at).toLocaleTimeString('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit' });
       const bg = m.role === 'caller' ? '#f1f5f9' : '#eff6ff';
       return `

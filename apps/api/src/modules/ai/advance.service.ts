@@ -364,6 +364,12 @@ export class AdvanceService {
       return;
     }
 
+    // The operator may have stepped in while the model was thinking. Say nothing.
+    if (await this.escalations.findOpenForConversation(conversation.id)) {
+      this.logger.info({ conversationId: conversation.id }, 'reply dropped: the operator took over');
+      return;
+    }
+
     // Non-terminal stop (reserve→pay): send the single payment-link SMS and
     // keep the conversation open (awaiting the caller's payment).
     if (stopLoopResult) {
@@ -551,13 +557,14 @@ export class AdvanceService {
       callerHistory,
     });
     // 'system' rows are texts the caller DID receive but the model didn't write
-    // (booking confirmation, reminders, human-agent replies). Office appointments
+    // (booking confirmation, reminders). Office appointments
     // (insurance) complete in one step with that confirmation, so the model must see
     // it — otherwise a follow-up text looks like the booking never happened and the
     // model offers slots again (found in E2E 2026-11-04). Trades unchanged.
+    // 'operator' rows are what the business told the caller during a handoff.
     const historyRoles = isOfficeAppointmentCategory(operator.category)
-      ? ['caller', 'bot', 'system']
-      : ['caller', 'bot'];
+      ? ['caller', 'bot', 'operator', 'system']
+      : ['caller', 'bot', 'operator'];
     const { data: history, error } = await this.supabase
       .db()
       .from('messages')

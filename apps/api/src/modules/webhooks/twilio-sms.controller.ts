@@ -15,7 +15,6 @@ import { PinoLogger } from 'nestjs-pino';
 
 import { SupabaseService } from '../../common/supabase/supabase.service';
 import { TwilioService } from '../../common/twilio/twilio.service';
-import { emergencyAlertSms } from '../conversations/templates/sms-templates';
 import { WebhookIdempotencyService } from '../../common/webhooks/webhook-idempotency.service';
 import { ENV_TOKEN } from '../../config/config.module';
 import type { Env } from '../../config/env';
@@ -27,6 +26,7 @@ import { detectEmergencyKeyword } from '../conversations/emergency-detection';
 import { EmergencyClassifierService } from '../conversations/emergency-classifier.service';
 import { EscalationsService } from '../handoffs/escalations.service';
 import { HandoffNotifierService } from '../handoffs/handoff-notifier.service';
+import { OperatorRepliesService } from '../handoffs/operator-replies.service';
 import { resolveOperatorForWebhook, verifyTwilioSignature } from './twilio-helpers';
 
 interface TwilioSmsForm {
@@ -49,6 +49,7 @@ export class TwilioSmsController {
     private readonly advanceScheduler: AdvanceSchedulerService,
     private readonly escalations: EscalationsService,
     private readonly handoffNotifier: HandoffNotifierService,
+    private readonly operatorReplies: OperatorRepliesService,
     private readonly idempotency: WebhookIdempotencyService,
     private readonly logger: PinoLogger,
     @Inject(ENV_TOKEN) private readonly env: Env,
@@ -91,6 +92,16 @@ export class TwilioSmsController {
 
     let convoId: string | null = null;
     try {
+      // The operator answering a handoff from their own phone, not a caller.
+      const fromOperator = await this.operatorReplies.handleInboundText({
+        operator,
+        fromE164: form.From,
+        body: form.Body,
+      });
+      if (fromOperator) {
+        await this.idempotency.markProcessed(recorded.id);
+        return this.emptyResponse();
+      }
       const convo = await this.conversations.getOrCreate(operator.id, form.From);
       convoId = convo.id;
       await this.conversations.appendMessage({
@@ -107,7 +118,7 @@ export class TwilioSmsController {
       throw err;
     }
 
-    // Best-effort advance, or an email to the operator during a handoff. Failures here (missing OPENAI_API_KEY
+    // Best-effort advance, or a text + email to the operator during a handoff. Failures here (missing OPENAI_API_KEY
     // in dev, OpenAI 5xx, calendar issues) are logged but do
     // not fail the Twilio webhook — Twilio would retry-loop and we'd duplicate
     // the inbound. A future pg-boss queue (CLAUDE.md §6) will own retry semantics.
@@ -138,74 +149,30 @@ export class TwilioSmsController {
           //      basement"). ~1s, ~$0.0005 per call. Skipped when the
           //      keyword path already triggered (no point paying twice).
           // Both paths fire-and-forget — the AI advance loop continues in
-          // parallel, so neither path delays the caller's reply. V1 has no
-          // in-conversation dedup; rare in practice. Office-appointment
-          // categories (Insurance Agencies) have no emergency concept.
-          if (
-            operatorRow.personal_phone_e164 &&
-            operatorRow.twilio_number_e164 &&
-            !isOfficeAppointmentCategory(operatorRow.category)
-          ) {
-            const operatorPhone = operatorRow.personal_phone_e164;
-            const twilioFrom = operatorRow.twilio_number_e164;
-            const callerLast4 = form.From.slice(-4);
-            const callerFrom = form.From;
-            const businessName = operatorRow.business_name;
-            const operatorId = operatorRow.id;
-            const conversationId = convoFull.id;
-
-            const sendAlert = (reason: string, source: 'keyword' | 'ai'): void => {
-              const alert = emergencyAlertSms({ businessName, callerLast4, reason, callerFrom });
-              this.twilio
-                .sendSms({ from: twilioFrom, to: operatorPhone, body: alert })
-                .then((res) => {
-                  if ('skipped' in res) {
-                    this.logger.warn(
-                      { operatorId, conversationId, source, reason, allowlist_skip: res.skipped },
-                      'emergency alert SMS skipped (allowlist)',
-                    );
-                  } else {
-                    this.logger.info(
-                      { operatorId, conversationId, source, reason, alertSid: res.sid },
-                      'emergency alert SMS sent to operator',
-                    );
-                  }
-                })
-                .catch((err) => {
-                  this.logger.error(
-                    {
-                      err: err instanceof Error ? err.message : String(err),
-                      operatorId,
-                      conversationId,
-                      source,
-                      reason,
-                    },
-                    'emergency alert SMS failed (non-fatal — AI advance continues)',
-                  );
-                });
-            };
+          // parallel, so neither path delays the caller's reply. The notifier
+          // dedupes repeats and never throws. Office-appointment categories
+          // (Insurance Agencies) have no emergency concept.
+          if (!isOfficeAppointmentCategory(operatorRow.category)) {
+            const alert = (reason: string): Promise<void> =>
+              this.handoffNotifier.notifyEmergency({
+                operator: operatorRow,
+                conversationId: convoFull.id,
+                callerPhoneE164: convoFull.caller_phone_e164,
+                reason,
+              });
 
             const keywordHit = detectEmergencyKeyword(form.Body);
             if (keywordHit) {
-              sendAlert(`"${keywordHit}"`, 'keyword');
+              void alert(`they wrote "${keywordHit}"`);
             } else {
-              // Fire-and-forget AI classification — don't await. Pass the
-              // operator's trade so the emergency definition is trade-aware.
-              this.emergencyClassifier
+              // Pass the operator's trade so the emergency definition is trade-aware.
+              void this.emergencyClassifier
                 .classify(form.Body, operatorRow.category)
-                .then((cls) => {
-                  if (cls?.is_emergency && cls.reason) {
-                    sendAlert(cls.reason, 'ai');
-                  }
-                })
-                .catch((err) => {
-                  this.logger.warn(
-                    {
-                      err: err instanceof Error ? err.message : String(err),
-                      operatorId,
-                      conversationId,
-                    },
-                    'emergency classifier threw unexpectedly (already swallowed inside service)',
+                .then((cls) => (cls?.is_emergency && cls.reason ? alert(cls.reason) : undefined))
+                .catch((err: Error) => {
+                  this.logger.error(
+                    { err: err.message, operatorId: operatorRow.id, conversationId: convoFull.id },
+                    'emergency check failed',
                   );
                 });
             }

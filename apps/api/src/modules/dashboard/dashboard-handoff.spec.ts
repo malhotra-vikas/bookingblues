@@ -5,52 +5,65 @@ import type { BookingsService } from '../appointments/bookings.service';
 import type { IntakeAnswersService } from '../appointments/intake-answers.service';
 import type { EscalationsService } from '../handoffs/escalations.service';
 import { DashboardController } from './dashboard.controller';
+import type { OperatorRepliesService } from '../handoffs/operator-replies.service';
 import type { DashboardService } from './dashboard.service';
 
 const USER = { userId: 'user_a' } as AuthenticatedUser;
 
-function make(convo: { operator_id: string; status: string; outcome: string | null }): {
-  controller: DashboardController;
-  update: jest.Mock;
-  resolveOpen: jest.Mock;
-  returnToAssistant: jest.Mock;
-} {
+function make(convo: { operator_id: string; status: string; outcome: string | null }) {
   const rows: Record<string, unknown> = {
     operators: { id: 'op_a' },
-    conversations: { id: 'conv_1', ...convo },
+    conversations: {
+      id: 'conv_1',
+      caller_phone_e164: '+18483458488',
+      operators: { twilio_number_e164: '+15555550002' },
+      ...convo,
+    },
     appointments: null,
   };
-  const update = jest.fn(() => ({ eq: () => Promise.resolve({ error: null }) }));
   const db = {
     from: (table: string) => {
-      const q: Record<string, unknown> = { update };
+      const q: Record<string, unknown> = {};
       for (const m of ['select', 'eq', 'order', 'limit']) q[m] = () => q;
       q.maybeSingle = () => Promise.resolve({ data: rows[table], error: null });
       return q;
     },
   };
-  const resolveOpen = jest.fn().mockResolvedValue(undefined);
+  const closeConversation = jest.fn().mockResolvedValue(undefined);
   const returnToAssistant = jest.fn().mockResolvedValue(undefined);
+  const markEmergencyHandled = jest.fn().mockResolvedValue(undefined);
+  const replyToCaller = jest.fn().mockResolvedValue(undefined);
   const controller = new DashboardController(
     {} as DashboardService,
     { db: () => db } as unknown as SupabaseService,
     {} as BookingsService,
     {} as IntakeAnswersService,
-    { resolveOpen, returnToAssistant } as unknown as EscalationsService,
+    { closeConversation, returnToAssistant, markEmergencyHandled } as unknown as EscalationsService,
+    { replyToCaller } as unknown as OperatorRepliesService,
   );
-  return { controller, update, resolveOpen, returnToAssistant };
+  return { controller, closeConversation, returnToAssistant, markEmergencyHandled, replyToCaller };
 }
 
-describe('closing or handing back an escalated conversation', () => {
-  it('records how it ended and closes the escalation', async () => {
+describe('an operator acting on a conversation', () => {
+  it('records how it ended', async () => {
     const t = make({ operator_id: 'op_a', status: 'escalated', outcome: null });
     await t.controller.resolveConversation(USER, 'conv_1', { outcome: 'booked' });
-    expect(t.update).toHaveBeenCalledWith(expect.objectContaining({ status: 'completed', outcome: 'booked' }));
-    expect(t.resolveOpen).toHaveBeenCalledWith({
+    expect(t.closeConversation).toHaveBeenCalledWith({
       conversationId: 'conv_1',
       actorUserId: 'user_a',
       outcome: 'booked',
     });
+  });
+
+  it('texts the caller on a conversation the assistant still has', async () => {
+    const t = make({ operator_id: 'op_a', status: 'awaiting_caller', outcome: null });
+    await t.controller.replyToCaller(USER, 'conv_1', { body: 'hi' });
+    expect(t.replyToCaller).toHaveBeenCalledWith(
+      expect.objectContaining({
+        operator: { id: 'op_a', user_id: 'user_a', twilio_number_e164: '+15555550002' },
+        body: 'hi',
+      }),
+    );
   });
 
   it('hands it back to the assistant', async () => {
@@ -68,8 +81,11 @@ describe('closing or handing back an escalated conversation', () => {
     const t = make({ operator_id: 'op_b', status: 'escalated', outcome: null });
     await expect(t.controller.resolveConversation(USER, 'conv_1', {})).rejects.toBeInstanceOf(NotFoundError);
     await expect(t.controller.returnToAssistant(USER, 'conv_1')).rejects.toBeInstanceOf(NotFoundError);
-    expect(t.update).not.toHaveBeenCalled();
-    expect(t.resolveOpen).not.toHaveBeenCalled();
+    await expect(t.controller.replyToCaller(USER, 'conv_1', { body: 'hi' })).rejects.toBeInstanceOf(NotFoundError);
+    await expect(t.controller.emergencyHandled(USER, 'conv_1')).rejects.toBeInstanceOf(NotFoundError);
+    expect(t.replyToCaller).not.toHaveBeenCalled();
+    expect(t.markEmergencyHandled).not.toHaveBeenCalled();
+    expect(t.closeConversation).not.toHaveBeenCalled();
     expect(t.returnToAssistant).not.toHaveBeenCalled();
   });
 });

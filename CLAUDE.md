@@ -105,7 +105,7 @@ The API is the only service that talks to Twilio, OpenAI, Stripe, and Google. Th
 | Calendar | Google Calendar API v3 | Required by Operator audience |
 | Payments | Stripe (Subscriptions for Randy's Wrench SaaS, Connect Express for Operator booking fees) | Industry standard, marketplace pattern |
 | Email | Resend | Simple API, good DX, transactional only |
-| Handoffs to a person | Email to the operator, closed on the conversation page (ADR 0013) | The operator owns the customer; no staff tool to run |
+| Handoffs to a person | Text + email to the operator, who answers by text or on the conversation page (ADR 0013, 0014) | The operator owns the customer; no staff tool to run |
 | Queue | Postgres-backed via `pg-boss` | One less infra dependency for MVP |
 | Deployment | Railway (API + Web as separate services) | Operator preference, simple env management |
 | Logging | Pino with redaction config | Structured JSON, PII redaction built-in |
@@ -327,10 +327,11 @@ conversations
   outcome ('booked','no_show_intent','out_of_scope','spam','rejected','timeout'),
   summary text                       -- written at end-of-conversation
   intake_answers_enc text (nullable) -- insurance intake answers, AES-256-GCM (EncryptionService)
+  emergency_at, emergency_reason, emergency_handled_at  -- flagged on the site until handled (ADR 0014)
   unique (operator_id, caller_phone_e164, started_at)
 
 messages
-  id, conversation_id, role ('caller','bot','system'),
+  id, conversation_id, role ('caller','bot','system','operator'),
   body text,
   twilio_message_sid (nullable, only for caller/bot),
   ai_tool_calls jsonb,               -- when role='bot' and a tool was used
@@ -480,9 +481,11 @@ The Web app uses the anon key and reads via RLS. The API uses the service role a
 - `request_payment_link(appointment_id)` — generates a Stripe Connect Checkout link tied to the Operator's connected account, sends URL via SMS.
 - `mark_out_of_scope(reason)` — ends conversation, sends polite handoff message.
 - `mark_spam(reason)` — silent end, no further messages.
-- `escalate_to_human(reason)` — opens an `escalations` row, flips the conversation to `escalated` and stops the AI. Every handoff (this tool, the turn cap, a failed booking) emails the operator (full caller number, link to the conversation) and every admin (last 4 only, link to the operator in admin) via `handoffs/handoff-notifier.service.ts`, once per newly opened escalation. These emails are the only alert, so a failed send is logged as an error. The operator follows up from their own phone, then closes the conversation or hands it back (§12). There is no staff monitoring and no Slack (ADR 0013).
+- `escalate_to_human(reason)` — opens an `escalations` row, flips the conversation to `escalated` and stops the AI. Every handoff (this tool, the turn cap, a failed booking) texts and emails the operator (full caller number, link to the conversation) and emails every admin (last 4 only, link to the operator in admin) via `handoffs/handoff-notifier.service.ts`, once per newly opened escalation. A failed send is logged as an error. The operator answers by text or on the site, then closes the conversation or hands it back (§12, ADR 0014). There is no staff monitoring and no Slack (ADR 0013).
 
-  If the AI can't answer at all (e.g. an OpenAI outage), the caller gets `aiUnavailableFallbackSms` and the operator and admins are emailed. No escalation is opened: the assistant tries again on the caller's next text.
+  **Emergencies** (keyword list, classifier, or an emergency booking) text and email the operator through `HandoffNotifierService.notifyEmergency`, once per half hour per conversation, and flag the conversation on the site. The assistant keeps answering until the operator steps in.
+
+  If the AI can't answer at all (e.g. an OpenAI outage), the caller gets `aiUnavailableFallbackSms` the operator is texted, and the operator and admins are emailed. No escalation is opened: the assistant tries again on the caller's next text.
 
 **Tool execution rules**:
 - All tools execute server-side in the API. The model never sees raw secrets.
@@ -611,9 +614,11 @@ POST   /v1/operators/me/connect/onboarding-link  # Stripe Connect Express
 GET    /v1/billing/portal-session
 POST   /v1/billing/checkout-session     # returning customers (sub ended): no trial, no Founding coupon
 POST   /v1/billing/resume               # undo a scheduled cancel (portal cancel-at-period-end)
-GET    /v1/conversations?cursor=&status=
+GET    /v1/conversations?cursor=&status=&needs_you=true   # needs_you: handed over or open emergency
 GET    /v1/conversations/:id/messages
 POST   /v1/conversations/:id/resolve     # { outcome?: booked|rejected|spam, address? }; also closes an open escalation
+POST   /v1/conversations/:id/reply        # { body }; texts the caller, takes over from the assistant
+POST   /v1/conversations/:id/emergency-handled
 POST   /v1/conversations/:id/return-to-assistant  # escalated only
 GET    /v1/appointments?cursor=&status=&from=&to=
 GET    /v1/appointments/:id
@@ -738,15 +743,19 @@ GET    /v1/oauth/google/callback         # Auth-protected, completes calendar co
 Implementation: enum stored in `conversations.status`. Transitions wrapped in DB transaction. `pg-boss` handles delayed jobs (24h abandonment, 24h-before reminder, fee timeout).
 
 **`escalated` is non-terminal** (`handoffs/escalations.service.ts`, ADR 0013). When a conversation is `escalated`:
-- The AI advance loop **does not** run on new caller SMS. The operator is emailed the
-  text instead, at most once per 5 minutes per conversation (insurance: without the text).
-- The conversation page shows "This caller is waiting for you" with Close (job booked /
-  no job / spam) and "Let the assistant take over". Closing resolves the escalation and
-  moves the conversation to `completed` with that outcome. Handing back resolves it and
-  moves to `awaiting_caller`; the AI answers the caller's next text.
+- The AI advance loop **does not** run on new caller SMS. Each text is passed to the
+  operator's phone, and emailed at most once per 5 minutes per conversation (insurance:
+  without the text).
+- The operator answers by replying to that text (`handoffs/operator-replies.service.ts`;
+  `DONE` closes, `BOT` hands back, last 4 digits first when several callers wait) or on the
+  conversation page. Closing resolves the escalation and moves the conversation to
+  `completed` with its outcome. Handing back resolves it and moves to `awaiting_caller`;
+  the AI answers the caller's next text.
+- The operator can reply on ANY conversation. If the assistant has it, the reply first opens
+  an escalation (`opened_by='operator'`), and an AI answer still in flight is dropped.
 - A new phone call from the caller starts a fresh conversation the AI can answer; the
   old handoff stays open until the operator closes it.
-- Emergencies still text the operator's phone right away, separately from the handoff.
+- Emergencies alert the operator separately from the handoff (§9.3).
 - One open `escalations` row per conversation is enforced by a partial unique
   index (`escalations_one_open_per_conversation`). Re-escalation is fine after
   resolution.
@@ -892,5 +901,6 @@ Track significant decisions in `docs/adr/NNNN-title.md`. Initial set:
 - 0011 — "Call us" QR code: `tel:` link to the operator's Randy's Wrench number (runs the missed-call flow unchanged), generated in the web app with `qrcode`.
 - 0012 — Randy's Wrench launches for the trades only, with Solo as the only plan. Insurance and Crew / Fleet code is kept but switched off.
 - 0013 — No Slack. Handoffs are emailed to the operator, who closes them in the dashboard. Replaces ADR 0010.
+- 0014 — The operator gets a text and an email for every handoff and emergency, and joins any conversation by text or on the site.
 
 When a decision in this file changes, write the next ADR and update the relevant section here.

@@ -4,8 +4,6 @@ import type { Database, Tables } from '@bookingblues/db-types';
 import { AuditLogService } from '../../common/audit/audit-log.service';
 import { SupabaseService } from '../../common/supabase/supabase.service';
 
-type ConversationRow = Tables<'conversations'>;
-type OperatorRow = Tables<'operators'>;
 type EscalationReason = Database['public']['Enums']['escalation_reason'];
 type ConversationOutcome = Database['public']['Enums']['conversation_outcome'];
 
@@ -19,9 +17,9 @@ const ESCALATION_COLUMNS =
 
 /**
  * Tracks which conversations a person owns. While an escalation row is `open`
- * the assistant stays silent; the operator (emailed by HandoffNotifierService)
- * follows up from their own phone, then closes it or hands it back to the
- * assistant from the conversation page (CLAUDE.md §12, ADR 0013).
+ * the assistant stays silent; the operator (texted and emailed by
+ * HandoffNotifierService) answers by text or on the conversation page, then closes
+ * it or hands it back to the assistant (CLAUDE.md §12, ADR 0014).
  */
 @Injectable()
 export class EscalationsService {
@@ -36,16 +34,20 @@ export class EscalationsService {
    * emails already went out).
    */
   async openEscalation(args: {
-    operator: OperatorRow;
-    conversation: ConversationRow;
+    operator: { id: string };
+    conversation: { id: string };
     callerPhoneE164: string;
     reason: EscalationReason;
-    openedBy: 'bot' | 'caller';
+    openedBy: 'bot' | 'caller' | 'operator';
+    actorUserId?: string;
   }): Promise<{ escalation: EscalationRow; created: boolean }> {
     const existing = await this.findOpenForConversation(args.conversation.id);
     if (existing) return { escalation: existing, created: false };
 
-    await this.updateConversation(args.conversation.id, { status: 'escalated' });
+    await this.updateConversation(args.conversation.id, {
+      status: 'escalated',
+      completed_at: null,
+    });
 
     const { data, error } = await this.supabase
       .db()
@@ -69,7 +71,7 @@ export class EscalationsService {
     }
 
     await this.audit.write({
-      actorUserId: null,
+      actorUserId: args.actorUserId ?? null,
       operatorId: args.operator.id,
       action: 'conversation.escalate',
       resourceType: 'conversation',
@@ -113,6 +115,33 @@ export class EscalationsService {
       resourceId: escalation.id,
       metadata: { outcome: args.outcome },
     });
+  }
+
+  /** Finish a conversation and close its open escalation, if any. */
+  async closeConversation(args: {
+    conversationId: string;
+    actorUserId: string | null;
+    outcome: ConversationOutcome | null;
+  }): Promise<void> {
+    await this.updateConversation(args.conversationId, {
+      status: 'completed',
+      completed_at: new Date().toISOString(),
+      outcome: args.outcome,
+    });
+    await this.markEmergencyHandled(args.conversationId);
+    await this.resolveOpen(args);
+  }
+
+  /** The operator has dealt with the emergency: stop flagging it. */
+  async markEmergencyHandled(conversationId: string): Promise<void> {
+    const { error } = await this.supabase
+      .db()
+      .from('conversations')
+      .update({ emergency_handled_at: new Date().toISOString() })
+      .eq('id', conversationId)
+      .not('emergency_at', 'is', null)
+      .is('emergency_handled_at', null);
+    if (error) throw error;
   }
 
   /** Hand the conversation back: the assistant answers the caller's next text. */

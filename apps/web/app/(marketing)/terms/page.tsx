@@ -49,7 +49,7 @@ export default async function TermsPage(): Promise<JSX.Element> {
           </li>
           <li>Google Calendar integration for appointment scheduling</li>
           <li>Optional non-refundable booking deposit collection via Stripe</li>
-          <li>Email alerts when the AI hands an End User to the Subscriber</li>
+          <li>Text and email alerts for emergencies and when the AI hands an End User to the Subscriber</li>
           <li>Metadata summary emails after each interaction</li>
         </ul>
       </Section>
@@ -288,8 +288,9 @@ export default async function TermsPage(): Promise<JSX.Element> {
       <Section title="8. Conversations Handed to the Subscriber">
         <p>
           {BRAND.name} does not monitor conversations in real time. When the AI cannot help an End
-          User, it stops replying, tells them someone will reach out, and emails the Subscriber. The
-          Subscriber is responsible for following up. {BRAND.name} staff may read conversations when
+          User, it stops replying, tells them someone will reach out, and texts and emails the
+          Subscriber. The Subscriber is responsible for following up, and for anything they or their
+          staff text to an End User through {BRAND.name}. {BRAND.name} staff may read conversations when
           needed for support, safety or quality.
         </p>
       </Section>

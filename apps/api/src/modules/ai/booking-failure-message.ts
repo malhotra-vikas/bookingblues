@@ -128,5 +128,6 @@ export function bookingFailureEmailContent(args: {
       ],
       technical: technicalNote(args.stage, args.err),
     },
+    sms: wanted,
   };
 }

@@ -60,6 +60,8 @@ export default function MessagingProgramPage(): JSX.Element {
         <p>
           Messages are sent <strong>by the contractor&apos;s business</strong>, from that
           business&apos;s own dedicated number, to a person who just called that business.
+          The assistant writes most of them. The contractor can step in and answer the caller
+          personally from the same number, and gets text alerts about their own callers.
         </p>
       </Section>
 

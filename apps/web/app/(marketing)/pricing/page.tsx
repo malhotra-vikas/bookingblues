@@ -81,7 +81,7 @@ export default async function PricingPage(): Promise<JSX.Element> {
         </p>
         <p className="text-[15px] text-ink dark:text-slate-100 leading-relaxed">
           You can read every conversation from your dashboard. When a caller needs a person, the AI
-          stops and emails you their number, so you can call them back yourself.
+          stops, then texts and emails you. Answer them from your phone or from the dashboard.
         </p>
       </section>
 

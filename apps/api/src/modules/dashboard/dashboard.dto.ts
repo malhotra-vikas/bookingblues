@@ -9,4 +9,9 @@ export const ResolveConversationSchema = z
     outcome: z.enum(['booked', 'rejected', 'spam']).optional(),
   })
   .default({});
+export const ReplyToCallerSchema = z.object({
+  body: z.string().trim().min(1).max(1000),
+});
+export type ReplyToCaller = z.infer<typeof ReplyToCallerSchema>;
+
 export type ResolveConversation = z.infer<typeof ResolveConversationSchema>;

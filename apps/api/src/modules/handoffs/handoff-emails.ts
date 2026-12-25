@@ -1,8 +1,8 @@
 /**
  * Emails sent when a caller needs a person: the bot handed them over ("I've passed
  * your message to the team — someone will reach out shortly"), the bot failed to
- * answer, or a handed-over caller texted again. These emails are the only alert,
- * and the operator is the one who follows up. Pure builders, no I/O.
+ * answer, or a handed-over caller texted again. The operator is
+ * the one who follows up and is also texted (sms-templates.ts). Pure builders, no I/O.
  */
 import parsePhoneNumber from 'libphonenumber-js';
 
@@ -21,6 +21,8 @@ export interface HandoffAudienceContent {
 export interface HandoffEmailContent {
   readonly operator: HandoffAudienceContent;
   readonly admin: HandoffAudienceContent;
+  /** One line for the text to the operator's phone. */
+  readonly sms: string;
 }
 
 export interface HandoffEmail {
@@ -33,10 +35,15 @@ const TURN_CAP_PREFIX = 'turn_cap';
 
 /** Email copy for a bot handoff that isn't a failed booking (escalate_to_human, turn cap). */
 export function botHandoffEmailContent(reasonText: string): HandoffEmailContent {
-  const why = reasonText.toLowerCase().startsWith(TURN_CAP_PREFIX)
+  const turnCap = reasonText.toLowerCase().startsWith(TURN_CAP_PREFIX);
+  const why = turnCap
     ? 'The conversation reached the message limit without a booking, so the assistant stopped and handed it to a person.'
     : `The assistant handed this caller to a person. Its note: “${reasonText.trim()}”`;
-  return { operator: { why, steps: [] }, admin: { why, steps: [] } };
+  return {
+    operator: { why, steps: [] },
+    admin: { why, steps: [] },
+    sms: turnCap ? 'The assistant could not get them booked.' : `Reason: ${reasonText.trim()}`,
+  };
 }
 
 /** Email copy for a conversation the assistant couldn't answer (e.g. an OpenAI outage). */
@@ -48,6 +55,7 @@ export function assistantDownEmailContent(error: string): HandoffEmailContent {
       steps: ['If this keeps happening, check the API logs and the OpenAI account.'],
       technical: error.replace(/\s+/g, ' ').slice(0, 160),
     },
+    sms: "The assistant had a technical problem and couldn't answer them.",
   };
 }
 
@@ -124,7 +132,9 @@ export function handoffEmails(args: {
     facts: [['Caller', phone]],
     why: args.content.operator.why,
     steps: [
-      `Call or text the caller at ${phone}. Nobody else is following up with them.`,
+      args.callerWasTold
+        ? `Call or text the caller at ${phone}. Nobody else is following up with them.`
+        : `Answer the caller at ${phone}: open the conversation and text them from there, reply to the text we sent your phone, or call. Nobody else is following up with them.`,
       ...args.content.operator.steps,
       ...(args.callerWasTold
         ? []
@@ -177,8 +187,32 @@ export function callerReplyEmail(args: {
       ],
       why: 'They sent a new text after the handoff.',
       steps: [
-        `Call or text the caller at ${phone}.`,
+        `Open the conversation and text them back, or call ${phone}.`,
         'When you are done, open the conversation and close it, or let the assistant take over again.',
+      ],
+      cta: { label: 'View the conversation', href: `${args.appUrl}/conversations/${args.conversationId}` },
+    }),
+  };
+}
+
+/** A caller described an emergency. The assistant is still answering them. */
+export function emergencyEmail(args: {
+  callerPhoneE164: string;
+  reason: string;
+  conversationId: string;
+  appUrl: string;
+}): HandoffEmail {
+  const phone = formatPhone(args.callerPhoneE164);
+  return {
+    subject: `EMERGENCY: ${phone}`,
+    ...render({
+      heading: 'A caller has an emergency',
+      intro: 'The assistant is still answering them, but they may need you right now.',
+      facts: [['Caller', phone]],
+      why: args.reason,
+      steps: [
+        `Call them at ${phone}.`,
+        'Or open the conversation and text them from there. The assistant stops as soon as you do.',
       ],
       cta: { label: 'View the conversation', href: `${args.appUrl}/conversations/${args.conversationId}` },
     }),

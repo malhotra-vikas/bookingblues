@@ -452,6 +452,15 @@ export async function bookAppointment(
 
   const feeCollectible = isBookingFeeCollectible(ctx.operator);
   const isEmergency = args.urgency === 'emergency' || args.immediate_danger === true;
+  if (isEmergency) {
+    // Catches an emergency the text-by-text check missed; the notifier skips repeats.
+    void ctx.handoffNotifier.notifyEmergency({
+      operator: ctx.operator,
+      conversationId: ctx.conversation.id,
+      callerPhoneE164: ctx.callerPhoneE164,
+      reason: args.job_summary,
+    });
+  }
   const unpaidDanger =
     args.immediate_danger === true && ctx.operator.allow_unpaid_emergency_booking === true;
   // Operator's gross take for an emergency = deposit + emergency visit fee.
@@ -734,8 +743,8 @@ async function openHumanHandoff(
   emailContent: HandoffEmailContent,
   ctx: ToolContext,
 ): Promise<ToolResult> {
-  // Email unless an escalation was already open (that one already notified).
-  // If opening it fails we still email: it is the only alert there is.
+  // Alert the operator unless an escalation was already open (that one already
+  // did). If opening it fails, still alert: nobody else will.
   let isNew = true;
   try {
     const { created } = await ctx.escalations.openEscalation({
@@ -753,7 +762,7 @@ async function openHumanHandoff(
   } catch (err) {
     ctx.logger.error(
       { err: (err as Error).message, conversationId: ctx.conversation.id },
-      'escalate_to_human failed to open the escalation; emailing anyway',
+      'escalate_to_human failed to open the escalation; alerting anyway',
     );
   }
   if (isNew) {

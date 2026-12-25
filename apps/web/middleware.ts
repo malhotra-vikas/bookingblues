@@ -4,19 +4,19 @@ import type { NextRequest } from 'next/server';
 
 import { BRAND, TERMS } from './lib/brand';
 
-const PROTECTED_PREFIXES = ['/dashboard', '/onboarding', '/settings', '/admin', '/sales'];
+const PROTECTED_PREFIXES = ['/dashboard', '/conversations', '/onboarding', '/settings', '/admin', '/sales'];
 const ADMIN_PREFIXES = ['/admin'];
 // Sales-rep surface (#4): role 'sales' or 'admin' only.
 const SALES_PREFIXES = ['/sales'];
 // Operator-only app pages. Sales reps aren't operators, so we bounce them to
 // /sales if they land here (a sales login defaults to /dashboard otherwise).
-const OPERATOR_PREFIXES = ['/dashboard', '/onboarding', '/settings'];
+const OPERATOR_PREFIXES = ['/dashboard', '/conversations', '/onboarding', '/settings'];
 const AUTH_PAGES = ['/login', '/signup'];
 // Operator-app pages requiring an up-to-date terms acceptance. /admin is
 // excluded — internal staff aren't subject to the operator ToS. /accept-terms
 // is deliberately NOT a protected prefix, so the gate never redirects to
 // itself (no loop).
-const TERMS_GATE_PREFIXES = ['/dashboard', '/onboarding', '/settings'];
+const TERMS_GATE_PREFIXES = ['/dashboard', '/conversations', '/onboarding', '/settings'];
 
 /**
  * The survey subdomain (missedcalls.randyswrench.com) is served by this same

@@ -1,6 +1,7 @@
 # ADR 0013: Randy's Wrench runs without Slack
 
-**Status**: accepted (2026-12-25). Replaces ADR 0010.
+**Status**: accepted (2026-12-25). Replaces ADR 0010. Extended by ADR 0014 (texts, and
+replying from the phone or the site).
 
 ## Context
 

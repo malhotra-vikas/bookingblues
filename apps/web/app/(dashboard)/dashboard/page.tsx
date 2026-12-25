@@ -37,6 +37,8 @@ interface Conversation {
   outcome: string | null;
   last_message_at: string | null;
   started_at: string;
+  emergency_at: string | null;
+  emergency_handled_at: string | null;
 }
 interface Appointment {
   id: string;
@@ -60,9 +62,6 @@ function formatDollars(cents: number): string {
 function formatE164(e164: string): string {
   const m = e164.match(/^\+1(\d{3})(\d{3})(\d{4})$/);
   return m ? `(${m[1]}) ${m[2]}-${m[3]}` : e164;
-}
-function maskPhone(e164: string): string {
-  return `•••${e164.slice(-4)}`;
 }
 function relativeTime(iso: string | null): string {
   if (!iso) return '—';
@@ -213,8 +212,11 @@ export default async function DashboardPage({
       {hasMetrics ? <UsageMeter usage={metricsR.usage} /> : null}
 
       <section>
-        <div className="flex items-baseline justify-between mb-3">
+        <div className="flex items-baseline justify-between gap-4 mb-3">
           <h2 className="text-lg font-semibold dark:text-slate-100">Recent conversations</h2>
+          <Link href="/conversations" className="ml-auto text-sm text-accent">
+            See all
+          </Link>
           {hasMetrics && metricsR.conversations.escalated > 0 && (
             <span className="text-xs text-red-700 dark:text-red-400">
               {metricsR.conversations.escalated} waiting for you
@@ -242,14 +244,14 @@ export default async function DashboardPage({
                 </tr>
               </thead>
               <tbody className="dark:text-slate-200">
-                {conversationsR.data.map((c) => (
+                {conversationsR.data.slice(0, 10).map((c) => (
                   <tr key={c.id} className="border-t border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50">
                     <td className="px-3 py-2 font-mono">
                       <Link
                         href={`/conversations/${c.id}`}
                         className="text-accent dark:text-accent-light no-underline hover:underline"
                       >
-                        {maskPhone(c.caller_phone_e164)}
+                        {formatE164(c.caller_phone_e164)}
                       </Link>
                     </td>
                     <td className="px-3 py-2"><StatusBadge status={c.status} /></td>
@@ -261,6 +263,10 @@ export default async function DashboardPage({
                       {c.status === 'escalated' ? (
                         <Link href={`/conversations/${c.id}`} className="text-xs font-medium text-red-700 dark:text-red-400">
                           Needs you
+                        </Link>
+                      ) : c.emergency_at && !c.emergency_handled_at ? (
+                        <Link href={`/conversations/${c.id}`} className="mr-2 text-xs font-medium text-red-700 dark:text-red-400">
+                          Emergency
                         </Link>
                       ) : null}
                       <ResolveConversationButton conversationId={c.id} status={c.status} />

@@ -4,14 +4,20 @@ import type { Tables } from '@bookingblues/db-types';
 import { AuthGuard } from '../../common/auth/auth.guard';
 import { CurrentUser } from '../../common/auth/current-user.decorator';
 import type { AuthenticatedUser } from '../../common/auth/jwt-verifier.service';
-import { ConflictError, NotFoundError } from '../../common/errors/app-error';
+import { ConflictError, NotFoundError, ValidationError } from '../../common/errors/app-error';
 import { ZodBodyPipe } from '../../common/pipes/zod-body.pipe';
 import { SupabaseService } from '../../common/supabase/supabase.service';
 import { BookingsService } from '../appointments/bookings.service';
 import { type IntakeAnswers, intakeAnswerRows } from '../appointments/intake-answers';
 import { IntakeAnswersService } from '../appointments/intake-answers.service';
 import { EscalationsService } from '../handoffs/escalations.service';
-import { type ResolveConversation, ResolveConversationSchema } from './dashboard.dto';
+import { NEEDS_OPERATOR_FILTER, OperatorRepliesService } from '../handoffs/operator-replies.service';
+import {
+  type ReplyToCaller,
+  ReplyToCallerSchema,
+  type ResolveConversation,
+  ResolveConversationSchema,
+} from './dashboard.dto';
 import type { DashboardMetrics, StatsPeriod } from './dashboard.service';
 import { DashboardService, computeStatsRange } from './dashboard.service';
 
@@ -40,6 +46,7 @@ export class DashboardController {
     private readonly bookings: BookingsService,
     private readonly intakeAnswers: IntakeAnswersService,
     private readonly escalations: EscalationsService,
+    private readonly operatorReplies: OperatorRepliesService,
   ) {}
 
   @Get('dashboard/metrics')
@@ -58,7 +65,9 @@ export class DashboardController {
   async listConversations(
     @CurrentUser() user: AuthenticatedUser,
     @Query('status') status?: string,
-  ): Promise<{ data: ConversationOut[] }> {
+    @Query('needs_you') needsYou?: string,
+    @Query('cursor') cursor?: string,
+  ): Promise<{ data: ConversationOut[]; next_cursor: string | null }> {
     const operatorId = await this.requireOperatorId(user.userId);
     let q = this.supabase
       .db()
@@ -66,11 +75,20 @@ export class DashboardController {
       .select('*')
       .eq('operator_id', operatorId)
       .order('last_message_at', { ascending: false, nullsFirst: false })
-      .limit(PAGE_LIMIT);
+      .limit(PAGE_LIMIT + 1);
     if (status) q = q.eq('status', status);
+    if (needsYou === 'true') q = q.or(NEEDS_OPERATOR_FILTER);
+    if (cursor) {
+      if (Number.isNaN(Date.parse(cursor))) throw new ValidationError('Invalid cursor');
+      q = q.lt('last_message_at', cursor);
+    }
     const { data, error } = await q;
     if (error) throw error;
-    return { data: (data ?? []).map(withoutIntakeCiphertext) };
+    const page = data.slice(0, PAGE_LIMIT);
+    return {
+      data: page.map(withoutIntakeCiphertext),
+      next_cursor: data.length > PAGE_LIMIT ? (page.at(-1)?.last_message_at ?? null) : null,
+    };
   }
 
   @Get('conversations/:id/messages')
@@ -142,13 +160,60 @@ export class DashboardController {
     // What the operator says wins; otherwise keep an existing meaningful outcome,
     // or derive it from the booking.
     const outcome = body.outcome ?? convo.outcome ?? (confirmedAppt ? 'booked' : null);
-    const { error: updErr } = await this.supabase
+    await this.escalations.closeConversation({ conversationId, actorUserId: user.userId, outcome });
+    return { ok: true };
+  }
+
+  /** Text the caller from the business's number. The assistant stops if it had the conversation. */
+  @Post('conversations/:id/reply')
+  @HttpCode(200)
+  async replyToCaller(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') conversationId: string,
+    @Body(new ZodBodyPipe(ReplyToCallerSchema)) body: ReplyToCaller,
+  ): Promise<{ ok: true }> {
+    const operatorId = await this.requireOperatorId(user.userId);
+    const { data: convo, error } = await this.supabase
       .db()
       .from('conversations')
-      .update({ status: 'completed', completed_at: new Date().toISOString(), outcome })
-      .eq('id', conversationId);
-    if (updErr) throw updErr;
-    await this.escalations.resolveOpen({ conversationId, actorUserId: user.userId, outcome });
+      .select('id, operator_id, status, caller_phone_e164, operators(twilio_number_e164)')
+      .eq('id', conversationId)
+      .maybeSingle();
+    if (error) throw error;
+    if (!convo || convo.operator_id !== operatorId) {
+      throw new NotFoundError('Conversation not found');
+    }
+    await this.operatorReplies.replyToCaller({
+      operator: {
+        id: operatorId,
+        user_id: user.userId,
+        twilio_number_e164: convo.operators?.twilio_number_e164 ?? null,
+      },
+      conversation: convo,
+      body: body.body,
+    });
+    return { ok: true };
+  }
+
+  /** The operator has dealt with an emergency (e.g. by phone): stop flagging it. */
+  @Post('conversations/:id/emergency-handled')
+  @HttpCode(200)
+  async emergencyHandled(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') conversationId: string,
+  ): Promise<{ ok: true }> {
+    const operatorId = await this.requireOperatorId(user.userId);
+    const { data: convo, error } = await this.supabase
+      .db()
+      .from('conversations')
+      .select('id, operator_id')
+      .eq('id', conversationId)
+      .maybeSingle();
+    if (error) throw error;
+    if (!convo || convo.operator_id !== operatorId) {
+      throw new NotFoundError('Conversation not found');
+    }
+    await this.escalations.markEmergencyHandled(conversationId);
     return { ok: true };
   }
 

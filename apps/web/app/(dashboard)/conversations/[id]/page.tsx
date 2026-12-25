@@ -1,21 +1,12 @@
 import Link from 'next/link';
 
-import { HandoffActions } from '../../../../components/dashboard/HandoffActions';
+import { ConversationActions } from '../../../../components/dashboard/ConversationActions';
 import { ApiError, apiAsUser } from '../../../../lib/api';
-
-interface Conversation {
-  id: string;
-  caller_phone_e164: string;
-  status: string;
-  outcome: string | null;
-  summary: string | null;
-  started_at: string;
-  last_message_at: string | null;
-}
+import { type Conversation, conversationLabel, formatPhone } from '../../../../lib/conversations';
 
 interface Message {
   id: string;
-  role: 'caller' | 'bot' | 'system';
+  role: 'caller' | 'bot' | 'system' | 'operator';
   body: string;
   created_at: string;
 }
@@ -51,8 +42,8 @@ export default async function ConversationDetailPage({
   return (
     <div className="space-y-6">
       <div>
-        <Link href="/dashboard" className="text-sm text-accent no-underline hover:underline">
-          ← Back to dashboard
+        <Link href="/conversations" className="text-sm text-accent no-underline hover:underline">
+          ← All conversations
         </Link>
       </div>
 
@@ -62,11 +53,11 @@ export default async function ConversationDetailPage({
         <>
           <header className="rounded-lg border border-slate-200 bg-white p-4">
             <h1 className="font-display text-xl font-semibold text-ink">
-              Conversation with {data.conversation.caller_phone_e164}
+              Conversation with {formatPhone(data.conversation.caller_phone_e164)}
             </h1>
             <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
-              <span>Status: {data.conversation.status}</span>
-              <span>Outcome: {data.conversation.outcome ?? '—'}</span>
+              <span>{conversationLabel(data.conversation.status)}</span>
+              {data.conversation.outcome ? <span>{conversationLabel(data.conversation.outcome)}</span> : null}
               <span>Started: {fmt(data.conversation.started_at, tz)}</span>
             </div>
             {data.conversation.summary ? (
@@ -74,12 +65,7 @@ export default async function ConversationDetailPage({
             ) : null}
           </header>
 
-          {data.conversation.status === 'escalated' ? (
-            <HandoffActions
-              conversationId={data.conversation.id}
-              callerPhone={data.conversation.caller_phone_e164}
-            />
-          ) : null}
+          <ConversationActions conversation={data.conversation} />
 
           <section className="space-y-3">
             <h2 className="text-sm font-semibold text-ink">Messages</h2>
@@ -90,6 +76,7 @@ export default async function ConversationDetailPage({
                 {data.messages.map((m) => {
                   const isCaller = m.role === 'caller';
                   const isSystem = m.role === 'system';
+                  const isOperator = m.role === 'operator';
                   return (
                     <li
                       key={m.id}
@@ -101,14 +88,16 @@ export default async function ConversationDetailPage({
                             ? 'bg-slate-100 text-muted italic text-xs'
                             : isCaller
                               ? 'bg-slate-100 text-ink'
-                              : 'bg-accent text-white'
+                              : isOperator
+                                ? 'bg-emerald-700 text-white'
+                                : 'bg-accent text-white'
                         }`}
                       >
                         <div className="whitespace-pre-wrap break-words">{m.body}</div>
                         <div
                           className={`mt-1 text-[10px] ${isCaller || isSystem ? 'text-muted' : 'text-white/70'}`}
                         >
-                          {isCaller ? 'Caller' : isSystem ? 'System' : 'AI'} · {fmt(m.created_at, tz)}
+                          {isCaller ? 'Caller' : isSystem ? 'System' : isOperator ? 'You' : 'Assistant'} · {fmt(m.created_at, tz)}
                         </div>
                       </div>
                     </li>

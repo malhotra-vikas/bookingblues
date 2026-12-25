@@ -126,7 +126,7 @@ export class ConversationsService {
 
   /** True if this conversation already produced a real booking (paid, or an
    *  unpaid immediate-danger booking — both land as `confirmed`). */
-  private async hasConfirmedAppointment(conversationId: string): Promise<boolean> {
+  async hasConfirmedAppointment(conversationId: string): Promise<boolean> {
     const { data, error } = await this.supabase
       .db()
       .from('appointments')
