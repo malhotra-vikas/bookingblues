@@ -158,7 +158,7 @@ export default async function HomePage(): Promise<JSX.Element> {
       <section className="border-b border-slate-200 bg-slate-50">
         <div className="max-w-5xl mx-auto px-6 py-16">
           <SectionLabel>Why it works</SectionLabel>
-          <SectionHeading>AI speed. Human oversight. Full transparency.</SectionHeading>
+          <SectionHeading>AI speed. You stay in charge. Full transparency.</SectionHeading>
 
           <div className="grid grid-cols-3 gap-4 max-w-2xl mt-8 mb-10">
             <ProofStat num="<10s" label="Avg response time" />
@@ -169,9 +169,9 @@ export default async function HomePage(): Promise<JSX.Element> {
           <div className="grid lg:grid-cols-2 gap-10">
             <div className="space-y-4 text-[15px] text-muted leading-relaxed">
               <p>
-                Every conversation is monitored by our team — not just logged. If the AI makes a
-                misstep, a human corrects it. You get the efficiency of automation with the
-                accuracy you&apos;d expect from a trained dispatcher.
+                You can read every conversation from your dashboard. When a caller needs a person,
+                the AI stops, tells them someone will reach out, and emails you their number right
+                away.
               </p>
               <p>
                 After each interaction, you receive a{' '}
@@ -235,7 +235,7 @@ export default async function HomePage(): Promise<JSX.Element> {
                 <CompareRow label="Availability" a="Office hours, often US-only" b="24/7" c="24/7" />
                 <CompareRow label="Avg response time" a="3–8 min" b="<10 sec (canned)" c="<10 sec" />
                 <CompareRow label="Books on your calendar" a="Sometimes" b="No" c="Yes — direct to Google Calendar" />
-                <CompareRow label="Human oversight" a="Yes (it is a human)" b="No" c="Yes — every conversation monitored, real-time correction" />
+                <CompareRow label="When it gets stuck" a="Takes a message" b="Nothing" c="Hands the caller to you by email, with the full conversation" />
                 <CompareRow label="Booking fee alignment" a="Flat per-call charge" b="None" c="You get 100% of the deposit; we add our fee on top" />
               </tbody>
             </table>
@@ -269,7 +269,7 @@ export default async function HomePage(): Promise<JSX.Element> {
 
           <div className="mt-10 pt-6 border-t border-slate-200 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted">
             <TrustItem>Bank-grade encryption</TrustItem>
-            <TrustItem>Human-monitored AI</TrustItem>
+            <TrustItem>Every conversation on your dashboard</TrustItem>
             <TrustItem>No long-term contracts</TrustItem>
             <TrustItem>Aligned incentives — we earn when you earn</TrustItem>
           </div>

@@ -2,7 +2,7 @@
 
 Six-question research survey linked from the outbound lead email. Responses are
 **emailed** to `SURVEY_INBOX_EMAIL` (one or more addresses) via Resend — there is
-no database table and no Slack post (deliberate: this is a one-off campaign, not
+no database table (deliberate: this is a one-off campaign, not
 an ongoing funnel).
 
 ## Where it lives
@@ -150,7 +150,5 @@ locks the code space.
 - **No persistence.** Responses live in the inbox. If we later want aggregate
   charts, add a `survey_responses` table + migration and write alongside the
   email — the controller is the single place to change.
-- **No Slack post.** Add one by injecting `SlackApiClient` the way
-  `leads.controller.ts` does.
 - **No auth, no captcha.** Throttled to 5 POSTs/min/IP; worst case is junk mail
   to one inbox.

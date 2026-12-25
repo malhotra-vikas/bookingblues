@@ -3,7 +3,7 @@ import { z } from 'zod';
 /**
  * Intake answers collected by the bot for the Insurance Agencies category
  * (category-profile.ts). Health information (date of birth, doctor,
- * prescriptions): stored encrypted, never logged, never sent to Slack or the
+ * prescriptions): stored encrypted, never logged, never sent to the
  * caller's public calendar link. The Medicare number (MBI) and SSN are
  * deliberately NOT collected — the server rejects anything that looks like one.
  */

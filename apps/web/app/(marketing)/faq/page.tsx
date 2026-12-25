@@ -20,7 +20,7 @@ export default async function FaqPage(): Promise<JSX.Element> {
     },
     {
       q: "What if the AI gives my customer wrong information?",
-      a: `Every conversation is monitored in real time by our team. If the AI missteps — wrong price estimate, wrong time slot, or anything else — a human steps in and corrects it before it lands on your calendar. You also receive a full transcript after every interaction so you can review exactly what was said. If an error slips through, contact us at ${BRAND.salesEmail} and we will make it right.`,
+      a: `The AI can make mistakes, so you can read the full transcript of every conversation in your dashboard. It only books times that are free on your calendar, and when it gets stuck it stops and emails you the caller's number so you can take over. If something went wrong, contact us at ${BRAND.salesEmail} and we will make it right.`,
     },
     {
       q: "What if the AI tries to book a job I can't take?",
@@ -72,7 +72,7 @@ export default async function FaqPage(): Promise<JSX.Element> {
     },
     {
       q: 'Where does my customer data live?',
-      a: `Postgres on Supabase, with row-level security so other subscribers on the platform can never see your data. Twilio holds the phone numbers, Google holds the calendar, Stripe holds the cards. ${BRAND.name} holds the conversation transcripts and appointment metadata only. The text transcript is visible to you and to our monitoring team.`,
+      a: `Postgres on Supabase, with row-level security so other subscribers on the platform can never see your data. Twilio holds the phone numbers, Google holds the calendar, Stripe holds the cards. ${BRAND.name} holds the conversation transcripts and appointment metadata only. The text transcript is visible to you, and to our staff when they need it for support.`,
     },
     {
       q: 'Can callers reschedule by text?',

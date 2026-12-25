@@ -50,20 +50,20 @@ meta.personal_phone_e164
 // --- lead_claims: is it tagged to a rep? ---
 const { data: claim } = await db
   .from('lead_claims')
-  .select('claimed_by_slack_user_id, claimed_by_slack_username, claimed_at')
+  .select('claimed_by_user_id, claimed_at')
   .eq('user_id', u.id)
   .maybeSingle();
 if (!claim) {
   fail('no lead_claims row — the lead was NOT auto-assigned to a rep');
 } else {
-  pass(`auto-assigned to ${claim.claimed_by_slack_username || '?'} (${claim.claimed_by_slack_user_id})`);
+  pass(`auto-assigned to ${claim.claimed_by_user_id}`);
   // cross-check the rep is a known sales user
   const { data: rep } = await db
-    .from('sales_slack_links')
+    .from('sales_reps')
     .select('user_id')
-    .eq('slack_user_id', claim.claimed_by_slack_user_id)
+    .eq('user_id', claim.claimed_by_user_id)
     .maybeSingle();
-  rep ? pass('assigned rep is a linked sales user') : fail('assigned slack id is not a known sales rep');
+  rep ? pass('assigned rep is a sales rep') : fail('assigned user is not a sales rep');
 }
 
 // --- operator row (created on first login/onboarding, may not exist yet) ---

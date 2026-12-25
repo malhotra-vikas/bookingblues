@@ -49,8 +49,8 @@ export interface LeadListItem {
   readonly subscription_status: string | null;
   readonly twilio_number_e164: string | null;
   readonly onboarding_completed_at: string | null;
-  readonly claimed_by_slack_username: string | null;
-  readonly claimed_by_slack_user_id: string | null;
+  /** The sales rep who owns the lead. */
+  readonly claimed_by_user_id: string | null;
   readonly claimed_at: string | null;
 }
 
@@ -70,8 +70,6 @@ export interface SalesRepClaimedLead {
 export interface SalesRepListItem {
   readonly user_id: string;
   readonly email: string | null;
-  readonly slack_user_id: string;
-  readonly slack_username: string | null;
   readonly linked_at: string;
   readonly claimed_leads: ReadonlyArray<SalesRepClaimedLead>;
 }
@@ -217,16 +215,14 @@ export class AdminReadService {
         .in('user_id', userIds),
       this.supabase
         .db()
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        .from('lead_claims' as any)
-        .select('user_id, claimed_by_slack_user_id, claimed_by_slack_username, claimed_at')
+        .from('lead_claims')
+        .select('user_id, claimed_by_user_id, claimed_at')
         .in('user_id', userIds),
     ]);
     if (opsErr) throw opsErr;
     if (claimsErr) throw claimsErr;
     const opByUser = new Map((ops ?? []).map((o) => [o.user_id, o]));
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const claimByUser = new Map<string, any>(((claims ?? []) as any[]).map((c) => [c.user_id, c]));
+    const claimByUser = new Map((claims ?? []).map((c) => [c.user_id, c]));
 
     const items: LeadListItem[] = users.map((u) => {
       const op = opByUser.get(u.id);
@@ -248,8 +244,7 @@ export class AdminReadService {
         subscription_status: op?.subscription_status ?? null,
         twilio_number_e164: op?.twilio_number_e164 ?? null,
         onboarding_completed_at: op?.onboarding_completed_at ?? null,
-        claimed_by_slack_username: claim?.claimed_by_slack_username ?? null,
-        claimed_by_slack_user_id: claim?.claimed_by_slack_user_id ?? null,
+        claimed_by_user_id: claim?.claimed_by_user_id ?? null,
         claimed_at: claim?.claimed_at ?? null,
       };
     });
@@ -261,15 +256,13 @@ export class AdminReadService {
   }
 
   /**
-   * List all sales reps and their linked Slack identity (#4). Joins
-   * `sales_slack_links` to auth.users for the rep's email so admins can see
-   * who is promoted and which Slack ID each is attached to.
+   * List all sales reps (#4) with their login email and the leads assigned to them.
    */
   async listSalesReps(): Promise<{ items: SalesRepListItem[] }> {
     const { data: links, error } = await this.supabase
       .db()
-      .from('sales_slack_links')
-      .select('user_id, slack_user_id, slack_username, created_at')
+      .from('sales_reps')
+      .select('user_id, created_at')
       .order('created_at', { ascending: true });
     if (error) throw error;
     if (!links || links.length === 0) return { items: [] };
@@ -280,23 +273,21 @@ export class AdminReadService {
         return {
           user_id: l.user_id,
           email: u?.user?.email ?? null,
-          slack_user_id: l.slack_user_id,
-          slack_username: l.slack_username ?? null,
           linked_at: l.created_at,
-          claimed_leads: await this.claimedLeadsForSlackId(l.slack_user_id),
+          claimed_leads: await this.leadsAssignedTo(l.user_id),
         };
       }),
     );
     return { items };
   }
 
-  /** Leads currently claimed by a Slack ID, with operator + email for display. */
-  private async claimedLeadsForSlackId(slackUserId: string): Promise<SalesRepClaimedLead[]> {
+  /** Leads assigned to a rep, with operator + email for display. */
+  private async leadsAssignedTo(salesUserId: string): Promise<SalesRepClaimedLead[]> {
     const { data: claims, error } = await this.supabase
       .db()
       .from('lead_claims')
       .select('user_id, claimed_at')
-      .eq('claimed_by_slack_user_id', slackUserId)
+      .eq('claimed_by_user_id', salesUserId)
       .order('claimed_at', { ascending: false });
     if (error) throw error;
     if (!claims || claims.length === 0) return [];

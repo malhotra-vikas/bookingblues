@@ -8,7 +8,7 @@ import { AiModule } from '../ai/ai.module';
 import { AppointmentsModule } from '../appointments/appointments.module';
 import { BillingModule } from '../billing/billing.module';
 import { ConversationsModule } from '../conversations/conversations.module';
-import { SlackModule } from '../slack/slack.module';
+import { HandoffsModule } from '../handoffs/handoffs.module';
 import { UsageModule } from '../usage/usage.module';
 
 import { StripeConnectController } from './stripe-connect.controller';
@@ -30,7 +30,7 @@ import { WebhookReplayService } from './webhook-replay.service';
     AiModule,
     AppointmentsModule,
     BillingModule,
-    SlackModule,
+    HandoffsModule,
     UsageModule,
   ],
   controllers: [

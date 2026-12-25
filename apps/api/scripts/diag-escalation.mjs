@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 
 /**
- * Read-only diagnostic for a stuck escalation / un-bridged HITL reply.
+ * Read-only diagnostic for a conversation stuck in a handoff.
  *   node scripts/diag-escalation.mjs <convo-id-prefix>
  * Reads SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY from env.
  */
@@ -38,7 +38,6 @@ for (const c of convos) {
   console.log(`\n=== conversation ${c.id} ===`);
   console.log(`  caller=${c.caller_phone_e164} status=${c.status} outcome=${c.outcome ?? '-'}`);
   console.log(`  started=${c.started_at} last_msg=${c.last_message_at}`);
-  console.log(`  slack_channel_id=${c.slack_channel_id ?? '-'} slack_thread_ts=${c.slack_thread_ts ?? '-'}`);
 
   const { data: escs } = await db
     .from('escalations')
@@ -50,21 +49,18 @@ for (const c of convos) {
     console.log(
       `    - id=${e.id.slice(0, 8)} status=${e.status} reason=${e.reason} opened_by=${e.opened_by}`,
     );
-    console.log(
-      `      slack_channel_id=${e.slack_channel_id ?? '-'} slack_thread_ts=${e.slack_thread_ts ?? '-'} fallback_email_sent_at=${e.fallback_email_sent_at ?? '-'}`,
-    );
   }
 
   const { data: msgs } = await db
     .from('messages')
-    .select('role, body, created_at, twilio_message_sid, slack_message_ts, slack_channel_id')
+    .select('role, body, created_at, twilio_message_sid')
     .eq('conversation_id', c.id)
     .order('created_at', { ascending: true });
   console.log(`  messages: ${msgs?.length ?? 0}`);
   for (const m of msgs ?? []) {
     const body = (m.body ?? '').replace(/\s+/g, ' ').slice(0, 70);
     console.log(
-      `    [${m.created_at?.slice(11, 19)}] ${m.role.padEnd(6)} sid=${m.twilio_message_sid ? 'Y' : '-'} slackTs=${m.slack_message_ts ? 'Y' : '-'} | ${body}`,
+      `    [${m.created_at?.slice(11, 19)}] ${m.role.padEnd(6)} sid=${m.twilio_message_sid ? 'Y' : '-'} | ${body}`,
     );
   }
 }

@@ -93,7 +93,7 @@ export default function PrivacyPage(): JSX.Element {
           <li>Write appointments to Subscribers&apos; Google Calendars</li>
           <li>Process payments and booking deposits via Stripe</li>
           <li>Send Subscribers metadata summary emails after each interaction</li>
-          <li>Monitor conversations for quality assurance and human-in-the-loop correction</li>
+          <li>Review conversations when needed for support, safety and quality</li>
           <li>
             Detect and respond to emergency keywords (e.g., burst pipe, gas smell) and alert
             Subscribers

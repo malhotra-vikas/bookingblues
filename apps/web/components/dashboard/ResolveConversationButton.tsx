@@ -34,8 +34,8 @@ export function ResolveConversationButton({
   const [open, setOpen] = useState(false);
   const [address, setAddress] = useState('');
 
-  // Only show for still-open conversations. Escalated threads are human-owned —
-  // resolve those from Slack, not here.
+  // Only for conversations the assistant still has. Handed-over ones are closed
+  // from the conversation page, which asks how they ended (HandoffActions).
   const isOpen = status === 'active' || status === 'awaiting_caller' || status === 'awaiting_bot';
   if (!isOpen) return null;
 

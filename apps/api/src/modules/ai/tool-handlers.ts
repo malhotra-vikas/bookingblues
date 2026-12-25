@@ -26,16 +26,15 @@ import {
 } from '../conversations/templates/sms-templates';
 import { ConflictError, ValidationError } from '../../common/errors/app-error';
 import {
-  bookingFailureBrief,
   bookingFailureEmailContent,
   classifyBookingFailure,
   type BookingFailureStage,
 } from './booking-failure-message';
-import type { HandoffNotifierService } from '../slack/handoff-notifier.service';
-import { botHandoffEmailContent, type HandoffEmailContent } from '../slack/handoff-emails';
+import type { HandoffNotifierService } from '../handoffs/handoff-notifier.service';
+import { botHandoffEmailContent, type HandoffEmailContent } from '../handoffs/handoff-emails';
 import type { ConversationsService } from '../conversations/conversations.service';
 import type { PaymentsService } from '../payments/payments.service';
-import type { EscalationsService } from '../slack/escalations.service';
+import type { EscalationsService } from '../handoffs/escalations.service';
 import type { SupabaseService } from '../../common/supabase/supabase.service';
 import type { TwilioService } from '../../common/twilio/twilio.service';
 import type {
@@ -714,10 +713,8 @@ export async function escalateToHuman(
   args: EscalateToHumanArgs,
   ctx: ToolContext,
 ): Promise<ToolResult> {
-  // Slice 7.5: bot-initiated escalation opens a Slack thread (or falls back
-  // to email when Slack isn't configured). Either way the conversation flips
-  // to `escalated` so the AI advance loop won't reply on new caller messages —
-  // those are bridged to the human's Slack thread instead.
+  // The conversation flips to `escalated`, so the assistant won't reply to new
+  // caller messages; those are emailed to the operator instead.
   return openHumanHandoff(
     normaliseReason(args.reason),
     args.reason,
@@ -728,8 +725,8 @@ export async function escalateToHuman(
 
 /**
  * Every bot handoff (escalate_to_human, turn cap, failed booking) ends with the
- * caller being told "someone will reach out shortly". Open the #hitl escalation
- * AND email the operator + admins, so a person actually does.
+ * caller being told "someone will reach out shortly". Open the escalation AND
+ * email the operator + admins, so a person actually does.
  */
 async function openHumanHandoff(
   reasonNorm: ReturnType<typeof normaliseReason>,
@@ -738,28 +735,25 @@ async function openHumanHandoff(
   ctx: ToolContext,
 ): Promise<ToolResult> {
   // Email unless an escalation was already open (that one already notified).
-  // A failed Slack post still emails: then the email is the only alert.
+  // If opening it fails we still email: it is the only alert there is.
   let isNew = true;
   try {
-    const { deliveredVia, created } = await ctx.escalations.openEscalation({
+    const { created } = await ctx.escalations.openEscalation({
       operator: ctx.operator,
       conversation: ctx.conversation,
       callerPhoneE164: ctx.callerPhoneE164,
       reason: reasonNorm,
-      reasonText,
       openedBy: reasonNorm === 'caller_requested' ? 'caller' : 'bot',
     });
     isNew = created;
     ctx.logger.info(
-      { conversationId: ctx.conversation.id, reason: reasonNorm, deliveredVia, created },
+      { conversationId: ctx.conversation.id, reason: reasonNorm, created },
       'escalate_to_human opened escalation',
     );
   } catch (err) {
-    // EscalationsService already flips the conversation status before posting,
-    // so even if Slack fails we're in a consistent state. Surface to logs.
     ctx.logger.error(
       { err: (err as Error).message, conversationId: ctx.conversation.id },
-      'escalate_to_human failed to open Slack escalation; conversation still flipped',
+      'escalate_to_human failed to open the escalation; emailing anyway',
     );
   }
   if (isNew) {
@@ -781,8 +775,8 @@ async function openHumanHandoff(
  * A booking step failed with an error the model can't fix by picking another
  * time (calendar permission/outage, Stripe, DB). Hand the caller to a human
  * with what they asked for, instead of letting the error escape to the generic
- * "someone will text you back" fallback, which only alerts the #convos thread
- * (insurance has none, so nobody was told; prod 2026-11-09). Taken or
+ * "someone will text you back" fallback, which says
+ * nothing about the time they picked (prod 2026-11-09). Taken or
  * unavailable slots are NOT routed here: the model re-offers times for those.
  */
 async function escalateFailedBooking(
@@ -802,9 +796,8 @@ async function escalateFailedBooking(
     },
     'booking failed — escalating to a human',
   );
-  // Plain-English brief for ops staff (not engineers): what the caller wanted,
-  // why it failed, what to do. Explicit enum: the error text is free-form and
-  // could trip normaliseReason ("Request …" + "caller" reads as caller_requested).
+  // Explicit enum: the error text is free-form and could trip normaliseReason
+  // ("Request …" + "caller" reads as caller_requested).
   const failure = {
     stage,
     err,
@@ -813,7 +806,7 @@ async function escalateFailedBooking(
   };
   return openHumanHandoff(
     'bot_stuck',
-    bookingFailureBrief(failure),
+    `booking failed at the ${stage} step`,
     bookingFailureEmailContent(failure),
     ctx,
   );

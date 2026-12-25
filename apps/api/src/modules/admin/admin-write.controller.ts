@@ -18,6 +18,7 @@ import { CurrentUser } from '../../common/auth/current-user.decorator';
 import type { AuthenticatedUser } from '../../common/auth/jwt-verifier.service';
 import { ZodBodyPipe } from '../../common/pipes/zod-body.pipe';
 import {
+  AssignLeadSchema,
   CancelSubscriptionSchema,
   ClearSpecialPricingSchema,
   DeactivateOperatorSchema,
@@ -30,6 +31,7 @@ import {
   ReleaseSalesLeadsSchema,
   SetSpecialPricingSchema,
   SetTrialEndSchema,
+  type AssignLead,
   type CancelSubscription,
   type ClearSpecialPricing,
   type DeactivateOperator,
@@ -49,7 +51,7 @@ import { AdminWriteService, type SubscriptionCharge } from './admin-write.servic
 /**
  * Admin write actions. Throttled at 10 req/min to discourage automation; an
  * admin who's intentionally batching should call the underlying Stripe/Twilio
- * APIs directly or coordinate via Slack.
+ * APIs directly.
  */
 @Controller('admin')
 @UseGuards(AdminGuard)
@@ -101,8 +103,6 @@ export class AdminWriteController {
     const ctx = this.audit.fromRequest(req);
     return this.write.promoteSales({
       email: body.user_email,
-      slackUserId: body.slack_user_id,
-      ...(body.slack_username !== undefined ? { slackUsername: body.slack_username } : {}),
       actor: { actorUserId: actor.userId, ...ctx },
     });
   }
@@ -138,6 +138,22 @@ export class AdminWriteController {
   }
 
   // ── lead actions ───────────────────────────────────────────────────────
+
+  @Post('leads/:userId/assign')
+  async assignLead(
+    @Req() req: Request,
+    @CurrentUser() actor: AuthenticatedUser,
+    @Param('userId', new ParseUUIDPipe()) userId: string,
+    @Body(new ZodBodyPipe(AssignLeadSchema)) body: AssignLead,
+  ): Promise<{ ok: true }> {
+    const ctx = this.audit.fromRequest(req);
+    await this.write.assignLead({
+      leadUserId: userId,
+      salesUserId: body.sales_user_id,
+      actor: { actorUserId: actor.userId, ...ctx },
+    });
+    return { ok: true };
+  }
 
   @Post('leads/:userId/verify-email')
   async markEmailVerified(

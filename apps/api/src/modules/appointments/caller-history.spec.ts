@@ -1,6 +1,5 @@
 import {
   formatCallerJobsForPrompt,
-  formatCallerJobsForSlack,
   hasActiveBooking,
   type CallerJob,
 } from './caller-history';
@@ -44,19 +43,6 @@ describe('formatCallerJobsForPrompt', () => {
   it('marks unpaid deposits distinctly', () => {
     const out = formatCallerJobsForPrompt([job({ feeStatus: 'pending' })], TZ)!;
     expect(out).toContain('deposit unpaid');
-  });
-});
-
-describe('formatCallerJobsForSlack', () => {
-  it('returns null with no jobs', () => {
-    expect(formatCallerJobsForSlack([], TZ)).toBeNull();
-  });
-
-  it('includes a count, the address, and every job (even cancelled)', () => {
-    const out = formatCallerJobsForSlack([job({}), job({ id: 'a2', status: 'cancelled' })], TZ)!;
-    expect(out).toContain('Caller job history (2)');
-    expect(out).toContain('162 Main St, Edison');
-    expect(out).toContain('cancelled');
   });
 });
 

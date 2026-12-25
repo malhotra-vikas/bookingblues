@@ -2,16 +2,11 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@bookingblues/db-types';
 
 /**
- * A caller's prior/upcoming jobs with one operator. Powers two things:
- *  1. The AI system prompt — so the bot recognises a caller who already has a
- *     job on file and ESCALATES (instead of double-booking) when they want to
- *     discuss/change/ask about an existing one.
- *  2. The #hitl escalation alarm — so the human picking up has the caller's
- *     full job history (upcoming, in-progress, completed, cancelled) in front
- *     of them, no lookup required.
+ * A caller's prior/upcoming jobs with one operator. Powers the AI system prompt,
+ * so the bot recognises a caller who already has a job on file and ESCALATES
+ * (instead of double-booking) when they want to discuss/change/ask about it.
  *
- * Pure functions (db passed in) so both the AI module and the Slack module can
- * use them without a DI cycle.
+ * Pure functions (db passed in), so any module can use them without a DI cycle.
  */
 
 export interface CallerJob {
@@ -163,19 +158,6 @@ export function formatUpcomingAppointmentsForPrompt(
     '- If a step for a listed appointment is still pending (e.g. collecting the service',
     '  address or the deposit), continue it. Otherwise just answer their question.',
   ].join('\n');
-}
-
-/**
- * Caller-history context for the #hitl escalation alarm so the human has the
- * full picture. Returns null when there are no jobs on file.
- */
-export function formatCallerJobsForSlack(jobs: CallerJob[], timezone: string): string | null {
-  if (jobs.length === 0) return null;
-  const lines = jobs.map((j) => {
-    const addr = j.serviceAddress ? ` @ ${j.serviceAddress}` : '';
-    return `• ${formatWhen(j.scheduledForStart, timezone)} — ${j.jobSummary ?? 'job'} — ${j.status}${feeNote(j)}${addr}`;
-  });
-  return `*Caller job history (${jobs.length}):*\n${lines.join('\n')}`;
 }
 
 /** True if any of the caller's jobs is a live booking (confirmed/completed). */

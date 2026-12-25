@@ -18,10 +18,9 @@ export default async function AdminSalesPage(): Promise<JSX.Element> {
       <div>
         <h1 className="text-2xl font-semibold dark:text-slate-100">Sales reps</h1>
         <p className="mt-1 text-sm text-muted dark:text-slate-400">
-          Promote a user to the sales role and link their Slack ID. Their claimed leads (from
-          #bb-leads) appear in their <code>/sales</code> view with a “Login as” button scoped to
-          those leads. Release leads selectively below, or remove the role entirely (which leaves
-          their claims intact — claims belong to the Slack identity).
+          Give a user the sales role, then assign them leads from the <a href="/admin/leads">leads page</a>.
+          Their leads appear in their <code>/sales</code> view with a “Login as” button. Releasing a
+          lead leaves it unassigned. Removing the role leaves their leads assigned to them.
         </p>
       </div>
 

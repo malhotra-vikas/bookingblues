@@ -29,14 +29,10 @@ import { IntakeAnswersService } from './intake-answers.service';
 import { ConversationsService } from '../conversations/conversations.service';
 import {
   bookingConfirmationSms,
-  bookingFeeLine,
   callWindowFor,
-  type FeeCharge,
   holdExpiredSms,
   rescheduleConfirmationSms,
 } from '../conversations/templates/sms-templates';
-import { isBookingFeeCollectible } from '../ai/prompts';
-import { PaymentsService } from '../payments/payments.service';
 import { operatorNetCents } from '../payments/pricing';
 import { renderBookingSummary } from '../summaries/email-templates';
 
@@ -51,14 +47,11 @@ export interface BookResult {
 }
 
 /**
- * Single booking pipeline used by the AI tool, the `/bb book` slash command,
- * and the "📅 Book a slot" button on the escalation alarm. All paths share:
+ * Single booking pipeline used by the AI tools:
  *
  *   - Capacity check (≤ truck_count concurrent, with travel buffer) before insert
  *   - Google Calendar event insert (rolls back the appointment if it fails)
  *   - Confirmation SMS to the caller with a public ICS deep-link
- *   - Audit log (only for non-AI paths; the AI tool already audits at the
- *     advance layer)
  */
 @Injectable()
 export class BookingsService {
@@ -68,7 +61,6 @@ export class BookingsService {
     private readonly twilio: TwilioService,
     private readonly conversations: ConversationsService,
     private readonly audit: AuditLogService,
-    private readonly payments: PaymentsService,
     private readonly email: EmailService,
     private readonly intakeAnswers: IntakeAnswersService,
     private readonly logger: PinoLogger,
@@ -87,15 +79,6 @@ export class BookingsService {
     urgency?: Urgency;
     startIso: string;
     endIso: string;
-    /** `null` for AI-driven bookings; `user_id` for /bb book or button click. */
-    bookedByUserId?: string | null;
-    /**
-     * When true (manual book paths), if §9.5 eligibility passes, generate
-     * the booking-fee Checkout link and append it to the confirmation SMS.
-     * The AI tool path keeps this off — the bot orchestrates the fee step
-     * itself via `request_payment_link` so it can phrase the message.
-     */
-    chargeFeeIfEligible?: boolean;
     /**
      * Booked WITHOUT taking payment (immediate-danger emergency path). Flags the
      * appointment for on-site collection and records the amount owed in fee_cents.
@@ -103,20 +86,8 @@ export class BookingsService {
     collectPaymentOnSite?: boolean;
     /** Amount owed, recorded on the appointment (used with collectPaymentOnSite). */
     feeCents?: number;
-    /**
-     * Manual (Slack) bookings: keep the appointment when the Google Calendar
-     * insert fails, instead of cancelling it. A person has already agreed the
-     * time with the caller, so the booking must be recorded (reminder,
-     * dashboard, confirmation); the result says the calendar step failed so
-     * Slack can ask for it to be added by hand. The AI path keeps the rollback.
-     */
-    calendarOptional?: boolean;
-    /** Manual (Slack) bookings: skip the minimum notice (lead-time.ts); a person agreed the time. */
-    skipLeadTime?: boolean;
-  }): Promise<BookResult & { feeCheckoutUrl: string | null; calendarError: unknown }> {
-    await this.assertSlotBookable(args.operator, args.startIso, args.endIso, undefined, {
-      skipLeadTime: args.skipLeadTime === true,
-    });
+  }): Promise<BookResult> {
+    await this.assertSlotBookable(args.operator, args.startIso, args.endIso);
 
     // 1. Insert appointment row. Capacity (≤ truck_count concurrent, with travel
     //    buffer) is enforced in assertSlotBookable above; the old exact-start
@@ -157,10 +128,8 @@ export class BookingsService {
     }
 
     // 2. Google Calendar event — roll back the appointment if Google rejects
-    //    so we never leave a phantom booking the operator can't see. (Manual
-    //    bookings with calendarOptional keep it: a person agreed the time.)
+    //    so we never leave a phantom booking the operator can't see.
     let operatorEventUrl: string | null = null;
-    let calendarError: unknown = null;
     try {
       const calendarRes = await this.calendar.insertEvent({
         operatorId: args.operator.id,
@@ -185,53 +154,21 @@ export class BookingsService {
         .update({ google_event_id: calendarRes.id })
         .eq('id', appointmentId);
     } catch (err) {
-      if (args.calendarOptional) {
-        calendarError = err;
-        this.logger.warn(
-          { appointmentId, err: (err as Error).message },
-          'Calendar insert failed; manual booking kept (not on Google Calendar)',
-        );
-      } else {
-        await this.supabase
-          .db()
-          .from('appointments')
-          .update({ status: 'cancelled' })
-          .eq('id', appointmentId);
-        this.logger.error(
-          { appointmentId, err: (err as Error).message },
-          'Calendar insert failed; appointment cancelled',
-        );
-        throw err;
-      }
+      await this.supabase
+        .db()
+        .from('appointments')
+        .update({ status: 'cancelled' })
+        .eq('id', appointmentId);
+      this.logger.error(
+        { appointmentId, err: (err as Error).message },
+        'Calendar insert failed; appointment cancelled',
+      );
+      throw err;
     }
 
     const icsUrl = this.icsUrl(appointmentId);
 
-    // 3a. If the manual path requested it AND §9.5 eligibility passes, also
-    //     generate the booking-fee Checkout URL so the confirmation SMS can
-    //     ask the caller to pay. Eligibility failure (e.g. Connect not done)
-    //     silently falls through to a no-fee confirmation — that's the §9.5
-    //     contract. Stripe failures are logged and skipped; the appointment
-    //     itself is durable so we still send the booking confirmation.
-    let feeCheckoutUrl: string | null = null;
-    let feeCharge: FeeCharge | null = null;
-    if (args.chargeFeeIfEligible && isBookingFeeCollectible(args.operator)) {
-      try {
-        const session = await this.payments.createBookingFeeCheckout({
-          operatorId: args.operator.id,
-          appointmentId,
-        });
-        feeCheckoutUrl = session.url;
-        feeCharge = session.charge;
-      } catch (err) {
-        this.logger.warn(
-          { appointmentId, err: (err as Error).message },
-          'manual book: createBookingFeeCheckout failed (sending confirmation without fee)',
-        );
-      }
-    }
-
-    // 3b. Confirmation SMS to caller — calendar link + (optionally) fee CTA.
+    // 3. Confirmation SMS to caller, with the calendar link.
     //     The operator gets their own event in Google Calendar via insertEvent
     //     above. Failure to send the SMS is non-fatal — the appointment is
     //     booked DB + calendar-side; we log and continue.
@@ -243,13 +180,9 @@ export class BookingsService {
         startIso: args.startIso,
         endIso: args.endIso,
         icsUrl,
-        feeCheckoutUrl,
-        feeCharge,
         callerName: args.callerName,
-        // Ask for the address only on the AI conversational path (which can
-        // handle the reply); manual/Slack-button books pass chargeFeeIfEligible
-        // and aren't an interactive SMS thread. Office appointments never ask.
-        askAddress: !args.chargeFeeIfEligible && !office,
+        // Office appointments are phone calls, so they never ask for an address.
+        askAddress: !office,
       }).catch((err) => {
         this.logger.warn(
           { appointmentId, err: (err as Error).message },
@@ -258,26 +191,7 @@ export class BookingsService {
       });
     }
 
-    // 4. Audit log for non-AI paths. The AI dispatcher already writes an
-    //    audit at advance time; double-logging there would be noisy.
-    if (args.bookedByUserId !== undefined) {
-      await this.audit.write({
-        actorUserId: args.bookedByUserId,
-        operatorId: args.operator.id,
-        action: 'appointment.manual_book',
-        resourceType: 'appointment',
-        resourceId: appointmentId,
-        metadata: {
-          conversation_id: args.conversationId,
-          start: args.startIso,
-          end: args.endIso,
-          caller_name: args.callerName,
-          on_google_calendar: calendarError == null,
-        },
-      });
-    }
-
-    // 5. Operator email — fire-and-forget summary with full transcript +
+    // 4. Operator email — fire-and-forget summary with full transcript +
     //    appointment details. Failure here MUST NOT fail the booking: the
     //    SMS and calendar event already landed, so the operator can recover
     //    from the dashboard if email is down.
@@ -300,7 +214,7 @@ export class BookingsService {
       );
     });
 
-    return { appointmentId, icsUrl, operatorEventUrl, feeCheckoutUrl, calendarError };
+    return { appointmentId, icsUrl, operatorEventUrl };
   }
 
   /**
@@ -565,23 +479,19 @@ export class BookingsService {
     endIso: string,
     /** Reschedule: the appointment being moved doesn't block its own new slot. */
     excludeAppointmentId?: string,
-    /** Manual (Slack) bookings: a person agreed the time, so no minimum notice. */
-    opts: { skipLeadTime?: boolean } = {},
   ): Promise<void> {
     const startMs = new Date(startIso).getTime();
     const endMs = new Date(endIso).getTime();
     if (endMs <= startMs) {
       throw new ValidationError('Appointment end must be after start');
     }
-    if (!opts.skipLeadTime) {
-      const earliest = earliestBookableMs(operator);
-      if (startMs < earliest) {
-        const local = utcToLocalWallTime(new Date(earliest).toISOString(), operator.timezone);
-        throw new ValidationError(
-          `That time is too soon: appointments need at least ${minLeadMinutesFor(operator) / 60} hours' notice. ` +
-            `The earliest bookable time is ${describeLocalWallTime(local)}. Offer later times.`,
-        );
-      }
+    const earliest = earliestBookableMs(operator);
+    if (startMs < earliest) {
+      const local = utcToLocalWallTime(new Date(earliest).toISOString(), operator.timezone);
+      throw new ValidationError(
+        `That time is too soon: appointments need at least ${minLeadMinutesFor(operator) / 60} hours' notice. ` +
+          `The earliest bookable time is ${describeLocalWallTime(local)}. Offer later times.`,
+      );
     }
     const check = slotWithinBusinessHours(
       startIso,
@@ -761,8 +671,6 @@ export class BookingsService {
         callerPhoneE164: appt.caller_phone_e164,
         startIso: appt.scheduled_for_start,
         icsUrl: this.icsUrl(appt.id),
-        feeCheckoutUrl: null,
-        feeCharge: null,
         callerName: appt.caller_name,
         askAddress: true,
       }).catch((smsErr) => {
@@ -1029,8 +937,6 @@ export class BookingsService {
     /** End of the appointment: office (phone) appointments text the whole call window. */
     endIso?: string;
     icsUrl: string;
-    feeCheckoutUrl: string | null;
-    feeCharge?: FeeCharge | null;
     callerName?: string | null;
     /** Ask for the full property address in the confirmation (post-confirm). */
     askAddress?: boolean;
@@ -1048,13 +954,10 @@ export class BookingsService {
       hour: 'numeric',
       minute: '2-digit',
     });
-    const feeLine =
-      args.feeCheckoutUrl && args.feeCharge ? bookingFeeLine(args.feeCharge, args.feeCheckoutUrl) : '';
     const body = bookingConfirmationSms({
       businessName: args.operator.business_name,
       friendlyTime,
       icsUrl: args.icsUrl,
-      feeLine,
       callerName: args.callerName ?? null,
       ...(args.askAddress ? { askAddress: true } : {}),
       category: args.operator.category,

@@ -11,13 +11,8 @@ type MessageRole = Database['public']['Enums']['message_role'];
  * Statuses that mean the conversation is done — `getOrCreate` will start a
  * fresh row when a caller texts in this state.
  *
- * `escalated` is intentionally NOT here. Per ADR 0010 amendment + CLAUDE.md
- * §12, escalated is non-terminal: a human is mid-conversation with the
- * caller via the Slack thread. The next caller SMS must land on the SAME
- * conversation row (and thus the SAME `#convos` thread); otherwise the
- * agent's replies route to one conversation while the caller's new messages
- * spawn a fresh thread, which is exactly the "new conversation shows up
- * while it is the same thread" bug we hit in QA.
+ * `escalated` is intentionally NOT here (CLAUDE.md §12): the operator is following
+ * up with the caller, so the caller's next text belongs to the same conversation.
  */
 const TERMINAL_STATUSES: ReadonlyArray<Database['public']['Enums']['conversation_status']> = [
   'completed',
@@ -26,7 +21,7 @@ const TERMINAL_STATUSES: ReadonlyArray<Database['public']['Enums']['conversation
 
 // A caller who texts within this window of a `completed` conversation is
 // almost certainly following up ("how much?", "can I move my time?") — we
-// reopen the prior convo instead of starting fresh. Keeps Slack thread +
+// reopen the prior convo instead of starting fresh. Keeps the transcript and
 // AI context continuous so the bot doesn't re-vet (CLAUDE.md §12 / QA
 // 2026-05-13). Outside the window, treat as a brand-new job request.
 const RESUME_COMPLETED_WINDOW_MS = 60 * 60 * 1000;
@@ -37,7 +32,7 @@ export class ConversationsService {
 
   /**
    * Returns the operator's active conversation with this caller, or creates a
-   * new one. "Active" means status NOT IN (completed/abandoned/escalated).
+   * new one. "Active" means status NOT IN (completed/abandoned).
    * Slice 5 only writes the default `awaiting_bot` status; Slice 7 owns the
    * full state machine (CLAUDE.md §12).
    */
@@ -70,13 +65,13 @@ export class ConversationsService {
       // `awaiting_caller` to collect the address (post-booking wrap-up), but
       // it's a finished booking — continuing it would graft an unrelated new
       // job onto a paid appointment (the bug the operator hit).
-      //   EXCEPTION: `escalated` is owned by a human live in the Slack thread
-      //   (ADR 0010). Reuse it so the caller's new call stays bridged to that
-      //   thread instead of spawning an orphaned second conversation.
+      //
+      // `escalated` also starts fresh: the caller is about to be texted "what can
+      // we help with?", so the assistant has to be able to answer. The handoff
+      // stays open on its own conversation until the operator closes it.
       if (
         freshIfBooked &&
-        existing.status !== 'escalated' &&
-        (await this.hasConfirmedAppointment(existing.id))
+        (existing.status === 'escalated' || (await this.hasConfirmedAppointment(existing.id)))
       ) {
         return this.create(operatorId, callerPhoneE164);
       }
@@ -84,10 +79,9 @@ export class ConversationsService {
     }
 
     // Resume-recent-completed window: a follow-up SMS shortly after a booking
-    // ("can I get an estimate?") used to spawn a fresh convo with a fresh
-    // #convos thread, and the bot would restart vetting from scratch. If the
+    // ("can I get an estimate?") used to spawn a fresh convo, and the bot would restart vetting from scratch. If the
     // last terminal convo for this (operator, caller) ended within 60min,
-    // reopen it so transcript + Slack thread stay continuous.
+    // reopen it so the transcript stays continuous.
     if (!resumeCompleted) {
       return this.create(operatorId, callerPhoneE164);
     }

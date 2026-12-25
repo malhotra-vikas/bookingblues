@@ -1,5 +1,5 @@
 import { ExternalServiceError, NotFoundError } from '../../common/errors/app-error';
-import { bookingFailureBrief, classifyBookingFailure } from './booking-failure-message';
+import { bookingFailureEmailContent, classifyBookingFailure } from './booking-failure-message';
 
 const GOOGLE_403 = new ExternalServiceError(
   'google',
@@ -35,8 +35,8 @@ describe('classifyBookingFailure', () => {
   });
 });
 
-describe('bookingFailureBrief', () => {
-  const brief = bookingFailureBrief({
+describe('bookingFailureEmailContent', () => {
+  const { operator, admin } = bookingFailureEmailContent({
     stage: 'book',
     err: GOOGLE_403,
     businessName: 'Jamal Insurance',
@@ -44,43 +44,40 @@ describe('bookingFailureBrief', () => {
   });
 
   it('says what the caller wanted, why it failed and what to do, in plain words', () => {
-    expect(brief).toContain('The caller picked *Thu, Nov 19, 9:00 AM*, but the appointment could not be booked.');
-    expect(brief).toContain(
-      "Jamal Insurance's Google Calendar is connected *without permission to add appointments*",
-    );
-    expect(brief).toContain('*What to do:*\n1. Reply in this thread to text the caller');
-    expect(brief).toContain('3. Ask the operator to reconnect Google Calendar');
+    expect(admin.why).toContain('The caller picked Thu, Nov 19, 9:00 AM, but the appointment could not be booked.');
+    expect(admin.why).toContain("Jamal Insurance's Google Calendar is connected without permission to add appointments");
+    expect(admin.steps.join(' ')).toContain('Ask the operator to reconnect Google Calendar');
+    expect(operator.steps[0]).toContain('add Thu, Nov 19, 9:00 AM on your calendar yourself');
   });
 
   it("explains the 'cancelled' entry in the caller's history", () => {
-    expect(brief).toContain('that is this failed attempt, not the caller cancelling');
+    expect(operator.why).toContain('that is this failed attempt, not the caller cancelling');
   });
 
-  it('keeps the technical detail to one tidy line (no JSON)', () => {
-    expect(brief).toContain('_Technical: book step · external.google 403 · events.insert failed: 403_');
-    expect(brief).not.toContain('"error"');
-    expect(brief).not.toContain('{');
+  it('keeps the technical detail to one tidy line (no JSON), for admins only', () => {
+    expect(admin.technical).toBe('book step · external.google 403 · events.insert failed: 403');
+    expect(operator.technical).toBeUndefined();
   });
 
   it('reschedule says the existing appointment was not moved', () => {
-    const r = bookingFailureBrief({
+    const r = bookingFailureEmailContent({
       stage: 'reschedule',
       err: GOOGLE_403,
       businessName: 'Acme',
       requestedTime: 'Fri, Nov 20, 10:00 AM',
     });
-    expect(r).toContain('asked to move their appointment to *Fri, Nov 20, 10:00 AM*');
-    expect(r).toContain('was NOT moved');
+    expect(r.operator.why).toContain('asked to move their appointment to Fri, Nov 20, 10:00 AM');
+    expect(r.operator.why).toContain('was NOT moved');
   });
 
   it('an internal error gets no reconnect step, but an engineering flag', () => {
-    const r = bookingFailureBrief({
+    const r = bookingFailureEmailContent({
       stage: 'book',
       err: new Error('db timeout'),
       businessName: 'Acme',
       requestedTime: 'Fri, Nov 20, 10:00 AM',
     });
-    expect(r).not.toContain('reconnect');
-    expect(r).toContain('Flag this to engineering');
+    expect([...r.operator.steps, ...r.admin.steps].join(' ')).not.toContain('econnect');
+    expect(r.admin.steps.join(' ')).toContain('Flag this to engineering');
   });
 });

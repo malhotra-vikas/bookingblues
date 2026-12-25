@@ -1,6 +1,6 @@
 # ADR 0010 — HITL via a single Randy's Wrench-team Slack workspace
 
-**Status**: accepted (2026-05-12). Supersedes the per-operator Slack model
+**Status**: replaced by ADR 0013 (2026-12-25). Accepted 2026-05-12. Supersedes the per-operator Slack model
 shipped under Slice 7.5 (commits `b955847`, `4619da0`).
 
 ## Context

@@ -217,7 +217,7 @@ export default async function DashboardPage({
           <h2 className="text-lg font-semibold dark:text-slate-100">Recent conversations</h2>
           {hasMetrics && metricsR.conversations.escalated > 0 && (
             <span className="text-xs text-red-700 dark:text-red-400">
-              {metricsR.conversations.escalated} need human attention
+              {metricsR.conversations.escalated} waiting for you
             </span>
           )}
         </div>
@@ -258,6 +258,11 @@ export default async function DashboardPage({
                       {relativeTime(c.last_message_at)}
                     </td>
                     <td className="px-3 py-2 whitespace-nowrap">
+                      {c.status === 'escalated' ? (
+                        <Link href={`/conversations/${c.id}`} className="text-xs font-medium text-red-700 dark:text-red-400">
+                          Needs you
+                        </Link>
+                      ) : null}
                       <ResolveConversationButton conversationId={c.id} status={c.status} />
                     </td>
                   </tr>

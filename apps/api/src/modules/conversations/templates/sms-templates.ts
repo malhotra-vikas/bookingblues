@@ -70,11 +70,6 @@ export function describeFeeCharge(c: FeeCharge): string {
   return `${usd(c.totalCents)} (${parts.join(' + ')})`;
 }
 
-/** Optional booking-fee line appended to the confirmation when a fee is due. */
-export function bookingFeeLine(charge: FeeCharge, checkoutUrl: string): string {
-  return ` Please secure your slot with the ${describeFeeCharge(charge)} booking fee: ${checkoutUrl}`;
-}
-
 /** First name only — keeps SMS personal without echoing a full legal name. */
 export function firstName(name: string | null | undefined): string {
   return (name ?? '').trim().split(/\s+/)[0] ?? '';
@@ -155,12 +150,11 @@ function callWindowSentence(businessName: string, w: CallWindow): string {
   return ` ${businessName} will call you at this number on ${describeCallWindow(w)}.`;
 }
 
-/** Booking confirmation to the caller. `feeLine` is appended verbatim (may be empty). */
+/** Booking confirmation to the caller. */
 export function bookingConfirmationSms(args: {
   businessName: string;
   friendlyTime: string;
   icsUrl: string;
-  feeLine?: string;
   callerName?: string | null;
   /** When true, ask the caller for their full property address (post-confirm). */
   askAddress?: boolean;
@@ -179,15 +173,13 @@ export function bookingConfirmationSms(args: {
       `${lead} with ${args.businessName}.` +
       callWindowSentence(args.businessName, args.callWindow) +
       bringListLine(args.category, { forCall: true }) +
-      ` Add to your calendar: ${args.icsUrl}` +
-      (args.feeLine ?? '')
+      ` Add to your calendar: ${args.icsUrl}`
     );
   }
   return (
     `${lead} with ${args.businessName} for ${args.friendlyTime}.` +
     bringListLine(args.category) +
     ` Add to your calendar: ${args.icsUrl}` +
-    (args.feeLine ?? '') +
     addressAsk
   );
 }
@@ -265,8 +257,8 @@ export const AI_UNAVAILABLE_MARKER = 'someone will text you back shortly';
 
 /**
  * Fallback sent when the AI advance fails (e.g. OpenAI error/outage) so the
- * caller is never left in silence. The team is alerted in the #convos thread to
- * follow up manually.
+ * caller is never left in silence. The operator and the admins are emailed to
+ * follow up.
  */
 export function aiUnavailableFallbackSms(businessName: string): string {
   return (

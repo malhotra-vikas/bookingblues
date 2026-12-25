@@ -17,7 +17,6 @@ import { TwilioService } from '../../common/twilio/twilio.service';
 import { WebhookIdempotencyService } from '../../common/webhooks/webhook-idempotency.service';
 import { ENV_TOKEN } from '../../config/config.module';
 import type { Env } from '../../config/env';
-import { SlackApiClient } from '../slack/slack-api.client';
 import { verifyTwilioSignature } from './twilio-helpers';
 
 interface TwilioStatusForm {
@@ -32,10 +31,9 @@ interface TwilioStatusForm {
 
 /**
  * Twilio Message Status Callback — fired on every state transition for an
- * outbound SMS (queued → sent → delivered, or → failed/undelivered). We use
- * it to swap the ⏳/✅/❌ marker on the message's Slack echo so the team can
- * see real carrier-confirmed delivery instead of just "the Twilio API
- * returned 200".
+ * outbound SMS (queued → sent → delivered, or → failed/undelivered). We record it
+ * on the message row, so carrier-confirmed delivery can be told apart from "the
+ * Twilio API returned 200".
  *
  * Mounted at /webhooks/twilio/status (no per-operator path — the operator
  * is implicit in the MessageSid → messages → conversation → operator chain).
@@ -50,7 +48,6 @@ export class TwilioStatusController {
     private readonly supabase: SupabaseService,
     private readonly twilio: TwilioService,
     private readonly idempotency: WebhookIdempotencyService,
-    private readonly slackApi: SlackApiClient,
     private readonly logger: PinoLogger,
     @Inject(ENV_TOKEN) private readonly env: Env,
   ) {
@@ -108,14 +105,12 @@ export class TwilioStatusController {
     const allowed = new Set(['queued', 'sent', 'delivered', 'failed', 'undelivered']);
     const normalized = allowed.has(args.status) ? args.status : 'unknown';
 
-    // Fetch the message row so we know whether to chat.update (bot-authored)
-    // or reactions.add/remove (agent-authored). Cast to any because db-types
-    // hasn't been regenerated since the delivery_status migration.
+    // db-types hasn't been regenerated since the delivery_status migration.
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const client = this.supabase.db() as any;
     const { data: msg, error: lookupErr } = await client
       .from('messages')
-      .select('id, role, body, delivery_status, slack_channel_id, slack_message_ts')
+      .select('id, delivery_status')
       .eq('twilio_message_sid', args.sid)
       .maybeSingle();
     if (lookupErr) throw lookupErr;
@@ -140,114 +135,6 @@ export class TwilioStatusController {
       .update(update)
       .eq('id', msg.id);
     if (updErr) throw updErr;
-
-    // Slack-side marker. Best-effort: log + swallow so a Slack outage doesn't
-    // bubble back to Twilio as a 5xx and trigger a retry storm.
-    if (msg.slack_channel_id && msg.slack_message_ts && this.slackApi.isConfigured()) {
-      try {
-        await this.updateSlackMarker({
-          role: msg.role,
-          body: msg.body ?? '',
-          channel: msg.slack_channel_id,
-          ts: msg.slack_message_ts,
-          status: normalized,
-          ...(args.errorCode ? { errorCode: args.errorCode } : {}),
-        });
-      } catch (err) {
-        this.logger.warn(
-          { err: (err as Error).message, sid: args.sid, status: normalized },
-          'slack marker update failed (non-fatal)',
-        );
-      }
-    }
-  }
-
-  private async updateSlackMarker(args: {
-    role: 'caller' | 'bot' | 'system' | string;
-    body: string;
-    channel: string;
-    ts: string;
-    status: string;
-    errorCode?: string;
-  }): Promise<void> {
-    // For bot-authored Slack echoes we use chat.update on the text (we
-    // posted it). For agent-bridged messages the agent posted the original
-    // — Slack only lets a bot edit its own posts — so use reactions instead.
-    if (args.role === 'bot') {
-      const text = this.buildBotEchoText({ body: args.body, status: args.status });
-      if (!text) return;
-      await this.slackApi.updateMessage({ channel: args.channel, ts: args.ts, text });
-      return;
-    }
-    if (args.role === 'system') {
-      await this.applyAgentReactions({
-        channel: args.channel,
-        ts: args.ts,
-        status: args.status,
-      });
-      return;
-    }
-    // role='caller' or anything else: no marker.
-  }
-
-  /**
-   * Rebuild the #convos bot-echo text with the right marker prefix. Mirrors
-   * the truncation in escalations.service.ts:echoBotReplyToOpenEscalation so
-   * the edit doesn't lengthen the message past Slack's display width.
-   */
-  private buildBotEchoText(args: { body: string; status: string }): string | null {
-    let marker: string | null = null;
-    if (args.status === 'delivered') marker = '✅';
-    else if (args.status === 'failed' || args.status === 'undelivered') marker = '❌';
-    else if (args.status === 'queued' || args.status === 'sent') marker = '⏳';
-    if (!marker) return null;
-    const truncated = args.body.length > 480 ? `${args.body.slice(0, 480)}…` : args.body;
-    return `${marker} 🤖 Bot: ${truncated}`;
-  }
-
-  private async applyAgentReactions(args: {
-    channel: string;
-    ts: string;
-    status: string;
-  }): Promise<void> {
-    // For agent-typed messages we use emoji reactions instead of chat.update
-    // (the bot can't edit the agent's own message).
-    if (args.status === 'delivered') {
-      await this.swapReaction({
-        channel: args.channel,
-        ts: args.ts,
-        remove: 'hourglass_flowing_sand',
-        add: 'white_check_mark',
-      });
-    } else if (args.status === 'failed' || args.status === 'undelivered') {
-      await this.swapReaction({
-        channel: args.channel,
-        ts: args.ts,
-        remove: 'hourglass_flowing_sand',
-        add: 'x',
-      });
-    }
-  }
-
-  private async swapReaction(args: {
-    channel: string;
-    ts: string;
-    remove: string;
-    add: string;
-  }): Promise<void> {
-    // Best-effort. The hourglass may already be gone (if we missed the send-
-    // time add) and the new emoji may already be there (replay) — both are
-    // benign ok=false from Slack.
-    await this.slackApi.removeReaction({
-      channel: args.channel,
-      timestamp: args.ts,
-      name: args.remove,
-    });
-    await this.slackApi.addReaction({
-      channel: args.channel,
-      timestamp: args.ts,
-      name: args.add,
-    });
   }
 
   private ack(): string {

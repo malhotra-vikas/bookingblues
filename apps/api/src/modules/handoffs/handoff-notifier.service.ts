@@ -6,15 +6,23 @@ import { fetchAdminEmails, fetchOperatorEmail } from '../../common/email/staff-r
 import { SupabaseService } from '../../common/supabase/supabase.service';
 import { ENV_TOKEN } from '../../config/config.module';
 import type { Env } from '../../config/env';
-import { handoffEmails, type HandoffEmail, type HandoffEmailContent } from './handoff-emails';
+import { collectsIntakeAnswers } from '../ai/category-profile';
+
+import { callerReplyEmail, handoffEmails, type HandoffEmail, type HandoffEmailContent } from './handoff-emails';
+
+/** Callers text in bursts; one email covers a burst and links to the whole conversation. */
+const CALLER_REPLY_EMAIL_GAP_MS = 5 * 60_000;
 
 /**
- * Emails the operator and every Randy's Wrench admin when the bot hands a caller to
- * a person. Runs alongside the #hitl Slack alarm, not instead of it. Never
- * throws: a mail problem must not stop the handoff, so failures are logged loudly.
+ * Emails the operator and every Randy's Wrench admin when a caller needs a person.
+ * Never throws: a mail problem must not stop the handoff, so failures are logged
+ * loudly.
  */
 @Injectable()
 export class HandoffNotifierService {
+  /** Per conversation. In memory: a restart costs at most one extra email. */
+  private readonly callerReplyEmailedAt = new Map<string, number>();
+
   constructor(
     private readonly supabase: SupabaseService,
     private readonly email: EmailService,
@@ -29,6 +37,8 @@ export class HandoffNotifierService {
     conversationId: string;
     callerPhoneE164: string;
     content: HandoffEmailContent;
+    /** The last text the caller got, when it isn't the standard handoff text. */
+    callerWasTold?: string;
   }): Promise<void> {
     const log = { operatorId: args.operator.id, conversationId: args.conversationId };
     try {
@@ -39,6 +49,7 @@ export class HandoffNotifierService {
         operatorId: args.operator.id,
         appUrl: this.env.APP_URL.replace(/\/$/, ''),
         content: args.content,
+        ...(args.callerWasTold ? { callerWasTold: args.callerWasTold } : {}),
       });
       const [operatorEmail, adminEmails] = await Promise.all([
         fetchOperatorEmail(this.supabase.db(), args.operator.user_id).catch((err: Error) => {
@@ -59,6 +70,40 @@ export class HandoffNotifierService {
       await Promise.all(sends);
     } catch (err) {
       this.logger.error({ ...log, err: (err as Error).message }, 'handoff email failed');
+    }
+  }
+
+  /** The operator owns this conversation and the caller texted again. */
+  async notifyCallerReply(args: {
+    operator: { id: string; user_id: string; category: string | null };
+    conversationId: string;
+    callerPhoneE164: string;
+    messageBody: string;
+  }): Promise<void> {
+    const log = { operatorId: args.operator.id, conversationId: args.conversationId };
+    const now = Date.now();
+    const last = this.callerReplyEmailedAt.get(args.conversationId);
+    if (last !== undefined && now - last < CALLER_REPLY_EMAIL_GAP_MS) return;
+    for (const [id, at] of this.callerReplyEmailedAt) {
+      if (now - at >= CALLER_REPLY_EMAIL_GAP_MS) this.callerReplyEmailedAt.delete(id);
+    }
+    this.callerReplyEmailedAt.set(args.conversationId, now);
+    try {
+      const to = await fetchOperatorEmail(this.supabase.db(), args.operator.user_id);
+      if (!to) {
+        this.logger.error(log, 'caller reply email: operator has no email');
+        return;
+      }
+      const email = callerReplyEmail({
+        callerPhoneE164: args.callerPhoneE164,
+        conversationId: args.conversationId,
+        appUrl: this.env.APP_URL.replace(/\/$/, ''),
+        messageBody: collectsIntakeAnswers(args.operator.category) ? null : args.messageBody,
+      });
+      await this.deliver('operator', to, email, log);
+    } catch (err) {
+      this.callerReplyEmailedAt.delete(args.conversationId);
+      this.logger.error({ ...log, err: (err as Error).message }, 'caller reply email failed');
     }
   }
 

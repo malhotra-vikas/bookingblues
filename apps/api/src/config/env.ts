@@ -154,17 +154,6 @@ const baseSchema = z.object({
   // Unset in non-prod = block-all (fail-safe).
   OUTBOUND_SMS_ALLOWLIST: z.string().optional(),
 
-  // Slack (Slice 7.5 — HITL, ADR 0010).
-  // Single Randy's Wrench-team workspace. Bot token + default channel id come
-  // from env (no per-operator OAuth — every escalation posts into one #hitl
-  // channel with operator + business in the header). SLACK_SIGNING_SECRET is
-  // still required for inbound webhook signature verification.
-  SLACK_BOT_TOKEN: z.string().optional(),
-  SLACK_DEFAULT_CHANNEL_ID: z.string().optional(),   // #hitl — escalation alarms + control buttons
-  SLACK_CONVOS_CHANNEL_ID: z.string().optional(),    // #convos — per-conversation monitoring threads
-  SLACK_CHANNEL_LEADS_ID: z.string().optional(),     // #bb-leads — new-signup notifications
-  SLACK_SIGNING_SECRET: z.string().optional(),
-
   // Comma-separated category slugs allowed to be picked at signup / shown in
   // UI. Unset = the 5 home-services trades (plumbing, hvac, electrical,
   // roofing, garage_door) — the default for the multi-trade product.

@@ -1,8 +1,8 @@
 // Test-only preload for the E2E API process (node --require). NEVER used in prod.
 //
-// Intercepts global fetch calls to Google Calendar, Resend and Slack, answers them
+// Intercepts global fetch calls to Google Calendar and Resend, answers them
 // with canned success responses, and appends every intercepted request to a JSONL
-// capture file so the test can assert on emails, calendar events and Slack posts.
+// capture file so the test can assert on emails and calendar events.
 // Everything else (Stripe test mode, OpenAI, local Supabase) passes through.
 
 const { appendFileSync } = require('node:fs');
@@ -34,11 +34,6 @@ globalThis.fetch = async function fakeFetch(input, init) {
   if (url.startsWith('https://api.resend.com/')) {
     record('email', url, init);
     return json({ id: `e2e_email_${++seq}` });
-  }
-
-  if (url.startsWith('https://slack.com/api/')) {
-    record('slack', url, init);
-    return json({ ok: true, ts: `${Date.now() / 1000}`, channel: 'C_E2E', permalink: 'https://example.invalid/slack' });
   }
 
   if (url.startsWith('https://oauth2.googleapis.com/token')) {

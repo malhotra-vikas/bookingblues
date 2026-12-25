@@ -92,7 +92,7 @@ export default function CareersPage(): JSX.Element {
           {BRAND.name} is an AI dispatcher for home-service businesses, operated by {BRAND.legalEntity}.
           When a contractor can&apos;t answer a call, {BRAND.name} texts the caller back in under 10
           seconds, answers their questions, books the appointment, and adds it straight to the
-          contractor&apos;s Google Calendar — every conversation monitored by a human team. It&apos;s a
+          contractor&apos;s Google Calendar — and hands anything it can&apos;t handle to the contractor. It&apos;s a
           real product with a free 7-day trial, sold to an industry that&apos;s easy to explain and easy
           to demo.
         </p>

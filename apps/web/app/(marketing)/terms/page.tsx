@@ -45,11 +45,11 @@ export default async function TermsPage(): Promise<JSX.Element> {
             Moving an End User&apos;s existing upcoming appointment to a newly agreed time within the
             Subscriber&apos;s business hours when they ask to reschedule by text (the calendar event
             is updated and any deposit stays with the appointment); cancellations are passed to
-            our team
+            the Subscriber
           </li>
           <li>Google Calendar integration for appointment scheduling</li>
           <li>Optional non-refundable booking deposit collection via Stripe</li>
-          <li>Human-in-the-loop monitoring by {BRAND.name} staff</li>
+          <li>Email alerts when the AI hands an End User to the Subscriber</li>
           <li>Metadata summary emails after each interaction</li>
         </ul>
       </Section>
@@ -285,13 +285,12 @@ export default async function TermsPage(): Promise<JSX.Element> {
         </p>
       </Section>
 
-      <Section title="8. Human-in-the-Loop Monitoring">
+      <Section title="8. Conversations Handed to the Subscriber">
         <p>
-          {BRAND.name} staff monitor AI conversations in real time for quality assurance. By
-          using the Service, you consent to this monitoring. {BRAND.name} staff may intervene to
-          correct AI errors before they affect your customers. This monitoring is a feature, not
-          a guarantee — {BRAND.name} does not warrant that every conversation will be reviewed
-          before completion.
+          {BRAND.name} does not monitor conversations in real time. When the AI cannot help an End
+          User, it stops replying, tells them someone will reach out, and emails the Subscriber. The
+          Subscriber is responsible for following up. {BRAND.name} staff may read conversations when
+          needed for support, safety or quality.
         </p>
       </Section>
 

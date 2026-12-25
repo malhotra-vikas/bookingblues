@@ -25,7 +25,8 @@ import { AdvanceService } from '../ai/advance.service';
 import { ConversationsService } from '../conversations/conversations.service';
 import { detectEmergencyKeyword } from '../conversations/emergency-detection';
 import { EmergencyClassifierService } from '../conversations/emergency-classifier.service';
-import { EscalationsService } from '../slack/escalations.service';
+import { EscalationsService } from '../handoffs/escalations.service';
+import { HandoffNotifierService } from '../handoffs/handoff-notifier.service';
 import { resolveOperatorForWebhook, verifyTwilioSignature } from './twilio-helpers';
 
 interface TwilioSmsForm {
@@ -47,6 +48,7 @@ export class TwilioSmsController {
     private readonly advance: AdvanceService,
     private readonly advanceScheduler: AdvanceSchedulerService,
     private readonly escalations: EscalationsService,
+    private readonly handoffNotifier: HandoffNotifierService,
     private readonly idempotency: WebhookIdempotencyService,
     private readonly logger: PinoLogger,
     @Inject(ENV_TOKEN) private readonly env: Env,
@@ -105,8 +107,8 @@ export class TwilioSmsController {
       throw err;
     }
 
-    // Best-effort advance OR Slack bridge. Failures here (missing OPENAI_API_KEY
-    // in dev, OpenAI 5xx, calendar issues, Slack rate limits) are logged but do
+    // Best-effort advance, or an email to the operator during a handoff. Failures here (missing OPENAI_API_KEY
+    // in dev, OpenAI 5xx, calendar issues) are logged but do
     // not fail the Twilio webhook — Twilio would retry-loop and we'd duplicate
     // the inbound. A future pg-boss queue (CLAUDE.md §6) will own retry semantics.
     try {
@@ -128,28 +130,6 @@ export class TwilioSmsController {
             .single()
         ).data;
         if (convoFull) {
-          // Slice 7.5 (ADR 0010 amendment): every conversation has a
-          // monitoring thread in #convos. Open it on first contact (idempotent).
-          const thread = await this.escalations.ensureConversationThread({
-            operator: operatorRow,
-            conversation: convoFull,
-          });
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          const cvFull = convoFull as any;
-          if (thread.threadTs && !cvFull.slack_thread_ts) {
-            // ensureConversationThread persisted the columns; reflect locally
-            // so the echo path below sees them.
-            cvFull.slack_channel_id = thread.channelId;
-            cvFull.slack_thread_ts = thread.threadTs;
-          }
-
-          // Always echo the caller's inbound SMS into the convo thread —
-          // pre- and post-escalation. Source-of-truth transcript surface.
-          await this.escalations.echoCallerMessageToConversationThread({
-            conversation: convoFull,
-            body: form.Body,
-          });
-
           // Emergency detection — hybrid (PROGRESS.md Slice 17 item 17).
           //   1) Keyword pre-filter: zero-cost / zero-latency. Catches the
           //      obvious cases ("burst pipe", "gas smell").
@@ -175,23 +155,6 @@ export class TwilioSmsController {
             const conversationId = convoFull.id;
 
             const sendAlert = (reason: string, source: 'keyword' | 'ai'): void => {
-              // Non-blocking HITL heads-up in #hitl — independent of whether the
-              // model later calls escalate_to_human. Guarantees a human sees the
-              // emergency even if the AI handles (or fumbles) it. Fire-and-forget.
-              this.escalations
-                .postEmergencyAlert({
-                  operator: operatorRow,
-                  conversation: convoFull,
-                  callerPhoneE164: callerFrom,
-                  reason,
-                })
-                .catch((err) => {
-                  this.logger.warn(
-                    { err: err instanceof Error ? err.message : String(err), operatorId, conversationId, source },
-                    'emergency HITL alert failed (non-fatal)',
-                  );
-                });
-
               const alert = emergencyAlertSms({ businessName, callerLast4, reason, callerFrom });
               this.twilio
                 .sendSms({ from: twilioFrom, to: operatorPhone, body: alert })
@@ -255,7 +218,13 @@ export class TwilioSmsController {
           // wasn't flipped (race or older code path) — see QA 2026-05-12.
           const openEsc = await this.escalations.findOpenForConversation(convoFull.id);
           if (openEsc) {
-            // Human is on it; the echo above already informed the team.
+            // The assistant stays silent, so the operator has to hear about it.
+            await this.handoffNotifier.notifyCallerReply({
+              operator: operatorRow,
+              conversationId: convoFull.id,
+              callerPhoneE164: form.From,
+              messageBody: form.Body,
+            });
           } else {
             // Debounce 2s — rapid-fire caller SMS bursts (common: "I need
             // someone" / "kitchen flood" / "08820") collapse into one advance
@@ -275,7 +244,7 @@ export class TwilioSmsController {
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      this.logger.error({ err: msg, operatorId: operator.id }, 'advance/bridge failed; manual replay will be needed');
+      this.logger.error({ err: msg, operatorId: operator.id }, 'advance failed; manual replay will be needed');
     }
 
     return this.emptyResponse();

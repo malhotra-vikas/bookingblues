@@ -7,7 +7,7 @@ import { AppointmentsModule } from '../appointments/appointments.module';
 import { CalendarModule } from '../calendar/calendar.module';
 import { ConversationsModule } from '../conversations/conversations.module';
 import { PaymentsModule } from '../payments/payments.module';
-import { SlackModule } from '../slack/slack.module';
+import { HandoffsModule } from '../handoffs/handoffs.module';
 import { UsageModule } from '../usage/usage.module';
 
 import { AdvanceSchedulerService } from './advance-scheduler.service';
@@ -21,7 +21,7 @@ import { AdvanceService } from './advance.service';
     CalendarModule,
     ConversationsModule,
     PaymentsModule,
-    SlackModule,
+    HandoffsModule,
     AppointmentsModule,
     UsageModule,
   ],

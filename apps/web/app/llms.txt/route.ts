@@ -27,7 +27,7 @@ export function GET(): Response {
 
 ## Home services
 - Qualifies the job, captures the service address, and books the visit.
-- Detects emergencies and prioritizes or escalates them to a human.
+- Detects emergencies and prioritizes or escalates them to the contractor.
 - Optionally collects a deposit via Stripe (the contractor keeps 100%; ${BRAND.name} adds a small platform fee charged to the customer).
 
 ## Who it's for

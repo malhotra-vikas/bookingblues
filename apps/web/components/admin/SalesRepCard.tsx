@@ -17,8 +17,6 @@ interface ClaimedLead {
 export interface SalesRep {
   user_id: string;
   email: string | null;
-  slack_user_id: string;
-  slack_username: string | null;
   linked_at: string;
   claimed_leads: ClaimedLead[];
 }
@@ -38,10 +36,9 @@ async function authedFetch(path: string, init?: RequestInit): Promise<Response> 
 }
 
 /**
- * One sales rep on /admin/sales: shows their email↔Slack link and their claimed
- * leads with checkboxes. Admins can selectively release leads (one / several /
- * all → back to #bb-leads) without demoting, or remove the sales role entirely
- * (which leaves their claims intact, since claims belong to the Slack identity).
+ * One sales rep on /admin/sales, with the leads assigned to them. Admins can
+ * release leads (one / several / all) or remove the sales role, which leaves the
+ * leads assigned.
  */
 export function SalesRepCard({ rep }: { rep: SalesRep }): JSX.Element {
   const router = useRouter();
@@ -81,7 +78,7 @@ export function SalesRepCard({ rep }: { rep: SalesRep }): JSX.Element {
         throw new Error(body.detail ?? `Failed (${res.status})`);
       }
       const body = (await res.json()) as { released_leads: number };
-      setInfo(`Released ${body.released_leads} lead${body.released_leads === 1 ? '' : 's'} to #bb-leads.`);
+      setInfo(`Released ${body.released_leads} lead${body.released_leads === 1 ? '' : 's'}. Assign them again from the leads page.`);
       setSelected(new Set());
       router.refresh();
     } catch (err) {
@@ -93,7 +90,7 @@ export function SalesRepCard({ rep }: { rep: SalesRep }): JSX.Element {
 
   async function demote(): Promise<void> {
     const ok = window.confirm(
-      `Remove the sales role from ${rep.email ?? rep.slack_user_id}?\n\nThis unlinks their email from Slack ${rep.slack_user_id}. Their ${leads.length} claimed lead${leads.length === 1 ? '' : 's'} are NOT released — release those first if you want them back in the pool.`,
+      `Remove the sales role from ${rep.email ?? 'this user'}?\n\nLeads still assigned to them: ${leads.length}. Release those first if somebody else should take them.`,
     );
     if (!ok) return;
     setBusy('demote');
@@ -119,8 +116,7 @@ export function SalesRepCard({ rep }: { rep: SalesRep }): JSX.Element {
         <div>
           <div className="text-sm font-medium text-ink dark:text-slate-100">{rep.email ?? '—'}</div>
           <div className="mt-0.5 text-xs text-muted dark:text-slate-400">
-            Slack <span className="font-mono">{rep.slack_user_id}</span>
-            {rep.slack_username ? ` (${rep.slack_username})` : ''} · linked{' '}
+            Sales rep since{' '}
             {new Date(rep.linked_at).toLocaleDateString()}
           </div>
         </div>
@@ -137,7 +133,7 @@ export function SalesRepCard({ rep }: { rep: SalesRep }): JSX.Element {
       <div className="px-4 py-3">
         <div className="mb-2 flex items-center justify-between">
           <span className="text-xs font-semibold uppercase tracking-wide text-muted dark:text-slate-400">
-            Claimed leads ({leads.length})
+            Leads ({leads.length})
           </span>
           {leads.length > 0 ? (
             <button
@@ -152,7 +148,7 @@ export function SalesRepCard({ rep }: { rep: SalesRep }): JSX.Element {
         </div>
 
         {leads.length === 0 ? (
-          <p className="text-xs text-muted dark:text-slate-400">No claimed leads.</p>
+          <p className="text-xs text-muted dark:text-slate-400">No leads assigned.</p>
         ) : (
           <div className="space-y-1">
             <label className="flex items-center gap-2 text-xs text-muted dark:text-slate-400">

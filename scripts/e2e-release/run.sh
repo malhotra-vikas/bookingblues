@@ -5,7 +5,7 @@
 #   scripts/e2e-release/run.sh          run everything, stop servers afterwards
 #   scripts/e2e-release/run.sh --keep   leave API :3001 + stripe listen up (for poking around)
 #
-# Local Supabase + Stripe TEST mode + real OpenAI. No prod, no real SMS/email/Slack/charges.
+# Local Supabase + Stripe TEST mode + real OpenAI. No prod, no real SMS/email/charges.
 
 set -uo pipefail
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"

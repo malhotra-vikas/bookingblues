@@ -32,7 +32,7 @@ async function bootstrap(): Promise<void> {
   });
   app.useLogger(app.get(Logger));
 
-  // 1mb JSON cap: headroom over the 100kb default for large Stripe/Slack event
+  // 1mb JSON cap: headroom over the 100kb default for large Stripe event
   // payloads, without the old 8mb (sized for base64 resumes, which now upload as
   // multipart via multer) that let any public route make us buffer and parse
   // 8mb bodies. Works alongside `rawBody: true` (rawBody buffer preserved).

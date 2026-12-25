@@ -18,8 +18,9 @@ import {
 import { BookingsService } from '../appointments/bookings.service';
 import { IntakeAnswersService } from '../appointments/intake-answers.service';
 import { PaymentsService } from '../payments/payments.service';
-import { EscalationsService } from '../slack/escalations.service';
-import { HandoffNotifierService } from '../slack/handoff-notifier.service';
+import { EscalationsService } from '../handoffs/escalations.service';
+import { assistantDownEmailContent } from '../handoffs/handoff-emails';
+import { HandoffNotifierService } from '../handoffs/handoff-notifier.service';
 import { UsageService } from '../usage/usage.service';
 import {
   fetchCallerJobs,
@@ -405,8 +406,8 @@ export class AdvanceService {
     }
     } catch (err) {
       // The AI advance failed (e.g. OpenAI outage / quota / timeout). Never leave
-      // the caller in silence: send one fallback SMS and alert the team in the
-      // #convos thread to follow up manually. Then swallow — we've handled it.
+      // the caller in silence: send one fallback SMS and email the operator
+      // and the admins to follow up. Then swallow — we've handled it.
       await this.handleAdvanceFailure(operator, conversation, callerPhoneE164, err);
     } finally {
       // Release the cross-replica lock. Best-effort — if this fails the
@@ -423,9 +424,8 @@ export class AdvanceService {
   /**
    * Graceful degradation when the AI advance throws: send the caller a single
    * fallback SMS (deduped on a stable marker so an outage doesn't spam them) and
-   * post an alert into the conversation's #convos thread so a human follows up.
-   * Each sub-step is independently guarded — a Slack failure must not block the
-   * SMS, and vice-versa.
+   * email the operator and the admins so somebody follows up. Each sub-step is
+   * independently guarded: a failed SMS must not block the emails.
    */
   private async handleAdvanceFailure(
     operator: OperatorRow,
@@ -436,7 +436,7 @@ export class AdvanceService {
     const reason = err instanceof Error ? err.message : String(err);
     this.logger.error(
       { operatorId: operator.id, conversationId: conversation.id, err: reason },
-      'advance failed — sending caller fallback SMS + #convos alert',
+      'advance failed — sending caller fallback SMS + alert emails',
     );
 
     const alreadyHandled = await this.aiFallbackAlreadySent(conversation.id);
@@ -459,26 +459,19 @@ export class AdvanceService {
         }
       }
 
-      try {
-        await this.escalations.postConversationThreadAlert({
-          operator,
-          conversation,
-          text:
-            `:rotating_light: *AI failed to respond — please follow up with this caller.* ` +
-            `A fallback text was sent. Error: \`${reason.slice(0, 160)}\``,
-        });
-      } catch (slackErr) {
-        this.logger.error(
-          { conversationId: conversation.id, err: (slackErr as Error).message },
-          'advance-failure Slack alert failed',
-        );
-      }
+      await this.handoffNotifier.notify({
+        operator,
+        conversationId: conversation.id,
+        callerPhoneE164,
+        callerWasTold: aiUnavailableFallbackSms(operator.business_name),
+        content: assistantDownEmailContent(reason),
+      });
     }
   }
 
   /**
    * Has the AI-unavailable fallback already been sent on this conversation?
-   * Dedupes both the caller SMS and the #convos alert so repeated caller turns
+   * Dedupes both the caller SMS and the alert emails so repeated caller turns
    * during an outage produce one fallback + one alert, not a storm.
    */
   private async aiFallbackAlreadySent(conversationId: string): Promise<boolean> {
@@ -721,15 +714,6 @@ export class AdvanceService {
       body: 'sid' in send ? body : `[skipped: ${send.skipped}] ${body}`,
       ...('sid' in send ? { twilioMessageSid: send.sid } : {}),
     });
-    // Mirror into the Slack thread if a human resumed an open escalation.
-    // No-op when there's no open escalation or no Slack thread.
-    if ('sid' in send) {
-      await this.escalations.echoBotReplyToOpenEscalation({
-        conversationId,
-        text: body,
-        twilioMessageSid: send.sid,
-      });
-    }
   }
 }
 

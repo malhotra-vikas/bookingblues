@@ -385,10 +385,6 @@ await stage('5. real AI conversation (OpenAI) → booking with intake answers', 
   check(!/metformin|1955/i.test(ev?.body?.summary ?? ''), 'calendar event TITLE has no health data', ev?.body?.summary);
   const conf = emailsTo(S.email).find((e) => /metformin/i.test(e.body?.html ?? ''));
   check(conf, 'operator booking email includes the intake answers');
-  const slackLeak = captured('slack').filter((c) => /metformin|1955|lisinopril/i.test(JSON.stringify(c.body)));
-  check(slackLeak.length === 0, 'no health data posted to Slack', `${slackLeak.length} Slack posts contain it`);
-  const convoThreads = captured('slack').filter((c) => JSON.stringify(c.body ?? '').includes('C_E2E_CONVOS') && JSON.stringify(c.body).includes(S.maria.slice(-4)));
-  check(convoThreads.length === 0, 'no #convos monitoring thread for insurance conversations');
 });
 
 await stage('6. operator view (dashboard API)', async () => {

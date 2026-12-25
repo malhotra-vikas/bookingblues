@@ -1,5 +1,6 @@
 import Link from 'next/link';
 
+import { HandoffActions } from '../../../../components/dashboard/HandoffActions';
 import { ApiError, apiAsUser } from '../../../../lib/api';
 
 interface Conversation {
@@ -72,6 +73,13 @@ export default async function ConversationDetailPage({
               <p className="mt-3 text-sm text-ink">{data.conversation.summary}</p>
             ) : null}
           </header>
+
+          {data.conversation.status === 'escalated' ? (
+            <HandoffActions
+              conversationId={data.conversation.id}
+              callerPhone={data.conversation.caller_phone_e164}
+            />
+          ) : null}
 
           <section className="space-y-3">
             <h2 className="text-sm font-semibold text-ink">Messages</h2>

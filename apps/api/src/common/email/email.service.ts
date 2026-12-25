@@ -34,8 +34,7 @@ type SendResult = SendOk | SendSkipped;
 
 /**
  * Thin Resend REST wrapper. We don't pull in the `resend` npm package —
- * the API is one POST and SlackApiClient already established the
- * fetch-against-REST pattern, so consistency wins over the SDK ergonomics.
+ * the API is one POST.
  *
  * Constructor-tolerant in dev: if RESEND_API_KEY or EMAIL_FROM is missing,
  * `send` returns `{delivered:false}` so callers can fire-and-forget without

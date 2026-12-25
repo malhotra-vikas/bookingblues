@@ -6,16 +6,10 @@ import { useRouter } from 'next/navigation';
 import { publicEnv } from '../../lib/env';
 import { getSupabaseBrowserClient } from '../../lib/supabase/browser';
 
-/**
- * Admin form to promote a user to the 'sales' role and link their Slack ID
- * (#4). The Slack ID must match what the #bb-leads "Claim" button records
- * (lead_claims.claimed_by_slack_user_id) so the rep's claimed leads resolve.
- */
+/** Admin form to give a user the 'sales' role (#4). */
 export function PromoteSalesForm(): JSX.Element {
   const router = useRouter();
   const [email, setEmail] = useState('');
-  const [slackUserId, setSlackUserId] = useState('');
-  const [slackUsername, setSlackUsername] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(null);
@@ -37,8 +31,6 @@ export function PromoteSalesForm(): JSX.Element {
         },
         body: JSON.stringify({
           user_email: email.trim().toLowerCase(),
-          slack_user_id: slackUserId.trim(),
-          ...(slackUsername.trim() ? { slack_username: slackUsername.trim() } : {}),
         }),
       });
       if (!res.ok) {
@@ -47,8 +39,6 @@ export function PromoteSalesForm(): JSX.Element {
       }
       setOk(`Promoted ${email.trim().toLowerCase()} to sales.`);
       setEmail('');
-      setSlackUserId('');
-      setSlackUsername('');
       router.refresh(); // re-fetch the rep list on the server component
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong');
@@ -61,9 +51,6 @@ export function PromoteSalesForm(): JSX.Element {
     <form onSubmit={submit} className="max-w-md space-y-4 rounded-lg border border-slate-200 bg-white p-5">
       <Field id="email" label="User email" type="email" value={email} onChange={setEmail} required
         hint="The user must already have a Randy's Wrench account (signed up)." />
-      <Field id="slack_user_id" label="Slack user ID" value={slackUserId} onChange={setSlackUserId} required
-        hint="Their Slack member ID (e.g. U0123ABCD) — must match #bb-leads claims." />
-      <Field id="slack_username" label="Slack username (optional)" value={slackUsername} onChange={setSlackUsername} />
       {error ? (
         <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>
       ) : null}

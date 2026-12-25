@@ -5,7 +5,7 @@ Randy's Wrench is a fresh start, not a rename of the running KeeprSteady service
 KeeprSteady is then switched off, with `keeprsteady.com` redirecting for a while.
 
 The code is on branch `rebrand-randyswrench`: new name, domain, logo and colors, trades
-only, Solo as the only plan (ADR 0012). It includes and replaces `rebrand-bookingblues`
+only, Solo as the only plan (ADR 0012), no Slack (ADR 0013). It includes and replaces `rebrand-bookingblues`
 (PR #23). Do not merge that one.
 
 **Do not merge this branch into `main` while KeeprSteady is running.** `main` deploys the
@@ -17,7 +17,7 @@ both can run side by side and nothing has to be switched in one sitting.
 | Where | Value |
 |---|---|
 | Display name | `Randy's Wrench`, always a straight apostrophe. A curly one (’) pushes an SMS out of GSM-7 into UCS-2, which cuts a segment from 160 to 70 characters. |
-| Domain, handles, Slack bot name | `randyswrench` |
+| Domain, handles | `randyswrench` |
 | Stripe statement descriptor | `RANDYS WRENCH` (Stripe rejects apostrophes) |
 | Stripe shortened descriptor (card prefix) | 10 characters at most, e.g. `RANDYSWRCH` |
 | Legal entity | Malhotra Consultants LLC, unless a separate company is formed (see Twilio below) |
@@ -41,14 +41,14 @@ calendar UID, committed migrations, and dated history docs.
 - [ ] **randyswrench.com** bought, DNS on Cloudflare.
 - [ ] **Mailboxes** `sales@`, `support@`, `apply@`. Use one of these to own the accounts
       below, not a personal or KeeprSteady address.
-- [ ] **Supabase**: new project. `supabase link`, then `supabase db push` (categories are
+- [ ] **Supabase**: new project. Never push this branch's migrations to the KeeprSteady
+      database: `20261225000001` drops columns it still uses. `supabase link`, then `supabase db push` (categories are
       seeded by a migration). Custom SMTP through Resend, templates from
       `docs/SUPABASE_EMAIL_TEMPLATES.md`, Site URL `https://randyswrench.com`, redirect
       `https://randyswrench.com/**`. Make the first admin by setting
       `app_metadata.role = 'admin'` on the user (ADR 0009).
 - [ ] **Resend**: new account or team, `randyswrench.com` verified.
 - [ ] **OpenAI**: new project and key. **Sentry**: new projects (optional).
-- [ ] **Slack**: new app from `docs/slack-app-manifest.yaml`.
 - [ ] **Stripe**: new account, activated, with Connect turned on. See section 3.
 - [ ] **Twilio**: new account, upgraded from trial. See section 4.
 - [ ] **Google Cloud**: new project (production only, not named staging). See section 5.

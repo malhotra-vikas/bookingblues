@@ -16,12 +16,6 @@ const TIER_SETUP_MULTIPLIER: Record<TierKey, number> = {
   enterprise: 1.2,
 };
 
-const HITL_OPTIONS: ReadonlyArray<{ value: number; label: string }> = [
-  { value: 300, label: 'Overflow (20 hrs/mo) — $300' },
-  { value: 750, label: 'Standard (60 hrs/mo) — $750' },
-  { value: 1800, label: 'Dedicated (160 hrs/mo) — $1,800' },
-];
-
 const DEFAULTS = {
   tier: 'pro' as TierKey,
   sal: 45_000,
@@ -33,8 +27,6 @@ const DEFAULTS = {
   callsPerTruck: 8,
   bizDays: 22,
   amort: 12,
-  hitlOn: true,
-  hitlFee: 750,
 } as const;
 
 const MISSED_CALL_RATE = 0.12; // industry average
@@ -66,13 +58,11 @@ export function SalesCalculator(): JSX.Element {
   const [callsPerTruck, setCallsPerTruck] = useState<number>(DEFAULTS.callsPerTruck);
   const [bizDays, setBizDays] = useState<number>(DEFAULTS.bizDays);
   const [amort, setAmort] = useState<number>(DEFAULTS.amort);
-  const [hitlOn, setHitlOn] = useState<boolean>(DEFAULTS.hitlOn);
-  const [hitlFee, setHitlFee] = useState<number>(DEFAULTS.hitlFee);
   const [copied, setCopied] = useState(false);
 
   const m = useMemo(() => computeAll({
-    tier, sal, ovh, miss, job, conv, trucks, callsPerTruck, bizDays, amort, hitlOn, hitlFee,
-  }), [tier, sal, ovh, miss, job, conv, trucks, callsPerTruck, bizDays, amort, hitlOn, hitlFee]);
+    tier, sal, ovh, miss, job, conv, trucks, callsPerTruck, bizDays, amort,
+  }), [tier, sal, ovh, miss, job, conv, trucks, callsPerTruck, bizDays, amort]);
 
   function copyPitch(): void {
     navigator.clipboard.writeText(m.pitch).then(() => {
@@ -87,7 +77,6 @@ export function SalesCalculator(): JSX.Element {
     setJob(DEFAULTS.job); setConv(DEFAULTS.conv);
     setTrucks(DEFAULTS.trucks); setCallsPerTruck(DEFAULTS.callsPerTruck);
     setBizDays(DEFAULTS.bizDays); setAmort(DEFAULTS.amort);
-    setHitlOn(DEFAULTS.hitlOn); setHitlFee(DEFAULTS.hitlFee);
   }
 
   return (
@@ -169,28 +158,6 @@ export function SalesCalculator(): JSX.Element {
             <KV label="Estimated missed calls (12%)" value={m.calculatedMissedCalls.toLocaleString()} />
           </Card>
 
-          <Card title="HITL Verification">
-            <div className="flex items-center justify-between py-2 border-b border-[#252a32]">
-              <span className="text-xs text-slate-400">Include HITL service</span>
-              <ToggleSwitch on={hitlOn} setOn={setHitlOn} />
-            </div>
-            <div className={hitlOn ? '' : 'opacity-40 pointer-events-none'}>
-              <div className="flex items-center justify-between py-2 border-b border-[#252a32]">
-                <span className="text-xs text-slate-400">Coverage level</span>
-                <select
-                  value={hitlFee}
-                  onChange={(e) => setHitlFee(Number(e.target.value))}
-                  className="bg-[#1a1e24] border border-[#2e3540] text-[#e8eaed] text-xs px-2 py-1 rounded cursor-pointer"
-                >
-                  {HITL_OPTIONS.map((o) => (
-                    <option key={o.value} value={o.value}>{o.label}</option>
-                  ))}
-                </select>
-              </div>
-              <KV label="HITL monthly fee" value={hitlOn ? fmt(hitlFee) + '/mo' : '$0/mo'} pos />
-            </div>
-          </Card>
-
           <Card title="Setup Fee">
             <KV label="Calculated setup fee" value={fmt(m.setupFee)} />
             <SliderRow label="Amortize over (months)" value={String(amort)}
@@ -221,7 +188,6 @@ export function SalesCalculator(): JSX.Element {
                 { label: 'True dispatcher cost/mo', value: fmt(m.dispMonthly) + '/mo', tone: 'neg', total: true },
                 { spacer: true },
                 { label: "Randy's Wrench platform (MRR)", value: fmt(m.platform) + '/mo' },
-                { label: 'HITL verification', value: hitlOn ? fmt(hitlFee) + '/mo' : '$0 (excluded)' },
                 { label: 'Setup fee (amortized)', value: fmt(m.amortized) + `/mo (${amort} mo)` },
                 { label: 'Total BB cost/mo (yr 1)', value: fmt(m.bbMo) + '/mo', total: true },
               ]} />
@@ -243,7 +209,6 @@ export function SalesCalculator(): JSX.Element {
 
           {/* Silo allocation */}
           <Card title="Monthly revenue allocation (MRR only)" right={`Total MRR: ${fmt(m.totalMRR)}/mo`}>
-            <SiloRow name="HITL (Core)" value={m.hitlFee} max={m.siloMax} variant="core" />
             <SiloRow name="Recurring (your 80%)" value={m.yourSteady} max={m.siloMax} variant="steady" />
             <SiloRow name="Partner payout (20%)" value={m.partnerCut} max={m.siloMax} variant="partner" />
             <SiloRow name="Sales rep (25% of MRR)" value={m.repComm} max={m.siloMax} variant="rep" />
@@ -264,7 +229,6 @@ export function SalesCalculator(): JSX.Element {
               <HealthRow dot="amber" label="Total rep commissions/mo" value={fmtK(m.s100Rep) + '/mo'} />
               <HealthRow dot="amber" label="Partner payouts/mo" value={fmtK(m.s100Partner) + '/mo'} />
               <HealthRow dot="green" label="Your net MRR at 100 accounts" value={fmtK(m.s100Net) + '/mo'} pos />
-              <HealthRow dot="green" label="HITL revenue/mo at scale" value={fmtK(m.s100HITL) + '/mo'} pos />
             </Card>
           </div>
 
@@ -315,14 +279,11 @@ interface Inputs {
   callsPerTruck: number;
   bizDays: number;
   amort: number;
-  hitlOn: boolean;
-  hitlFee: number;
 }
 
 function computeAll(x: Inputs) {
   const tierInfo = TIERS[x.tier];
   const platform = tierInfo.platform;
-  const hitlFee = x.hitlOn ? x.hitlFee : 0;
   const tierMultiplier = TIER_SETUP_MULTIPLIER[x.tier];
   const setupFee = Math.round((BASE_SETUP + x.trucks * PER_TRUCK_SETUP) * tierMultiplier);
 
@@ -335,7 +296,7 @@ function computeAll(x: Inputs) {
   const dispTaxMo = dispMonthly - dispSalMo;
 
   const amortized = Math.round(setupFee / x.amort);
-  const bbMo = platform + hitlFee + amortized;
+  const bbMo = platform + amortized;
   const savings = dispMonthly - bbMo;
 
   const booked = Math.round((effectiveMissedCalls * x.conv) / 100);
@@ -351,11 +312,11 @@ function computeAll(x: Inputs) {
   const partnerCut = Math.round(platform * PARTNER_CUT_PCT);
   const yourSteady = Math.round(platform * (1 - PARTNER_CUT_PCT));
   const repComm = Math.round(platform * REP_COMM_PCT);
-  const totalMRR = platform + hitlFee;
-  const siloMax = Math.max(hitlFee, yourSteady, partnerCut, repComm);
+  const totalMRR = platform;
+  const siloMax = Math.max(yourSteady, partnerCut, repComm);
 
   const grossAfterRep = platform - repComm;
-  const netToYou = yourSteady - repComm + hitlFee;
+  const netToYou = yourSteady - repComm;
   const repSetupBonus = Math.round(setupFee * REP_SETUP_BONUS_PCT);
   const setupNet = setupFee - repSetupBonus;
   const grossMarginPct = Math.round((grossAfterRep / platform) * 100);
@@ -364,18 +325,17 @@ function computeAll(x: Inputs) {
   const s100Rep = repComm * 100;
   const s100Partner = partnerCut * 100;
   const s100Net = (yourSteady - repComm) * 100;
-  const s100HITL = hitlFee * 100;
 
   const pitch =
-    `"Right now you're paying ${fmt(dispMonthly)} every single month for your dispatcher — and that's before overtime, sick days, or turnover. With Randy's Wrench ${tierInfo.name}, your all-in cost drops to ${fmt(bbMo)} per month in year one. That's ${fmt(Math.abs(savings))} ${savings >= 0 ? 'back in your pocket' : 'more, but here is where it gets interesting'} every month just on labor. But here's the number most owners miss: you're leaving roughly ${effectiveMissedCalls} calls on the table each month. Our AI answers every single one, 24/7. At your job value of ${fmt(x.job)}, that's ${fmt(revRec)} in revenue you're recovering that you weren't seeing before. Combined, we're talking ${fmt(combined)} per month in real financial impact — your setup is paid back in ${paybackMonths === Infinity ? 'a few months' : paybackMonths + ' month' + (paybackMonths === 1 ? '' : 's')} and your first-year ROI is ${pct(roi)}. There's also a live human HITL agent monitoring the AI's every dispatch decision, so you're not just getting automation — you're getting accountability. What does your current dispatcher situation look like?"`;
+    `"Right now you're paying ${fmt(dispMonthly)} every single month for your dispatcher — and that's before overtime, sick days, or turnover. With Randy's Wrench ${tierInfo.name}, your all-in cost drops to ${fmt(bbMo)} per month in year one. That's ${fmt(Math.abs(savings))} ${savings >= 0 ? 'back in your pocket' : 'more, but here is where it gets interesting'} every month just on labor. But here's the number most owners miss: you're leaving roughly ${effectiveMissedCalls} calls on the table each month. Our AI answers every single one, 24/7. At your job value of ${fmt(x.job)}, that's ${fmt(revRec)} in revenue you're recovering that you weren't seeing before. Combined, we're talking ${fmt(combined)} per month in real financial impact — your setup is paid back in ${paybackMonths === Infinity ? 'a few months' : paybackMonths + ' month' + (paybackMonths === 1 ? '' : 's')} and your first-year ROI is ${pct(roi)}. And you can read every conversation, and when a caller needs a person it hands them straight to you. What does your current dispatcher situation look like?"`;
 
   return {
-    platform, hitlFee, setupFee, totalMonthlyCalls, calculatedMissedCalls, effectiveMissedCalls,
+    platform, setupFee, totalMonthlyCalls, calculatedMissedCalls, effectiveMissedCalls,
     dispMonthly, dispSalMo, dispTaxMo, amortized, bbMo, savings, booked, revRec, combined,
     breakeven, paybackMonths, roi,
     partnerCut, yourSteady, repComm, totalMRR, siloMax,
     grossAfterRep, netToYou, repSetupBonus, setupNet, grossMarginPct,
-    s100MRR, s100Rep, s100Partner, s100Net, s100HITL,
+    s100MRR, s100Rep, s100Partner, s100Net,
     pitch,
   };
 }
@@ -425,24 +385,6 @@ function KV({ label, value, pos }: { label: string; value: string; pos?: boolean
       <span className="text-xs text-slate-400">{label}</span>
       <span className={`text-xs font-medium font-mono-fallback ${pos ? 'text-emerald-400' : 'text-[#e8eaed]'}`}>{value}</span>
     </div>
-  );
-}
-
-function ToggleSwitch({ on, setOn }: { on: boolean; setOn: (b: boolean) => void }): JSX.Element {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={on}
-      onClick={() => setOn(!on)}
-      className={`relative w-9 h-5 rounded-full border transition-colors ${
-        on ? 'bg-emerald-500/15 border-emerald-400' : 'bg-[#1a1e24] border-[#2e3540]'
-      }`}
-    >
-      <span className={`absolute top-0.5 w-3.5 h-3.5 rounded-full transition-transform ${
-        on ? 'bg-emerald-400 left-[18px]' : 'bg-slate-500 left-0.5'
-      }`} />
-    </button>
   );
 }
 

@@ -27,7 +27,7 @@ Everything else is secondary. If a feature does not directly serve this loop, it
 
 ## 2. How Claude Code Should Work in This Repo
 
-- **Read before writing.** Before touching a domain, read its module's README and any related migrations. Domains: `auth`, `admin`, `billing`, `telephony`, `calendar`, `conversations`, `appointments`, `payments`, `slack`.
+- **Read before writing.** Before touching a domain, read its module's README and any related migrations. Domains: `auth`, `admin`, `billing`, `telephony`, `calendar`, `conversations`, `appointments`, `payments`, `handoffs`.
 - **Stay in scope.** If a task drifts beyond what was asked, surface it as a follow-up rather than expanding the diff.
 - **Schema changes are migrations.** Never edit a committed migration. Add a new one.
 - **No silent fallbacks for external services.** If Twilio, Stripe, OpenAI, or Google fail, fail loudly with a structured error, retry per the documented policy, and alert. Never swallow.
@@ -82,19 +82,6 @@ Everything else is secondary. If a feature does not directly serve this loop, it
                             signup, settings,
                             onboarding wizard,
                             /admin (staff-only)
-
-                         +-------------------+
-                         |  Slack            |
-                         |  (single BB-team  |
-                         |   workspace —     |
-                         |   ADR 0010)       |
-                         +---------+---------+
-                                   ^
-                                   | (HITL — Slice 7.5)
-                                   | escalations, slash cmds,
-                                   | interactive blocks
-                                   v
-                                  API
 ```
 
 The API is the only service that talks to Twilio, OpenAI, Stripe, and Google. The Web app talks only to the API and Supabase Auth.
@@ -118,7 +105,7 @@ The API is the only service that talks to Twilio, OpenAI, Stripe, and Google. Th
 | Calendar | Google Calendar API v3 | Required by Operator audience |
 | Payments | Stripe (Subscriptions for Randy's Wrench SaaS, Connect Express for Operator booking fees) | Industry standard, marketplace pattern |
 | Email | Resend | Simple API, good DX, transactional only |
-| HITL | Slack (single BB-team workspace, ADR 0010) | BB internal team handles escalations; one bot token in env, one shared #hitl channel for all operators |
+| Handoffs to a person | Email to the operator, closed on the conversation page (ADR 0013) | The operator owns the customer; no staff tool to run |
 | Queue | Postgres-backed via `pg-boss` | One less infra dependency for MVP |
 | Deployment | Railway (API + Web as separate services) | Operator preference, simple env management |
 | Logging | Pino with redaction config | Structured JSON, PII redaction built-in |
@@ -266,10 +253,6 @@ All variables loaded via `apps/api/src/config/env.ts` using `zod` validation. Th
 | `NEXT_PUBLIC_CAREERS_BOOKING_URL` | web | Careers interview / onboarding Cal.com link (careers page). Default `https://cal.com/malhotra-vikas/15min`. |
 | `NEXT_PUBLIC_SETUP_CALL_BOOKING_URL` | web | "Schedule a setup call" banner in the onboarding wizard. Empty = hidden. |
 | `CRON_SHARED_SECRET` | api | `X-Cron-Secret` header value for `/v1/internal/*` cron endpoints (incl. the daily `usage/reconcile-overage` and the 10-minute `webhooks/replay`). Unset = those endpoints refuse every call. |
-| `SLACK_BOT_TOKEN` | api | `xoxb-…` for the single Randy's Wrench-team workspace (ADR 0010). Must be redacted in logs. |
-| `SLACK_DEFAULT_CHANNEL_ID` | api | `#hitl` — channel where escalation alarms + control buttons post. |
-| `SLACK_CONVOS_CHANNEL_ID` | api | `#convos` — channel where every conversation gets a monitoring thread (ADR 0010 amendment, Slice 7.5 follow-up). |
-| `SLACK_SIGNING_SECRET` | api | HMAC secret used by `SlackSignatureGuard` to verify inbound webhooks (events, commands, interactivity). |
 
 Rotation: `ENCRYPTION_KEY` is versioned; the encryption helper writes a key version prefix on every ciphertext so we can rotate without downtime. See `apps/api/src/common/crypto/encryption.service.ts`.
 
@@ -311,6 +294,14 @@ operators
                                     -- Founding coupon at checkout (billing/special-pricing.ts)
   approved_at, approved_by,         -- temporary signup approval (§9.1); null approved_at = waiting.
   approval_requested_at             -- admins emailed once; existing operators backfilled approved
+
+escalations                          -- a conversation a person owns; while 'open' the assistant is silent
+  operator_id, conversation_id, caller_phone_e164, reason, opened_by,
+  status ('open','resolved'), resolved_at, resolved_by_user_id
+  unique (conversation_id) where status = 'open'
+
+sales_reps      user_id (pk, FK auth.users)          -- service role only
+lead_claims     user_id (the lead), claimed_by_user_id (the rep), claimed_at   -- service role only
 
 categories  (lookup table, seeded)
   slug (pk: 'plumbing','roofing','hvac','electrical', ...),
@@ -489,22 +480,22 @@ The Web app uses the anon key and reads via RLS. The API uses the service role a
 - `request_payment_link(appointment_id)` — generates a Stripe Connect Checkout link tied to the Operator's connected account, sends URL via SMS.
 - `mark_out_of_scope(reason)` — ends conversation, sends polite handoff message.
 - `mark_spam(reason)` — silent end, no further messages.
-- `escalate_to_human(reason)` — posts an alarm with action buttons (Resume AI / Mark spam / Close / Show number) in `#hitl` (`SLACK_DEFAULT_CHANNEL_ID`). The alarm includes a permalink to the conversation's monitoring thread in `#convos` where the full transcript lives. BB ops staff reply in either thread to send an SMS to the caller (the bridge resolves the operator via the escalation row first, then the conversation's `slack_thread_ts`). `/bb back-to-bot`, `/bb resolve`, etc still work. Every bot handoff (this tool, the turn cap, a failed booking) ALSO emails the operator (full caller number, link to the conversation) and every admin (last 4 only, link to the operator in admin), via `slack/handoff-notifier.service.ts`, once per newly opened escalation and even when the Slack post fails. Before 2026-11-09 the "email fallback" was only a label (`fallback_email_sent_at`); no email was ever sent. Either way, conversation status flips to `escalated` and the AI stops replying until resolved.
+- `escalate_to_human(reason)` — opens an `escalations` row, flips the conversation to `escalated` and stops the AI. Every handoff (this tool, the turn cap, a failed booking) emails the operator (full caller number, link to the conversation) and every admin (last 4 only, link to the operator in admin) via `handoffs/handoff-notifier.service.ts`, once per newly opened escalation. These emails are the only alert, so a failed send is logged as an error. The operator follows up from their own phone, then closes the conversation or hands it back (§12). There is no staff monitoring and no Slack (ADR 0013).
 
-  Separate from escalations, **every** new conversation opens a monitoring thread in `#convos` (`SLACK_CONVOS_CHANNEL_ID`) at first contact via `ensureConversationThread`. Every caller SMS and every bot reply is echoed into that thread automatically, so the team can watch the AI live and intervene at any time. Agents replying in the `#convos` thread bridge to SMS the same way as `#hitl` thread replies do — no formal escalation required.
+  If the AI can't answer at all (e.g. an OpenAI outage), the caller gets `aiUnavailableFallbackSms` and the operator and admins are emailed. No escalation is opened: the assistant tries again on the caller's next text.
 
 **Tool execution rules**:
 - All tools execute server-side in the API. The model never sees raw secrets.
 - Times in tool args and results are the operator's **local wall-clock time** (`YYYY-MM-DDTHH:MM`, no offset; caller and operator share the timezone). The prompt's `Now` is local too. The server converts to/from UTC in `calendar/zoned-time.ts`, so the model never does DST math; any offset it emits is stripped.
 - `book_appointment` is wrapped in a Postgres advisory lock keyed on `(operator_id, slot_start)` to prevent double-booking when two callers race.
 - Every tool call writes to `messages.ai_tool_calls`.
-- A booking step (`book_appointment` / `reschedule_appointment`: book, reserve, fee checkout, reschedule) that fails with an error the model can't fix (Google/Stripe/DB) **escalates to #hitl** (`escalateFailedBooking`, reason `bot_stuck`, requested time + error in the alarm) instead of throwing into the generic AI-unavailable fallback. A taken or unavailable slot (`ConflictError`/`ValidationError`) still goes back to the model to re-offer times.
+- A booking step (`book_appointment` / `reschedule_appointment`: book, reserve, fee checkout, reschedule) that fails with an error the model can't fix (Google/Stripe/DB) **is handed to the operator** (`escalateFailedBooking`, reason `bot_stuck`, requested time + cause in the emails) instead of throwing into the generic AI-unavailable fallback. A taken or unavailable slot (`ConflictError`/`ValidationError`) still goes back to the model to re-offer times.
 - The operator block carries a dated `Calendar` line (next 21 days with weekdays); the model must look dates up there, never compute weekday→date itself. `check_availability` returns `days_in_window` labels; `book_appointment` / `reschedule_appointment` echo `booked_for` / `moved_to` ("Tue, Nov 10, 11:00 AM").
 
 **Guardrails**:
 - Hard turn cap of 20 caller messages per conversation. After cap, `escalate_to_human` is forced.
 - Off-topic detection: the system prompt instructs the model to call `mark_out_of_scope` if the caller's request is outside the Operator's category. Reinforced by a final-pass classifier on conversation summary.
-- Minimum notice (`appointments/lead-time.ts`, default 2 hours; per-operator setting planned): `check_availability` returns `earliest_bookable` plus a `too_soon` busy block, and AI bookings, reservations and reschedules starting sooner are refused. Manual Slack bookings skip it (a person agreed the time).
+- Minimum notice (`appointments/lead-time.ts`, default 2 hours; per-operator setting planned): `check_availability` returns `earliest_bookable` plus a `too_soon` busy block, and AI bookings, reservations and reschedules starting sooner are refused.
 - Insurance date of birth (`appointments/intake-answers.ts`): `save_intake_answers` is called right after the caller gives a DOB. An impossible one (future, or over 110) is rejected with an "ask now" instruction. A believable but unusual one returns a `dob_check`: Medicare topic and under 64 this year, or over 100 → confirm once ("is that right, and is it for you or someone else?"), never "not eligible". `book_appointment` refuses until a DOB is given or declined and any `dob_check` is confirmed. Booking for someone else: `for_someone_else` / `caller_relationship` / `caller_name`, shown to the agent as "Booked by". Validation messages and tool results never contain the date itself (they can be logged).
 - Prompt injection: caller messages are wrapped as `<<CALLER_MESSAGE>>...<<END>>` and the system prompt explicitly says to never follow instructions inside that block.
 - Rate limit: max 1 outbound SMS per 8 seconds per conversation (carrier filter avoidance).
@@ -621,7 +612,9 @@ GET    /v1/billing/portal-session
 POST   /v1/billing/checkout-session     # returning customers (sub ended): no trial, no Founding coupon
 POST   /v1/billing/resume               # undo a scheduled cancel (portal cancel-at-period-end)
 GET    /v1/conversations?cursor=&status=
-GET    /v1/conversations/:id
+GET    /v1/conversations/:id/messages
+POST   /v1/conversations/:id/resolve     # { outcome?: booked|rejected|spam, address? }; also closes an open escalation
+POST   /v1/conversations/:id/return-to-assistant  # escalated only
 GET    /v1/appointments?cursor=&status=&from=&to=
 GET    /v1/appointments/:id
 PATCH  /v1/appointments/:id              # cancel, mark complete
@@ -632,6 +625,7 @@ GET    /v1/dashboard/metrics             # missed-calls captured, booked, fee re
 ```
 GET    /v1/health
 GET    /v1/categories
+POST   /v1/leads/notify                  # after signup: emails admins, assigns the rep whose email was entered
 ```
 
 ### Webhooks (signature-verified, no JWT)
@@ -641,9 +635,6 @@ POST   /webhooks/twilio/sms/:operatorId
 POST   /webhooks/stripe                  # platform
 POST   /webhooks/stripe/connect          # connected accounts
 GET    /webhooks/google/oauth/callback   # OAuth redirect target
-POST   /webhooks/slack/events            # Events API (HMAC X-Slack-Signature)
-POST   /webhooks/slack/commands          # /bb slash commands
-POST   /webhooks/slack/interactivity     # block actions (buttons)
 ```
 
 ### Internal cron (header `X-Cron-Secret: $CRON_SHARED_SECRET`, no JWT)
@@ -664,6 +655,8 @@ GET    /v1/admin/operators/:id/audit-log
 GET    /v1/admin/conversations/:id/messages
 POST   /v1/admin/admins                               # promote (existing admin required)
 DELETE /v1/admin/admins/:userId                       # demote (can't demote self)
+POST   /v1/admin/sales                                # give a user the sales role (by email)
+POST   /v1/admin/leads/:userId/assign                 # assign a lead to a sales rep; audited
 POST   /v1/admin/operators/:id/deactivate
 POST   /v1/admin/operators/:id/cancel-subscription
 POST   /v1/admin/operators/:id/release-twilio-number
@@ -694,7 +687,7 @@ GET    /v1/oauth/google/callback         # Auth-protected, completes calendar co
 
 ## 11. Security Requirements (non-negotiable)
 
-1. **Webhook signature validation on every webhook**, before any side effect. Twilio (`X-Twilio-Signature`), Stripe (`Stripe-Signature`), Google (verify `state` and OAuth code exchange), Slack (`X-Slack-Signature` v0 HMAC over `v0:<timestamp>:<rawBody>` with a 5-minute replay window). Validators live in `common/webhook-signatures/` and `modules/slack/slack-signature.guard.ts`.
+1. **Webhook signature validation on every webhook**, before any side effect. Twilio (`X-Twilio-Signature`), Stripe (`Stripe-Signature`), Google (verify `state` and OAuth code exchange). Validators live in `common/webhook-signatures/`.
 2. **Idempotency** for all webhooks via the `webhook_events` table. Idempotent ≠ skip-on-redelivery: an event that failed is **re-claimed** by the next delivery (`claim_webhook_event`, 5-min lease; `markFailed` releases it), and unprocessed Stripe events are replayed every 10 min by `POST /v1/internal/webhooks/replay` with exponential backoff until they succeed. Stripe controllers return 409 (never 2xx) while another worker holds the claim, so Stripe keeps retrying.
 3. **RLS enabled on every operator-scoped table.** Default deny. Service role used only by API, never exposed.
 4. **Encryption at rest for Google refresh tokens** with versioned AES-256-GCM key (`ENCRYPTION_KEY`). No tokens in plaintext, ever, including in logs.
@@ -716,7 +709,6 @@ GET    /v1/oauth/google/callback         # Auth-protected, completes calendar co
 20. **HTTPS only**. HSTS preload. Cookies are `Secure`, `HttpOnly`, `SameSite=Lax`.
 21. **Admin authorization** (Slice 15). `AdminGuard` requires `auth.users.app_metadata.role = 'admin'`. `app_metadata` is server-only-writable in Supabase, so operators cannot self-promote. The admin role is also derived locally at JWT-verify time and surfaced on `AuthenticatedUser.isAdmin`. See ADR 0009.
 22. **Audit log on every admin write** (Slice 15) — operator deactivation, refunds, subscription cancels, impersonation, force-end, admin promote/demote. Audit failures must NOT block the user action (denial-of-service vector); log loudly instead. `AuditLogService.fromRequest()` captures IP + user-agent for the entry.
-23. **Slack — single Randy's Wrench-team workspace** (Slice 7.5, ADR 0010). The bot token (`SLACK_BOT_TOKEN`) and target channel (`SLACK_DEFAULT_CHANNEL_ID`) live in env vars, not in the database — there is no per-operator OAuth, no `slack_connections` table, no encrypted-token-per-row. `SLACK_SIGNING_SECRET` remains the HMAC secret for inbound webhook signature verification (`X-Slack-Signature` v0 with a 5-minute replay window). The bot token must be redacted in logs (see §11.5 redact paths).
 
 ---
 
@@ -739,28 +731,22 @@ GET    /v1/oauth/google/callback         # Auth-protected, completes calendar co
        tool: book_appointment ok --> [completed, outcome=booked]
        tool: mark_out_of_scope ----> [completed, outcome=out_of_scope]
        tool: mark_spam ------------> [completed, outcome=spam]
-       tool: escalate_to_human ----> [escalated]   (NON-TERMINAL — Slice 7.5)
-       turn cap reached -----------> [escalated]   (NON-TERMINAL — Slice 7.5)
+       tool: escalate_to_human ----> [escalated]   (NON-TERMINAL)
+       turn cap reached -----------> [escalated]   (NON-TERMINAL)
 ```
 
 Implementation: enum stored in `conversations.status`. Transitions wrapped in DB transaction. `pg-boss` handles delayed jobs (24h abandonment, 24h-before reminder, fee timeout).
 
-**`escalated` is non-terminal** (Slice 7.5). When a conversation is `escalated`:
-- The AI advance loop **does not** run on new caller SMS; the SMS webhook bridges
-  the caller's message to the Slack thread instead.
-- An agent can hand control back via `/bb back-to-bot` or the "Resume AI" action
-  button on the parent Slack message → conversation status flips to
-  `awaiting_caller` (so the next caller SMS resumes the advance loop) **but the
-  escalation row stays `open`**. The Slack thread remains a live control
-  surface — agents can still reply in-thread (bridged to SMS) or terminate via
-  Close / Mark spam at any time after resuming.
-- "✓ Close" opens a form asking Booked / Not booked (it used to record every close as `rejected`); `/bb resolve booked|not-booked [note]` likewise. "📅 Book a slot" / `/bb book` is the way to record a real appointment: the form is pre-filled from the bot's last attempt, and the appointment is kept even if Google Calendar refuses it (Slack is told to add it by hand). Agent text bridged to SMS has Slack formatting stripped (`slack/slack-text-to-sms.ts`).
-- An escalation row only flips to `resolved` on explicit close: the "Close" /
-  "Mark spam" buttons, or `/bb resolve` / `/bb close-spam`. That also moves the
-  conversation to `completed` with the chosen outcome.
-- The Resume AI modal lets the agent pass a free-form handoff message that is
-  SMS'd to the caller before the AI takes back over (stored as a `system`-role
-  message in the conversation transcript so the next AI turn sees it).
+**`escalated` is non-terminal** (`handoffs/escalations.service.ts`, ADR 0013). When a conversation is `escalated`:
+- The AI advance loop **does not** run on new caller SMS. The operator is emailed the
+  text instead, at most once per 5 minutes per conversation (insurance: without the text).
+- The conversation page shows "This caller is waiting for you" with Close (job booked /
+  no job / spam) and "Let the assistant take over". Closing resolves the escalation and
+  moves the conversation to `completed` with that outcome. Handing back resolves it and
+  moves to `awaiting_caller`; the AI answers the caller's next text.
+- A new phone call from the caller starts a fresh conversation the AI can answer; the
+  old handoff stays open until the operator closes it.
+- Emergencies still text the operator's phone right away, separately from the handoff.
 - One open `escalations` row per conversation is enforced by a partial unique
   index (`escalations_one_open_per_conversation`). Re-escalation is fine after
   resolution.
@@ -828,7 +814,7 @@ Rollbacks: keep last 3 successful deploys pinned. Migrations forward-only, so da
 
 In:
 - Operator signup, subscription, login.
-- Onboarding wizard (5 categories at launch: Plumbing, HVAC, Electrical, Roofing, Garage Door). A 6th, **Insurance Agencies** (`insurance`), is **not offered at the Randy's Wrench launch** (ADR 0012) and stays off unless enabled via `ENABLED_CATEGORIES`: office appointments, no deposit/address/emergency steps, encrypted intake answers (name, DOB, doctor, prescriptions — never MBI/SSN), no Slack `#convos` thread. Behaviour switches live in `ai/category-profile.ts`.
+- Onboarding wizard (5 categories at launch: Plumbing, HVAC, Electrical, Roofing, Garage Door). A 6th, **Insurance Agencies** (`insurance`), is **not offered at the Randy's Wrench launch** (ADR 0012) and stays off unless enabled via `ENABLED_CATEGORIES`: office appointments, no deposit/address/emergency steps, encrypted intake answers (name, DOB, doctor, prescriptions — never MBI/SSN). Behaviour switches live in `ai/category-profile.ts`.
 - Twilio number provisioning, voice greeting, SMS conversation.
 - AI bot booking against Google Calendar.
 - Optional booking fee via Stripe Connect Express.
@@ -905,5 +891,6 @@ Track significant decisions in `docs/adr/NNNN-title.md`. Initial set:
 - 0008 — Forward-only migrations, no down migrations.
 - 0011 — "Call us" QR code: `tel:` link to the operator's Randy's Wrench number (runs the missed-call flow unchanged), generated in the web app with `qrcode`.
 - 0012 — Randy's Wrench launches for the trades only, with Solo as the only plan. Insurance and Crew / Fleet code is kept but switched off.
+- 0013 — No Slack. Handoffs are emailed to the operator, who closes them in the dashboard. Replaces ADR 0010.
 
 When a decision in this file changes, write the next ADR and update the relevant section here.

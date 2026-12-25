@@ -8,7 +8,7 @@ import type { BookAppointmentArgs } from './tool-definitions';
 // Prod 2026-11-09: an insurance booking failed at Google events.insert (403,
 // calendar.events scope not granted). The error escaped the tool, the caller got
 // the generic "someone will text you back" fallback, and nobody was alerted.
-// A booking that fails for a reason the model can't fix must escalate to #hitl.
+// A booking that fails for a reason the model can't fix must be handed to the operator.
 
 function makeLogger(): PinoLogger {
   return {
@@ -40,7 +40,7 @@ function makeCtx(over: {
 }): { ctx: ToolContext; open: jest.Mock; notify: jest.Mock } {
   const open = jest
     .fn()
-    .mockResolvedValue({ escalation: { id: 'esc_1' }, deliveredVia: 'slack', created: true });
+    .mockResolvedValue({ escalation: { id: 'esc_1' }, created: true });
   const notify = jest.fn().mockResolvedValue(undefined);
   const ctx: ToolContext = {
     handoffNotifier: { notify } as unknown as ToolContext['handoffNotifier'],
@@ -100,9 +100,6 @@ describe('booking failures escalate to a human', () => {
     // NOT be misread as a caller-requested hand-off.
     expect(call.reason).toBe('bot_stuck');
     expect(call.openedBy).toBe('bot');
-    expect(call.reasonText).toContain('The caller picked *Fri, Nov 13, 11:00 AM*');
-    expect(call.reasonText).toContain('without permission to add appointments');
-    expect(call.reasonText).toContain('Technical: book step · external.google 403');
   });
 
   it('emails the operator (their wording + reconnect step) and admins (technical note)', async () => {
@@ -179,7 +176,7 @@ describe('booking failures escalate to a human', () => {
   });
 
   it('trades (fee): a Stripe checkout failure escalates', async () => {
-    const { ctx, open } = makeCtx({
+    const { ctx, notify } = makeCtx({
       operator: {
         booking_fee_enabled: true,
         booking_fee_cents: 5000,
@@ -192,7 +189,7 @@ describe('booking failures escalate to a human', () => {
     });
     const result = await bookAppointment(ARGS, ctx);
     expect(result.state).toBe('escalated');
-    expect(open.mock.calls[0]?.[0].reasonText).toContain('payment link couldn');
+    expect(notify.mock.calls[0]?.[0].content.admin.why).toContain('payment link couldn');
   });
 
   it('a taken slot is NOT escalated — the model re-offers times', async () => {
@@ -206,7 +203,7 @@ describe('booking failures escalate to a human', () => {
   });
 
   it('reschedule: a calendar failure escalates', async () => {
-    const { ctx, open } = makeCtx({
+    const { ctx, notify } = makeCtx({
       bookings: { reschedule: jest.fn().mockRejectedValue(GOOGLE_403) },
     });
     const result = await rescheduleAppointment(
@@ -218,6 +215,6 @@ describe('booking failures escalate to a human', () => {
       ctx,
     );
     expect(result.state).toBe('escalated');
-    expect(open.mock.calls[0]?.[0].reasonText).toContain('asked to move their appointment');
+    expect(notify.mock.calls[0]?.[0].content.operator.why).toContain('asked to move their appointment');
   });
 });

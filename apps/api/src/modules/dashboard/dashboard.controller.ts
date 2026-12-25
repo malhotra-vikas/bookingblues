@@ -4,11 +4,14 @@ import type { Tables } from '@bookingblues/db-types';
 import { AuthGuard } from '../../common/auth/auth.guard';
 import { CurrentUser } from '../../common/auth/current-user.decorator';
 import type { AuthenticatedUser } from '../../common/auth/jwt-verifier.service';
-import { NotFoundError } from '../../common/errors/app-error';
+import { ConflictError, NotFoundError } from '../../common/errors/app-error';
+import { ZodBodyPipe } from '../../common/pipes/zod-body.pipe';
 import { SupabaseService } from '../../common/supabase/supabase.service';
 import { BookingsService } from '../appointments/bookings.service';
 import { type IntakeAnswers, intakeAnswerRows } from '../appointments/intake-answers';
 import { IntakeAnswersService } from '../appointments/intake-answers.service';
+import { EscalationsService } from '../handoffs/escalations.service';
+import { type ResolveConversation, ResolveConversationSchema } from './dashboard.dto';
 import type { DashboardMetrics, StatsPeriod } from './dashboard.service';
 import { DashboardService, computeStatsRange } from './dashboard.service';
 
@@ -36,6 +39,7 @@ export class DashboardController {
     private readonly supabase: SupabaseService,
     private readonly bookings: BookingsService,
     private readonly intakeAnswers: IntakeAnswersService,
+    private readonly escalations: EscalationsService,
   ) {}
 
   @Get('dashboard/metrics')
@@ -103,7 +107,7 @@ export class DashboardController {
   async resolveConversation(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') conversationId: string,
-    @Body() body?: { address?: string },
+    @Body(new ZodBodyPipe(ResolveConversationSchema)) body: ResolveConversation,
   ): Promise<{ ok: true }> {
     const operatorId = await this.requireOperatorId(user.userId);
     const { data: convo, error } = await this.supabase
@@ -130,19 +134,46 @@ export class DashboardController {
 
     // If the operator gathered the property address by phone, save it + patch
     // the calendar so the tech has it (the critical missing-address case).
-    const address = body?.address?.trim();
+    const address = body.address;
     if (address && confirmedAppt) {
       await this.bookings.setServiceAddress(confirmedAppt.id, address);
     }
 
-    // Keep an existing meaningful outcome; otherwise derive from the booking.
-    const outcome = convo.outcome ?? (confirmedAppt ? 'booked' : null);
+    // What the operator says wins; otherwise keep an existing meaningful outcome,
+    // or derive it from the booking.
+    const outcome = body.outcome ?? convo.outcome ?? (confirmedAppt ? 'booked' : null);
     const { error: updErr } = await this.supabase
       .db()
       .from('conversations')
       .update({ status: 'completed', completed_at: new Date().toISOString(), outcome })
       .eq('id', conversationId);
     if (updErr) throw updErr;
+    await this.escalations.resolveOpen({ conversationId, actorUserId: user.userId, outcome });
+    return { ok: true };
+  }
+
+  /** Hand an escalated conversation back to the assistant. */
+  @Post('conversations/:id/return-to-assistant')
+  @HttpCode(200)
+  async returnToAssistant(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') conversationId: string,
+  ): Promise<{ ok: true }> {
+    const operatorId = await this.requireOperatorId(user.userId);
+    const { data: convo, error } = await this.supabase
+      .db()
+      .from('conversations')
+      .select('id, operator_id, status')
+      .eq('id', conversationId)
+      .maybeSingle();
+    if (error) throw error;
+    if (!convo || convo.operator_id !== operatorId) {
+      throw new NotFoundError('Conversation not found');
+    }
+    if (convo.status !== 'escalated') {
+      throw new ConflictError('The assistant already has this conversation');
+    }
+    await this.escalations.returnToAssistant({ conversationId, operatorId, actorUserId: user.userId });
     return { ok: true };
   }
 

@@ -107,7 +107,7 @@ export default async function AnsweringServicePage(): Promise<JSX.Element> {
         <li>It books the job on your Google Calendar instead of leaving you a message to chase.</li>
         <li>It works nights, weekends, and while you&apos;re on the tools — when emergencies actually happen.</li>
         <li>A flat monthly price instead of per-minute billing that spikes exactly when you&apos;re busiest.</li>
-        <li>Every conversation is monitored by a human team, so mistakes get caught.</li>
+        <li>You can read every conversation, and callers it can&apos;t help are handed to you.</li>
       </ul>
 
       {/* Trade links */}

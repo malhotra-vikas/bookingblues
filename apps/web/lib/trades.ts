@@ -69,7 +69,7 @@ export const TRADES: readonly Trade[] = [
     faq: [
       {
         q: 'Can it handle after-hours plumbing emergencies?',
-        a: "Yes. Most plumbing emergencies — burst pipes, no hot water, sewage backups — happen nights and weekends. Randy's Wrench responds instantly, flags the emergency to you, and books the soonest available slot (or a life-safety situation is handed straight to a human).",
+        a: "Yes. Most plumbing emergencies — burst pipes, no hot water, sewage backups — happen nights and weekends. Randy's Wrench responds instantly, flags the emergency to you, and books the soonest available slot (or a life-safety situation is handed straight to you).",
       },
       {
         q: 'Will it know the difference between a leaky faucet and a flooded basement?',
@@ -131,7 +131,7 @@ export const TRADES: readonly Trade[] = [
     h1: 'Book electrical jobs without stopping to answer the phone',
     intro: [
       'You can’t take a call with your hands in a panel — and a homeowner with a dead circuit or a burning smell isn’t going to leave a voicemail. They call the next licensed electrician who picks up.',
-      `${BRAND.name} answers for you. It texts the caller back in seconds, screens for safety (sparks, burning smell, exposed wiring), and books the visit — while handing genuine hazards straight to a human so nothing dangerous waits on a bot.`,
+      `${BRAND.name} answers for you. It texts the caller back in seconds, screens for safety (sparks, burning smell, exposed wiring), and books the visit — while handing genuine hazards straight to you so nothing dangerous waits on a bot.`,
     ],
     jobTypes: [
       'Panel upgrades & replacements',
@@ -149,7 +149,7 @@ export const TRADES: readonly Trade[] = [
     ],
     benefits: [
       'Screens every call for electrical safety hazards before scheduling',
-      'Hands true dangers (sparks, burning smell, exposed wire) to a human immediately',
+      'Hands true dangers (sparks, burning smell, exposed wire) to you immediately',
       'Books routine work — panels, outlets, EV chargers — straight to your calendar',
       'Deposits on booking cut no-shows on quotes and installs',
     ],

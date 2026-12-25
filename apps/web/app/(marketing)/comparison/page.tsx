@@ -17,7 +17,7 @@ export const metadata: Metadata = {
  * Competitor comparison. Cells reflect publicly documented capabilities as of
  * July 2026 and are intentionally conservative — competitor features and pricing
  * change often, so the page shows a "verify" note. The differentiators we lead
- * on (deposit collection at booking, human-in-the-loop monitoring, trade-specific
+ * on (deposit collection at booking, trade-specific
  * scoping) are ours, not knocks on anyone else.
  */
 type Mark = 'yes' | 'no' | 'partial';
@@ -63,11 +63,6 @@ const ROWS: readonly Row[] = [
     label: 'Collects a deposit at booking',
     marks: ['yes', 'no', 'no', 'no', 'no'],
     note: 'A booked job with money down is a job that shows up. This is what we do that they do not.',
-  },
-  {
-    label: 'A human monitors & corrects the AI',
-    marks: ['yes', 'no', 'no', 'no', 'yes'],
-    note: 'Smith.ai is human-backed; the AI-only tools are unmonitored between calls.',
   },
   {
     label: 'Purpose-built for the trades',

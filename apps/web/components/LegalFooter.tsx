@@ -21,8 +21,8 @@ export function LegalFooter({ variant }: { variant: 'marketing' | 'auth' }): JSX
         {BRAND.name} is a service operated by {BRAND.legalEntity}. {BRAND.name} is an AI assistant
         for home-service businesses: when a contractor can&apos;t answer a call, it texts the caller
         back, answers their questions, books the appointment, and adds it to the contractor&apos;s
-        Google Calendar. The AI may not always respond accurately — every conversation is monitored
-        by our team, but human review is not guaranteed before delivery. Contractors are solely
+        Google Calendar. The AI may not always respond accurately, and its messages are not
+        reviewed by a person before they are sent. Contractors are solely
         responsible for the appointments booked and deposits collected through this platform.
         {' '}
         {BRAND.name} is not liable for missed jobs, inaccurate quotes, or scheduling errors. Use

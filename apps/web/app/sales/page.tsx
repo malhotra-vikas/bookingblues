@@ -29,7 +29,7 @@ export default async function SalesLeadsPage(): Promise<JSX.Element> {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight text-ink">My leads</h1>
         <p className="mt-1 text-sm text-muted">
-          Clients you signed or claimed in Slack. Use “Login as” to help a client through
+          Clients you signed up or were assigned. Use “Login as” to help a client through
           onboarding — every session is audit-logged.
         </p>
       </div>
@@ -41,8 +41,7 @@ export default async function SalesLeadsPage(): Promise<JSX.Element> {
           <p className="text-sm font-medium text-ink">No leads yet</p>
           <p className="mx-auto mt-1 max-w-md text-sm text-muted">
             Your leads show up here when you <strong>add a client</strong> using the form above, or
-            when you <strong>claim a lead</strong> in the <span className="font-mono">#bb-leads</span>{' '}
-            Slack channel. Newly-signed clients you add are assigned to you automatically.
+            when an admin <strong>assigns you a lead</strong>.
           </p>
         </div>
       ) : (
@@ -54,7 +53,7 @@ export default async function SalesLeadsPage(): Promise<JSX.Element> {
                 <th className="px-4 py-2 font-medium">Email</th>
                 <th className="px-4 py-2 font-medium">Status</th>
                 <th className="px-4 py-2 font-medium">Onboarding</th>
-                <th className="px-4 py-2 font-medium">Claimed</th>
+                <th className="px-4 py-2 font-medium">Yours since</th>
                 <th className="px-4 py-2 font-medium" />
               </tr>
             </thead>

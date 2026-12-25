@@ -37,8 +37,8 @@ function makeCtx(open: jest.Mock, notify: jest.Mock = jest.fn().mockResolvedValu
 }
 
 describe('escalate_to_human', () => {
-  it('flips state to escalated and opens an escalation, even if Slack call fails', async () => {
-    const open = jest.fn().mockResolvedValue({ escalation: { id: 'esc_1' }, deliveredVia: 'slack' });
+  it('flips state to escalated and opens an escalation', async () => {
+    const open = jest.fn().mockResolvedValue({ escalation: { id: 'esc_1' } });
     const ctx = makeCtx(open);
     const result = await escalateToHuman({ reason: 'caller asked for a human' }, ctx);
     expect(result.state).toBe('escalated');
@@ -53,8 +53,8 @@ describe('escalate_to_human', () => {
     );
   });
 
-  it('still returns the escalated state when the bridge service throws', async () => {
-    const open = jest.fn().mockRejectedValue(new Error('Slack down'));
+  it('still returns the escalated state when opening the escalation fails', async () => {
+    const open = jest.fn().mockRejectedValue(new Error('db down'));
     const ctx = makeCtx(open);
     const result = await escalateToHuman({ reason: 'bot got stuck' }, ctx);
     expect(result.state).toBe('escalated');
@@ -62,21 +62,21 @@ describe('escalate_to_human', () => {
   });
 
   it('maps "turn cap" reason to turn_cap enum', async () => {
-    const open = jest.fn().mockResolvedValue({ escalation: {}, deliveredVia: 'slack' });
+    const open = jest.fn().mockResolvedValue({ escalation: {} });
     const ctx = makeCtx(open);
     await escalateToHuman({ reason: 'turn_cap: hit cap' }, ctx);
     expect(open.mock.calls[0]?.[0].reason).toBe('turn_cap');
   });
 
   it('maps "calendar revoked" reason to calendar_revoked', async () => {
-    const open = jest.fn().mockResolvedValue({ escalation: {}, deliveredVia: 'slack' });
+    const open = jest.fn().mockResolvedValue({ escalation: {} });
     const ctx = makeCtx(open);
     await escalateToHuman({ reason: 'calendar revoked' }, ctx);
     expect(open.mock.calls[0]?.[0].reason).toBe('calendar_revoked');
   });
 
   it('emails the operator + admins when it opens a new escalation', async () => {
-    const open = jest.fn().mockResolvedValue({ escalation: {}, deliveredVia: 'slack', created: true });
+    const open = jest.fn().mockResolvedValue({ escalation: {}, created: true });
     const notify = jest.fn().mockResolvedValue(undefined);
     const ctx = makeCtx(open, notify);
     await escalateToHuman({ reason: 'caller wants to talk about a claim' }, ctx);
@@ -88,21 +88,21 @@ describe('escalate_to_human', () => {
   });
 
   it('does not email again when an escalation was already open', async () => {
-    const open = jest.fn().mockResolvedValue({ escalation: {}, deliveredVia: 'slack', created: false });
+    const open = jest.fn().mockResolvedValue({ escalation: {}, created: false });
     const notify = jest.fn();
     await escalateToHuman({ reason: 'again' }, makeCtx(open, notify));
     expect(notify).not.toHaveBeenCalled();
   });
 
-  it('still emails when Slack fails (the email is then the only alert)', async () => {
-    const open = jest.fn().mockRejectedValue(new Error('Slack down'));
+  it('still emails when the escalation could not be saved', async () => {
+    const open = jest.fn().mockRejectedValue(new Error('db down'));
     const notify = jest.fn().mockResolvedValue(undefined);
     await escalateToHuman({ reason: 'bot got stuck' }, makeCtx(open, notify));
     expect(notify).toHaveBeenCalledTimes(1);
   });
 
   it('turn cap gets a plain explanation, not the raw code', async () => {
-    const open = jest.fn().mockResolvedValue({ escalation: {}, deliveredVia: 'slack', created: true });
+    const open = jest.fn().mockResolvedValue({ escalation: {}, created: true });
     const notify = jest.fn().mockResolvedValue(undefined);
     await escalateToHuman({ reason: 'turn_cap: caller turn cap (20) reached' }, makeCtx(open, notify));
     expect(notify.mock.calls[0]?.[0].content.operator.why).toBe(
@@ -111,7 +111,7 @@ describe('escalate_to_human', () => {
   });
 
   it('defaults unknown reasons to bot_stuck', async () => {
-    const open = jest.fn().mockResolvedValue({ escalation: {}, deliveredVia: 'slack' });
+    const open = jest.fn().mockResolvedValue({ escalation: {} });
     const ctx = makeCtx(open);
     await escalateToHuman({ reason: 'something unspecified' }, ctx);
     expect(open.mock.calls[0]?.[0].reason).toBe('bot_stuck');

@@ -74,15 +74,14 @@ export default async function PricingPage(): Promise<JSX.Element> {
 
       <PricingTiers prices={prices} promo={promo} />
 
-      {/* ── HITL trust signal ───────────────────────────────────────────── */}
+      {/* ── Handoff trust signal ───────────────────────────────────────────── */}
       <section className="mt-12 rounded-xl border border-slate-200 bg-slate-50 dark:bg-slate-900 dark:border-slate-800 p-6 max-w-3xl mx-auto">
         <p className="text-xs font-semibold tracking-[0.16em] uppercase text-accent mb-2">
-          Human-in-the-loop monitoring
+          You stay in charge
         </p>
         <p className="text-[15px] text-ink dark:text-slate-100 leading-relaxed">
-          Every AI conversation is monitored by our team — not just logged. If the AI makes a
-          misstep, a human steps in and corrects it in real time. You get automation speed with
-          the accuracy of a trained dispatcher.
+          You can read every conversation from your dashboard. When a caller needs a person, the AI
+          stops and emails you their number, so you can call them back yourself.
         </p>
       </section>
 

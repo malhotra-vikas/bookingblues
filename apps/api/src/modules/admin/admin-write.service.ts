@@ -14,10 +14,9 @@ import {
 import { StripeService } from '../../common/stripe/stripe.service';
 import { SupabaseService } from '../../common/supabase/supabase.service';
 import { TwilioService } from '../../common/twilio/twilio.service';
-import { buildLeadBlocks } from '../leads/leads.controller';
-import { SlackApiClient } from '../slack/slack-api.client';
 import { ENV_TOKEN } from '../../config/config.module';
 import type { Env } from '../../config/env';
+import { EscalationsService } from '../handoffs/escalations.service';
 import { PaymentsService } from '../payments/payments.service';
 import { priceIdForPlan, type PlanCadence, type PlanSlug } from '../billing/plan-pricing';
 import { specialCouponTerms, specialPricingOf } from '../billing/special-pricing';
@@ -60,7 +59,7 @@ export class AdminWriteService {
     private readonly twilio: TwilioService,
     private readonly payments: PaymentsService,
     private readonly audit: AuditLogService,
-    private readonly slack: SlackApiClient,
+    private readonly escalations: EscalationsService,
     private readonly logger: PinoLogger,
     @Inject(ENV_TOKEN) private readonly env: Env,
   ) {
@@ -191,14 +190,11 @@ export class AdminWriteService {
   }
 
   /**
-   * Promote a user to role='sales' AND link their Slack identity (#4). The link
-   * lets their existing #bb-leads claims resolve to this BB account so they can
-   * "login as" the operators behind leads they claimed. Idempotent.
+   * Give a user the 'sales' role (#4), so leads can be assigned to them and they
+   * can "login as" the operators behind those leads. Idempotent.
    */
   async promoteSales(args: {
     email: string;
-    slackUserId: string;
-    slackUsername?: string;
     actor: AdminActorContext;
   }): Promise<{ user_id: string }> {
     const { data: userResp, error: lookupErr } = await this.supabase
@@ -216,15 +212,8 @@ export class AdminWriteService {
 
     const { error: linkErr } = await this.supabase
       .db()
-      .from('sales_slack_links')
-      .upsert(
-        {
-          user_id: target.id,
-          slack_user_id: args.slackUserId,
-          slack_username: args.slackUsername ?? null,
-        },
-        { onConflict: 'user_id' },
-      );
+      .from('sales_reps')
+      .upsert({ user_id: target.id }, { onConflict: 'user_id' });
     if (linkErr) throw linkErr;
 
     await this.audit.write({
@@ -233,7 +222,7 @@ export class AdminWriteService {
       action: 'sales.promote',
       resourceType: 'auth.user',
       resourceId: target.id,
-      metadata: { email: args.email, slack_user_id: args.slackUserId },
+      metadata: { email: args.email },
       ipAddress: args.actor.ipAddress,
       userAgent: args.actor.userAgent,
     });
@@ -242,10 +231,9 @@ export class AdminWriteService {
   }
 
   /**
-   * Demote a sales rep (#4): strip the sales role and remove their email↔Slack
-   * link. Does NOT touch their claimed leads — claims are keyed on the Slack
-   * identity, so they persist (and would resolve again if the same Slack ID is
-   * re-linked to a BB account). Release leads separately via {@link releaseSalesLeads}.
+   * Demote a sales rep (#4): strip the sales role. Their leads stay assigned to
+   * them (and are theirs again if they are re-promoted). Take leads off a rep
+   * separately via {@link releaseSalesLeads}.
    */
   async demoteSales(args: { userId: string; actor: AdminActorContext }): Promise<void> {
     const { data: userResp, error: lookupErr } = await this.supabase
@@ -253,13 +241,6 @@ export class AdminWriteService {
       .auth.admin.getUserById(args.userId);
     if (lookupErr) throw lookupErr;
     if (!userResp.user) throw new NotFoundError('User not found');
-
-    const { data: link } = await this.supabase
-      .db()
-      .from('sales_slack_links')
-      .select('slack_user_id')
-      .eq('user_id', args.userId)
-      .maybeSingle();
 
     const existing = (userResp.user.app_metadata ?? {}) as Record<string, unknown>;
     const next: Record<string, unknown> = { ...existing };
@@ -271,7 +252,7 @@ export class AdminWriteService {
 
     const { error: delErr } = await this.supabase
       .db()
-      .from('sales_slack_links')
+      .from('sales_reps')
       .delete()
       .eq('user_id', args.userId);
     if (delErr) throw delErr;
@@ -282,44 +263,29 @@ export class AdminWriteService {
       action: 'sales.demote',
       resourceType: 'auth.user',
       resourceId: args.userId,
-      metadata: { slack_user_id: link?.slack_user_id ?? null },
+      metadata: {},
       ipAddress: args.actor.ipAddress,
       userAgent: args.actor.userAgent,
     });
   }
 
   /**
-   * Selectively release leads claimed by a sales rep (#4) back to the #bb-leads
-   * pool — one, several, or all. Deletes the matching `lead_claims` rows (so the
-   * leads show unclaimed in /admin/leads) and re-posts each to #bb-leads as
-   * available to claim. Independent of the sales role: the rep stays promoted.
-   * Only leads actually claimed by this rep's Slack ID are released. Returns the
-   * number released.
+   * Take leads off a sales rep (#4): one, several, or all. Deletes the matching
+   * `lead_claims` rows, so the leads show as unassigned in /admin/leads. The rep
+   * stays promoted. Returns the number released.
    */
   async releaseSalesLeads(args: {
     userId: string;
     leadUserIds: ReadonlyArray<string>;
     actor: AdminActorContext;
   }): Promise<{ released_leads: number }> {
-    const { data: link, error: linkErr } = await this.supabase
-      .db()
-      .from('sales_slack_links')
-      .select('slack_user_id')
-      .eq('user_id', args.userId)
-      .maybeSingle();
-    if (linkErr) throw linkErr;
-    if (!link?.slack_user_id) {
-      throw new NotFoundError('That user is not a linked sales rep');
-    }
-    const slackUserId = link.slack_user_id;
-
-    // Scope to claims actually owned by this rep's Slack ID, so a stray id in
-    // the request can't release someone else's lead.
+    // Scope to this rep's own leads, so a stray id in the request can't release
+    // someone else's.
     const { data: claims, error } = await this.supabase
       .db()
       .from('lead_claims')
       .select('user_id')
-      .eq('claimed_by_slack_user_id', slackUserId)
+      .eq('claimed_by_user_id', args.userId)
       .in('user_id', [...args.leadUserIds]);
     if (error) throw error;
     const userIds = (claims ?? []).map((c) => c.user_id);
@@ -329,11 +295,9 @@ export class AdminWriteService {
       .db()
       .from('lead_claims')
       .delete()
-      .eq('claimed_by_slack_user_id', slackUserId)
+      .eq('claimed_by_user_id', args.userId)
       .in('user_id', userIds);
     if (delErr) throw delErr;
-
-    await this.repostLeadsAsAvailable(userIds);
 
     await this.audit.write({
       actorUserId: args.actor.actorUserId,
@@ -341,7 +305,7 @@ export class AdminWriteService {
       action: 'sales.release_leads',
       resourceType: 'auth.user',
       resourceId: args.userId,
-      metadata: { slack_user_id: slackUserId, released_lead_user_ids: userIds },
+      metadata: { released_lead_user_ids: userIds },
       ipAddress: args.actor.ipAddress,
       userAgent: args.actor.userAgent,
     });
@@ -349,53 +313,49 @@ export class AdminWriteService {
     return { released_leads: userIds.length };
   }
 
-  /**
-   * Re-post released leads to #bb-leads as available to claim, reusing the same
-   * Claim button so the team can re-file them. Best-effort: a Slack failure for
-   * one lead is logged and skipped, never thrown.
-   */
-  private async repostLeadsAsAvailable(userIds: ReadonlyArray<string>): Promise<void> {
-    const channel = this.slack.leadsChannelId();
-    if (!this.slack.isConfigured() || !channel || userIds.length === 0) return;
-
-    const { data: ops } = await this.supabase
+  /** Assign (or reassign) a lead to a sales rep (#4). */
+  async assignLead(args: {
+    leadUserId: string;
+    salesUserId: string;
+    actor: AdminActorContext;
+  }): Promise<void> {
+    const { data: rep, error: repErr } = await this.supabase
       .db()
-      .from('operators')
-      .select('user_id, business_name, personal_phone_e164')
-      .in('user_id', [...userIds]);
-    const opByUser = new Map((ops ?? []).map((o) => [o.user_id, o]));
-    const adminUrl = `${this.env.APP_URL.replace(/\/$/, '')}/admin/leads`;
+      .from('sales_reps')
+      .select('user_id')
+      .eq('user_id', args.salesUserId)
+      .maybeSingle();
+    if (repErr) throw repErr;
+    if (!rep) throw new NotFoundError('That user is not a sales rep');
 
-    for (const userId of userIds) {
-      try {
-        const { data: u } = await this.supabase.db().auth.admin.getUserById(userId);
-        const op = opByUser.get(userId);
-        const meta = (u?.user?.user_metadata ?? {}) as {
-          business_name?: string;
-          personal_phone_e164?: string;
-        };
-        const email = u?.user?.email ?? '(no email)';
-        const businessName = op?.business_name ?? meta.business_name ?? '(unnamed)';
-        const phoneE164 = op?.personal_phone_e164 ?? meta.personal_phone_e164 ?? '+10000000000';
-        await this.slack.postMessage({
-          channel,
-          text: `Lead available to claim: ${businessName} · ${email}`,
-          blocks: buildLeadBlocks({
-            userId,
-            email,
-            businessName,
-            phoneE164,
-            adminUrl,
-            headline: `:arrows_counterclockwise: *Lead available to claim* — *${businessName}*`,
-          }),
-        });
-      } catch (err) {
-        this.logger.warn(
-          { userId, err: (err as Error).message },
-          'repostLeadsAsAvailable: Slack re-post failed for lead',
-        );
-      }
-    }
+    const { data: lead, error: leadErr } = await this.supabase
+      .db()
+      .auth.admin.getUserById(args.leadUserId);
+    if (leadErr || !lead.user) throw new NotFoundError('Lead not found');
+
+    const { error } = await this.supabase
+      .db()
+      .from('lead_claims')
+      .upsert(
+        {
+          user_id: args.leadUserId,
+          claimed_by_user_id: args.salesUserId,
+          claimed_at: new Date().toISOString(),
+        },
+        { onConflict: 'user_id' },
+      );
+    if (error) throw error;
+
+    await this.audit.write({
+      actorUserId: args.actor.actorUserId,
+      operatorId: null,
+      action: 'sales.assign_lead',
+      resourceType: 'auth.user',
+      resourceId: args.leadUserId,
+      metadata: { sales_user_id: args.salesUserId },
+      ipAddress: args.actor.ipAddress,
+      userAgent: args.actor.userAgent,
+    });
   }
 
   // ── operator lifecycle ───────────────────────────────────────────────────
@@ -985,6 +945,11 @@ export class AdminWriteService {
       })
       .eq('id', convo.id);
     if (updErr) throw updErr;
+    await this.escalations.resolveOpen({
+      conversationId: convo.id,
+      actorUserId: args.actor.actorUserId,
+      outcome: args.outcome,
+    });
 
     await this.audit.write({
       actorUserId: args.actor.actorUserId,
@@ -1004,8 +969,7 @@ export class AdminWriteService {
    * Mint a short-lived magic link for the target operator's user. The admin
    * follows the link in a private tab, which logs them in as that user.
    *
-   * Strong audit trail: every impersonation is logged and (when Slack is wired
-   * in Slice 7.5) posts a notification to the admin channel.
+   * Strong audit trail: every impersonation is logged.
    *
    * Note: this returns a magic-link URL, not a token. Supabase's standard
    * magic-link flow gives us session continuity without us needing to mint

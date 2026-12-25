@@ -66,9 +66,8 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }): JSX.Element {
         });
         if (signupErr) throw signupErr;
         const newUserId = signupData.user?.id;
-        // Fire-and-forget Slack #bb-leads notification. Failure is silent —
+        // Fire-and-forget: emails the admins about the signup. Failure is silent —
         // signup already succeeded; the lead is in `auth.users` regardless.
-        // user_id lets the claim button reconcile against auth.users later.
         if (newUserId) {
           void fetch(`${publicEnv.NEXT_PUBLIC_API_URL}/v1/leads/notify`, {
             method: 'POST',
@@ -130,11 +129,11 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }): JSX.Element {
           />
           <Field
             id="sales_ref"
-            label="Sales rep reference (optional)"
+            label="Sales rep email (optional)"
             placeholder="e.g. U0B1AJTVA9J"
             value={salesRef}
             onChange={setSalesRef}
-            hint="Referred by one of our reps? Enter the reference they gave you so they stay your point of contact."
+            hint="Referred by one of our reps? Enter their email so they stay your point of contact."
           />
         </>
       )}

@@ -9,24 +9,25 @@ export const PromoteAdminSchema = z.object({
 export type PromoteAdmin = z.infer<typeof PromoteAdminSchema>;
 
 // ── Promote / demote sales reps (#4) ─────────────────────────────────────────
-// Promote a user to role='sales' AND link their Slack identity in one step, so
-// their existing #bb-leads claims (lead_claims.claimed_by_slack_user_id) resolve
-// to this BB account for scoped impersonation.
+// Give a user the 'sales' role, so leads can be assigned to them and they can
+// log in as those clients.
 export const PromoteSalesSchema = z.object({
   user_email: z.string().email(),
-  slack_user_id: z.string().trim().min(1).max(64),
-  slack_username: z.string().trim().max(120).optional(),
 });
 export type PromoteSales = z.infer<typeof PromoteSalesSchema>;
 
-// Release specific claimed leads from a sales rep back to the #bb-leads pool
-// (#4). Selective: pass the lead user-ids to release (one / several / all). This
+// Take specific leads off a sales rep, leaving them unassigned (#4). Selective: pass the lead user-ids to release (one / several / all). This
 // is independent of demotion — releasing leads does NOT remove the sales role,
 // and demoting does NOT release leads.
 export const ReleaseSalesLeadsSchema = z.object({
   lead_user_ids: z.array(z.string().uuid()).min(1).max(500),
 });
 export type ReleaseSalesLeads = z.infer<typeof ReleaseSalesLeadsSchema>;
+
+export const AssignLeadSchema = z.object({
+  sales_user_id: z.string().uuid(),
+});
+export type AssignLead = z.infer<typeof AssignLeadSchema>;
 
 // ── Operator-list filters ────────────────────────────────────────────────────
 export const ListOperatorsQuerySchema = z.object({

@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 
 /**
  * Test helper: end any ACTIVE conversation for a caller so the next call/SMS
- * starts a brand-new conversation + Slack thread (fresh turn count). Use this
+ * starts a brand-new conversation (fresh turn count). Use this
  * between test runs from the same phone number — otherwise the conversation row
  * is reused and caller turns accumulate toward the §9.3 cap.
  *

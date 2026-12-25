@@ -1,4 +1,5 @@
 import { apiAsUser } from '../../../../lib/api';
+import { AssignLeadSelect } from '../../../../components/admin/AssignLeadSelect';
 import { LeadRowActions } from '../../../../components/admin/LeadRowActions';
 
 interface LeadListItem {
@@ -12,8 +13,7 @@ interface LeadListItem {
   subscription_status: string | null;
   twilio_number_e164: string | null;
   onboarding_completed_at: string | null;
-  claimed_by_slack_username: string | null;
-  claimed_by_slack_user_id: string | null;
+  claimed_by_user_id: string | null;
   claimed_at: string | null;
 }
 
@@ -39,7 +39,11 @@ export default async function LeadsPage({
 }): Promise<JSX.Element> {
   const sp = await searchParams;
   const page = sp.page ?? '1';
-  const resp = await apiAsUser<ListResp>(`/v1/admin/leads?page=${page}&per_page=50`).catch(() => null);
+  const [resp, repsResp] = await Promise.all([
+    apiAsUser<ListResp>(`/v1/admin/leads?page=${page}&per_page=50`).catch(() => null),
+    apiAsUser<{ items: Array<{ user_id: string; email: string | null }> }>('/v1/admin/sales').catch(() => null),
+  ]);
+  const reps = (repsResp?.items ?? []).map((r) => ({ userId: r.user_id, email: r.email }));
 
   return (
     <section className="space-y-4">
@@ -62,7 +66,7 @@ export default async function LeadsPage({
               <th className="px-3 py-2">Business</th>
               <th className="px-3 py-2">Email</th>
               <th className="px-3 py-2">Phone</th>
-              <th className="px-3 py-2">Owner</th>
+              <th className="px-3 py-2">Sales rep</th>
               <th className="px-3 py-2">Status</th>
               <th className="px-3 py-2">Onboarding</th>
               <th className="px-3 py-2">Actions</th>
@@ -103,13 +107,11 @@ export default async function LeadsPage({
                   )}
                 </td>
                 <td className="px-3 py-2 text-xs">
-                  {lead.claimed_by_slack_username ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900 px-2 py-0.5 font-medium text-blue-700 dark:text-blue-300">
-                      @{lead.claimed_by_slack_username}
-                    </span>
-                  ) : (
-                    <span className="text-muted dark:text-slate-500 italic">Unclaimed</span>
-                  )}
+                  <AssignLeadSelect
+                    leadUserId={lead.user_id}
+                    ownerUserId={lead.claimed_by_user_id}
+                    reps={reps}
+                  />
                 </td>
                 <td className="px-3 py-2">
                   {lead.subscription_status ?? (

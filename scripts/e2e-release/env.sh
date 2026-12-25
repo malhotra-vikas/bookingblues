@@ -4,7 +4,7 @@
 #   STRIPE_SECRET_KEY  — must be a TEST key (sk_test_…), refused otherwise
 #   OPENAI_API_KEY     — real model calls, so the insurance prompt is exercised for real
 # Twilio is a dummy (outbound SMS blocked by the empty non-prod allowlist).
-# Google Calendar, Resend and Slack are faked + captured by fakes.cjs.
+# Google Calendar and Resend are faked + captured by fakes.cjs.
 
 export PATH="$HOME/.nvm/versions/node/v22.22.2/bin:$PATH"
 
@@ -65,10 +65,6 @@ export TWILIO_MESSAGING_SERVICE_SID=""
 export OUTBOUND_SMS_ALLOWLIST=""
 export RESEND_API_KEY="re_e2e_fake"           # fakes.cjs captures, nothing is sent
 export EMAIL_FROM="Randy's Wrench E2E <e2e@e2e.test>"
-export SLACK_BOT_TOKEN="xoxb-e2e-fake"          # fakes.cjs captures, nothing is posted
-export SLACK_SIGNING_SECRET="e2e_slack_signing"
-export SLACK_DEFAULT_CHANNEL_ID="C_E2E_HITL"
-export SLACK_CONVOS_CHANNEL_ID="C_E2E_CONVOS"
 export GOOGLE_OAUTH_CLIENT_ID="e2e-google-client"
 export GOOGLE_OAUTH_CLIENT_SECRET="e2e-google-secret"
 export GOOGLE_OAUTH_REDIRECT_URI="$API_URL/v1/oauth/google/callback"

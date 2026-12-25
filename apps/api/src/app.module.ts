@@ -33,7 +33,7 @@ import { PaymentsModule } from './modules/payments/payments.module';
 import { RemindersModule } from './modules/reminders/reminders.module';
 import { UsageModule } from './modules/usage/usage.module';
 import { SalesModule } from './modules/sales/sales.module';
-import { SlackModule } from './modules/slack/slack.module';
+import { HandoffsModule } from './modules/handoffs/handoffs.module';
 import { SurveysModule } from './modules/surveys/surveys.module';
 import { SummariesModule } from './modules/summaries/summaries.module';
 import { TelephonyModule } from './modules/telephony/telephony.module';
@@ -72,7 +72,7 @@ import { WebhooksModule } from './modules/webhooks/webhooks.module';
     AppointmentsModule,
     AiModule,
     AdminModule,
-    SlackModule,
+    HandoffsModule,
     LeadsModule,
     PlansModule,
     CareersModule,

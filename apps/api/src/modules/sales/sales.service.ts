@@ -8,8 +8,7 @@ import { AppError, ConflictError, ForbiddenError, NotFoundError } from '../../co
 import { SupabaseService } from '../../common/supabase/supabase.service';
 import { ENV_TOKEN } from '../../config/config.module';
 import type { Env } from '../../config/env';
-import { buildLeadBlocks } from '../leads/leads.controller';
-import { SlackApiClient } from '../slack/slack-api.client';
+import { LeadNotifierService } from '../leads/lead-notifier.service';
 
 export interface SalesActorContext {
   readonly salesUserId: string;
@@ -29,8 +28,8 @@ export interface ClaimedLead {
 }
 
 /**
- * Sales-rep operations (#4). A rep sees the leads they claimed in #bb-leads
- * (resolved via their linked Slack id) and can generate a scoped impersonation
+ * Sales-rep operations (#4). A rep sees the leads assigned to them
+ * (`lead_claims.claimed_by_user_id`) and can generate a scoped impersonation
  * link for those — and ONLY those — operators. Cross-rep access is blocked here,
  * not in the guard.
  */
@@ -40,31 +39,16 @@ export class SalesService {
     private readonly supabase: SupabaseService,
     private readonly audit: AuditLogService,
     private readonly email: EmailService,
-    private readonly slack: SlackApiClient,
+    private readonly leadNotifier: LeadNotifierService,
     @Inject(ENV_TOKEN) private readonly env: Env,
   ) {}
 
-  /** The Slack user id linked to this sales rep, or null if unlinked. */
-  private async slackIdFor(salesUserId: string): Promise<string | null> {
-    const { data, error } = await this.supabase
-      .db()
-      .from('sales_slack_links')
-      .select('slack_user_id')
-      .eq('user_id', salesUserId)
-      .maybeSingle();
-    if (error) throw error;
-    return data?.slack_user_id ?? null;
-  }
-
   async listClaimedLeads(salesUserId: string): Promise<{ data: ClaimedLead[] }> {
-    const slackId = await this.slackIdFor(salesUserId);
-    if (!slackId) return { data: [] };
-
     const { data: claims, error } = await this.supabase
       .db()
       .from('lead_claims')
       .select('user_id, claimed_at')
-      .eq('claimed_by_slack_user_id', slackId)
+      .eq('claimed_by_user_id', salesUserId)
       .order('claimed_at', { ascending: false });
     if (error) throw error;
     if (!claims || claims.length === 0) return { data: [] };
@@ -98,8 +82,8 @@ export class SalesService {
   }
 
   /**
-   * Generate an impersonation magic link for an operator — but only if the rep
-   * claimed that operator's lead. Same link mechanism as admin impersonation,
+   * Generate an impersonation magic link for an operator — but only if the
+   * operator's lead is assigned to the rep. Same link mechanism as admin impersonation,
    * audited under `sales.impersonate`.
    */
   async impersonateOperator(args: {
@@ -116,20 +100,15 @@ export class SalesService {
     if (error) throw error;
     if (!operator) throw new NotFoundError('Operator not found');
 
-    const slackId = await this.slackIdFor(args.actor.salesUserId);
-    if (!slackId) {
-      throw new ForbiddenError('Your account is not linked to a Slack identity');
-    }
-
     const { data: claim, error: claimErr } = await this.supabase
       .db()
       .from('lead_claims')
       .select('user_id')
       .eq('user_id', operator.user_id)
-      .eq('claimed_by_slack_user_id', slackId)
+      .eq('claimed_by_user_id', args.actor.salesUserId)
       .maybeSingle();
     if (claimErr) throw claimErr;
-    if (!claim) throw new ForbiddenError('You have not claimed this lead');
+    if (!claim) throw new ForbiddenError('This lead is not assigned to you');
 
     const { data: userResp, error: userErr } = await this.supabase
       .db()
@@ -167,20 +146,6 @@ export class SalesService {
     return { action_link: impersonationConfirmLink(this.env.APP_URL, data.properties.hashed_token) };
   }
 
-  /** Slack id + username for a rep, or null if unlinked. */
-  private async slackLinkFor(
-    salesUserId: string,
-  ): Promise<{ slackUserId: string; slackUsername: string | null } | null> {
-    const { data, error } = await this.supabase
-      .db()
-      .from('sales_slack_links')
-      .select('slack_user_id, slack_username')
-      .eq('user_id', salesUserId)
-      .maybeSingle();
-    if (error) throw error;
-    return data ? { slackUserId: data.slack_user_id, slackUsername: data.slack_username } : null;
-  }
-
   /**
    * A sales rep onboards a new client on their behalf. Creates a ready-to-use
    * account: a confirmed auth user (with the rep-chosen password), a trialing
@@ -196,13 +161,6 @@ export class SalesService {
     password: string;
     actor: SalesActorContext;
   }): Promise<{ lead_user_id: string; operator_id: string; email: string }> {
-    const link = await this.slackLinkFor(args.actor.salesUserId);
-    if (!link) {
-      throw new ForbiddenError(
-        'Your account is not linked to a Slack identity yet — an admin must link it before you can add clients.',
-      );
-    }
-
     // Create a confirmed account so the client (and the rep via Login-as) can
     // sign in immediately. email_confirm:true skips the verification round-trip.
     const { data, error } = await this.supabase.db().auth.admin.createUser({
@@ -255,8 +213,7 @@ export class SalesService {
       .upsert(
         {
           user_id: leadUserId,
-          claimed_by_slack_user_id: link.slackUserId,
-          claimed_by_slack_username: link.slackUsername,
+          claimed_by_user_id: args.actor.salesUserId,
           claimed_at: new Date().toISOString(),
         },
         { onConflict: 'user_id' },
@@ -284,15 +241,14 @@ export class SalesService {
       })
       .catch(() => undefined);
 
-    // Announce in #new-leads so the whole team sees it — pre-assigned to the
-    // creating rep (no Claim button; it's already theirs). Best-effort.
-    await this.postLeadToSlack({
-      leadUserId,
+    // Tell the admins, who don't see the rep's list. Never throws.
+    await this.leadNotifier.notifyAdmins({
       email: args.email,
       businessName: args.businessName,
       phoneE164: args.phoneE164,
-      preassignedSlackUserId: link.slackUserId,
-    }).catch(() => undefined);
+      ownerUserId: args.actor.salesUserId,
+      addedByRep: true,
+    });
 
     await this.audit.write({
       actorUserId: args.actor.salesUserId,
@@ -300,38 +256,12 @@ export class SalesService {
       action: 'sales.lead_create',
       resourceType: 'operator',
       resourceId: op.id,
-      metadata: { email: args.email, business_name: args.businessName, slack_user_id: link.slackUserId },
+      metadata: { email: args.email, business_name: args.businessName },
       ipAddress: args.actor.ipAddress,
       userAgent: args.actor.userAgent,
     });
 
     return { lead_user_id: leadUserId, operator_id: op.id, email: args.email };
-  }
-
-  /** Post a rep-created lead to #new-leads, pre-assigned to the creating rep. */
-  private async postLeadToSlack(args: {
-    leadUserId: string;
-    email: string;
-    businessName: string;
-    phoneE164: string;
-    preassignedSlackUserId: string;
-  }): Promise<void> {
-    const channel = this.slack.leadsChannelId();
-    if (!this.slack.isConfigured() || !channel) return;
-    const adminUrl = `${this.env.APP_URL.replace(/\/$/, '')}/admin/leads`;
-    await this.slack.postMessage({
-      channel,
-      text: `New lead: ${args.businessName} · added by <@${args.preassignedSlackUserId}>`,
-      blocks: buildLeadBlocks({
-        userId: args.leadUserId,
-        email: args.email,
-        businessName: args.businessName,
-        phoneE164: args.phoneE164,
-        adminUrl,
-        headline: `:tada: *New lead (added by a rep)* — *${args.businessName}*`,
-        preassignedSlackUserId: args.preassignedSlackUserId,
-      }),
-    });
   }
 
   private welcomeHtml(businessName: string): string {

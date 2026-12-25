@@ -1,5 +1,4 @@
 import {
-  bookingFeeLine,
   describeFeeCharge,
   paymentLinkSms,
   reservationHoldSms,
@@ -29,8 +28,7 @@ describe('booking-fee SMS quote the amount the caller is charged', () => {
     expect(sms).toContain('Pay $11.50 ($10.00 deposit + $1.50 service fee) to confirm it: https://x/pay/1');
   });
 
-  it('confirmation fee line and Slack payment link carry the total', () => {
-    expect(bookingFeeLine(solo, 'u')).toContain('$11.50 ($10.00 deposit + $1.50 service fee)');
+  it('payment link carries the total', () => {
     expect(paymentLinkSms('u', solo)).toBe(
       'Reserve your slot by paying $11.50 ($10.00 deposit + $1.50 service fee) here: u',
     );

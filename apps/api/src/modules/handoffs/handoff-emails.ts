@@ -1,9 +1,8 @@
 /**
- * Emails sent when the bot hands a caller to a person ("I've passed your message
- * to the team — someone will reach out shortly"). The #hitl Slack alarm is the
- * team's main channel; these emails make sure the operator (who owns the
- * customer) and the Randy's Wrench admins hear about it too, even when Slack is
- * down or nobody is watching it. Pure builders, no I/O.
+ * Emails sent when a caller needs a person: the bot handed them over ("I've passed
+ * your message to the team — someone will reach out shortly"), the bot failed to
+ * answer, or a handed-over caller texted again. These emails are the only alert,
+ * and the operator is the one who follows up. Pure builders, no I/O.
  */
 import parsePhoneNumber from 'libphonenumber-js';
 
@@ -11,9 +10,9 @@ import { brandedEmailHtml, escapeHtml } from '../../common/email/email-layout';
 import { escalationHandoffSms } from '../conversations/templates/sms-templates';
 
 export interface HandoffAudienceContent {
-  /** Plain-English reason, no Slack markup. */
+  /** Plain-English reason. */
   readonly why: string;
-  /** Extra steps after the standard "reply to the caller" / "pick it up in Slack" step. */
+  /** Extra steps after the standard "contact the caller" / "check the operator followed up" step. */
   readonly steps: ReadonlyArray<string>;
   /** Short technical note (admins only). */
   readonly technical?: string;
@@ -38,6 +37,18 @@ export function botHandoffEmailContent(reasonText: string): HandoffEmailContent 
     ? 'The conversation reached the message limit without a booking, so the assistant stopped and handed it to a person.'
     : `The assistant handed this caller to a person. Its note: “${reasonText.trim()}”`;
   return { operator: { why, steps: [] }, admin: { why, steps: [] } };
+}
+
+/** Email copy for a conversation the assistant couldn't answer (e.g. an OpenAI outage). */
+export function assistantDownEmailContent(error: string): HandoffEmailContent {
+  return {
+    operator: { why: "The assistant had a technical problem and couldn't answer this caller.", steps: [] },
+    admin: {
+      why: 'The assistant failed to answer. It will try again if the caller texts back.',
+      steps: ['If this keeps happening, check the API logs and the OpenAI account.'],
+      technical: error.replace(/\s+/g, ' ').slice(0, 160),
+    },
+  };
 }
 
 function formatPhone(e164: string): string {
@@ -100,10 +111,12 @@ export function handoffEmails(args: {
   operatorId: string;
   appUrl: string;
   content: HandoffEmailContent;
+  /** The last text the caller got. */
+  callerWasTold?: string;
 }): { operator: HandoffEmail; admin: HandoffEmail } {
   const phone = formatPhone(args.callerPhoneE164);
   const last4 = args.callerPhoneE164.slice(-4);
-  const intro = `Our assistant couldn't finish with this caller and told them: “${escalationHandoffSms()}”`;
+  const intro = `Our assistant couldn't finish with this caller and told them: “${args.callerWasTold ?? escalationHandoffSms()}”`;
 
   const operator = render({
     heading: 'A caller needs you to follow up',
@@ -111,16 +124,18 @@ export function handoffEmails(args: {
     facts: [['Caller', phone]],
     why: args.content.operator.why,
     steps: [
-      `Call or text the caller at ${phone}. Check the conversation first: the Randy's Wrench team was alerted too and may already have texted them from your Randy's Wrench number.`,
+      `Call or text the caller at ${phone}. Nobody else is following up with them.`,
       ...args.content.operator.steps,
+      ...(args.callerWasTold
+        ? []
+        : ['When you are done, open the conversation and close it, or let the assistant take over again.']),
     ],
     cta: { label: 'View the conversation', href: `${args.appUrl}/conversations/${args.conversationId}` },
   });
 
-  // Admins get the last 4 only: the full number sits behind the audit-logged
-  // "Show number" button on the Slack alarm.
+  // Admins get the last 4 only; the operator, who owns the customer, has the number.
   const admin = render({
-    heading: `${args.businessName}: a caller needs a human`,
+    heading: `${args.businessName}: a caller needs a person`,
     intro,
     facts: [
       ['Operator', args.businessName],
@@ -129,7 +144,7 @@ export function handoffEmails(args: {
     ],
     why: args.content.admin.why,
     steps: [
-      'Pick it up from the alert in Slack #hitl (reply in its thread to text the caller).',
+      `${args.businessName} was emailed the caller's number and is expected to follow up. Check with them if you think they missed it.`,
       ...args.content.admin.steps,
     ],
     ...(args.content.admin.technical ? { technical: args.content.admin.technical } : {}),
@@ -138,6 +153,34 @@ export function handoffEmails(args: {
 
   return {
     operator: { subject: `A caller needs a reply: ${phone}`, ...operator },
-    admin: { subject: `[HITL] ${args.businessName}: caller •••${last4} needs a human`, ...admin },
+    admin: { subject: `${args.businessName}: caller •••${last4} needs a person`, ...admin },
+  };
+}
+
+/** A caller the assistant handed over has texted again; the assistant won't answer. */
+export function callerReplyEmail(args: {
+  callerPhoneE164: string;
+  conversationId: string;
+  appUrl: string;
+  /** Null when the text may hold health details (insurance intake), which stay out of email. */
+  messageBody: string | null;
+}): HandoffEmail {
+  const phone = formatPhone(args.callerPhoneE164);
+  return {
+    subject: `New text from ${phone}`,
+    ...render({
+      heading: 'A caller is waiting for you',
+      intro: "The assistant handed this caller to you, so it won't answer their texts.",
+      facts: [
+        ['Caller', phone],
+        ...(args.messageBody ? ([['They wrote', args.messageBody]] as Array<[string, string]>) : []),
+      ],
+      why: 'They sent a new text after the handoff.',
+      steps: [
+        `Call or text the caller at ${phone}.`,
+        'When you are done, open the conversation and close it, or let the assistant take over again.',
+      ],
+      cta: { label: 'View the conversation', href: `${args.appUrl}/conversations/${args.conversationId}` },
+    }),
   };
 }
