@@ -31,6 +31,21 @@ const emailList = (name: string, fallback: string) =>
     )
     .pipe(z.array(z.string().email()).min(1, `${name} needs at least one address`));
 
+/** Comma-separated list that may be empty. Each entry is still checked at boot. */
+const optionalList = (entry: z.ZodString) =>
+  z
+    .string()
+    .default('')
+    .transform((s) =>
+      s
+        .split(',')
+        .map((e) => e.trim())
+        .filter(Boolean),
+    )
+    .pipe(z.array(entry));
+
+const E164 = z.string().regex(/^\+[1-9]\d{7,14}$/, 'Phone numbers must look like +15551234567');
+
 /**
  * Format: `<version>:<64-hex-chars>` e.g. `1:0123abcd...` (32 raw bytes for AES-256-GCM).
  * Versioning lets us rotate without downtime — see EncryptionService.
@@ -155,6 +170,11 @@ const baseSchema = z.object({
 
   // Observability
   SENTRY_DSN_API: z.string().optional(),
+  // Who hears about outages and errors (ADR 0017). No emails = every admin.
+  ONCALL_EMAILS: optionalList(z.string().email()),
+  // Phones texted for critical alerts, and the Twilio number that texts them.
+  ONCALL_PHONES: optionalList(E164),
+  ONCALL_SMS_FROM: E164.or(z.literal('')).optional(),
 
   // Telephony — staging outbound-SMS allowlist (CLAUDE.md §11.12)
   // Comma-separated E.164 numbers. Applied only when NODE_ENV !== 'production'.
@@ -247,6 +267,10 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     throw new Error(`Invalid environment:\n${formatZodError(parsed.error)}`);
   }
   const env = parsed.data;
+
+  if (env.ONCALL_PHONES.length > 0 && !env.ONCALL_SMS_FROM) {
+    throw new Error('ONCALL_PHONES is set but ONCALL_SMS_FROM is not, so on-call texts could never be sent.');
+  }
 
   if (env.NODE_ENV === 'production') {
     const strict = source.STRICT_ENV_REQUIRED === 'true';

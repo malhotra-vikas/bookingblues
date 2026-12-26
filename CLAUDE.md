@@ -111,7 +111,7 @@ The API is the only service that talks to Twilio, OpenAI, Stripe, and Google. Th
 | Deployment | Railway (API + Web as separate services) | Operator preference, simple env management |
 | Logging | Pino with redaction config | Structured JSON, PII redaction built-in |
 | Error tracking | Sentry | Both API and Web |
-| Observability | Railway logs + Sentry for MVP. Add OpenTelemetry post-MVP. | |
+| Observability | Railway logs, Sentry, and our own metrics, errors and alerts at `/admin/health` and `/admin/usage` (ADR 0017, `docs/ON_CALL.md`) | |
 
 Do not introduce new top-level dependencies without updating this file and the architecture decision record.
 
@@ -137,6 +137,7 @@ bookingblues/
 │   │   │   │   ├── payments/        # Stripe Connect, booking fees
 │   │   │   │   ├── operators/       # Operator profile, category, settings
 │   │   │   │   ├── usage/           # plan usage metering, limits, overage billing, usage emails
+│   │   │   │   ├── ops/             # metrics, tracked errors, on-call alerts, usage report
 │   │   │   │   └── webhooks/        # Twilio, Stripe, Google webhook entrypoints
 │   │   │   ├── common/              # guards, interceptors, filters, decorators
 │   │   │   ├── config/              # env loading, validation
@@ -247,6 +248,9 @@ All variables loaded via `apps/api/src/config/env.ts` using `zod` validation. Th
 | `SENTRY_DSN_WEB` | web | Sentry DSN for the Web server/edge runtime. No-op when unset. |
 | `NEXT_PUBLIC_SENTRY_DSN_WEB` | web | Sentry DSN for the Web browser bundle (must be public to reach the client). No-op when unset. |
 | `SENTRY_ORG` / `SENTRY_PROJECT` / `SENTRY_AUTH_TOKEN` | web (build) | Optional. Only for source-map upload during the web build; the Sentry build plugin no-ops without them. |
+| `ONCALL_EMAILS` | api | Who gets on-call alerts, comma-separated. Unset = every admin. |
+| `ONCALL_PHONES` | api | Phones texted for critical alerts, comma-separated E.164. Unset = email only. |
+| `ONCALL_SMS_FROM` | api | Our Twilio number those texts come from. Required with `ONCALL_PHONES`. |
 | `LOG_LEVEL` | api | `info` in prod, `debug` in dev |
 | `ENABLED_CATEGORIES` | api | Comma-separated category slugs operators may pick. Unset = the 5 trades (`DEFAULT_ENABLED_CATEGORIES`). `insurance` is opt-in: add it here AND in `NEXT_PUBLIC_ENABLED_CATEGORIES`. |
 | `NEXT_PUBLIC_ENABLED_CATEGORIES` | web | Same list for the onboarding wizard's category picker. Keep in sync with the API. |
@@ -388,6 +392,9 @@ usage_overage_charges                -- one claim per billed window (idempotency
 trial_identities                     -- one free trial per person (billing/trial-guard.service.ts); service role only
   kind ('email','phone','card','google'), value_hash (sha256), operator_id (on delete set null)
   unique (kind, value_hash, operator_id)
+ops_metrics     bucket_start, name, label (pk), count, total     -- 5-minute counters; service role only
+ops_issues      fingerprint (unique), source, title, sample (masked log lines), status   -- service role only
+ops_alerts      key (one open per key), severity, acknowledged_at, resolved_at           -- service role only
 operators.overage_unpaid_invoice_id  -- set while a standalone (annual-plan) overage invoice is unpaid → AI paused
 ```
 
@@ -652,11 +659,16 @@ GET    /webhooks/google/oauth/callback   # OAuth redirect target
 ```
 POST   /v1/internal/usage/reconcile-overage      # daily: bill every closed, unbilled overage window (alias: close-annual-windows)
 POST   /v1/internal/webhooks/replay              # every 10 min: re-run failed/abandoned Stripe webhook events
+POST   /v1/internal/ops/check                    # every 5 min: look for trouble, alert on-call (ADR 0017)
 ```
 
 ### Admin (Slice 15 — staff only, `app_metadata.role='admin'`)
 ```
 GET    /v1/admin/metrics                              # global counters
+GET    /v1/admin/ops/health                           # alerts, errors, jobs, request rates
+GET    /v1/admin/ops/usage?days=7|30|90               # product usage
+POST   /v1/admin/ops/issues/:id/resolve               # audited
+POST   /v1/admin/ops/alerts/:id/acknowledge           # stops the reminders; audited
 GET    /v1/admin/operators?cursor=&q=&status=
 GET    /v1/admin/operators/:id                        # dossier
 GET    /v1/admin/operators/:id/conversations
@@ -799,6 +811,7 @@ Background workers: same Docker image as API, started with `node dist/jobs/worke
 | Service | Schedule (UTC) | Endpoint |
 |---|---|---|
 | Appointment hold sweeper | `*/5 * * * *` | `/v1/internal/booking-holds/release` |
+| On-call check | `*/5 * * * *` | `/v1/internal/ops/check` |
 | Retry failed webhooks | `*/10 * * * *` | `/v1/internal/webhooks/replay` |
 | Reminder-CRON | `*/15 * * * *` | `/v1/internal/appointment-reminders/run` |
 | Close Conversations Sweep | `0 * * * *` | `/v1/internal/conversations/close-stale` |
@@ -817,6 +830,7 @@ Rollbacks: keep last 3 successful deploys pinned. Migrations forward-only, so da
 - Imports: absolute via `@/` alias, no deep relative imports beyond two levels.
 - DTOs are zod schemas in `*.dto.ts`. Inferred types via `z.infer`.
 - Errors: throw typed `AppError` subclasses. Global filter maps to RFC 7807. Never throw raw strings.
+- `logger.error` emails whoever is on call (ADR 0017). Use `warn` for anything nobody needs to look at.
 - Logging: structured, no string concatenation. `logger.info({ operatorId, conversationId }, 'message')`.
 - No default exports except where a framework requires (Next.js pages).
 - Files: kebab-case. Classes: PascalCase. Vars/functions: camelCase. SQL: snake_case.
@@ -910,5 +924,6 @@ Track significant decisions in `docs/adr/NNNN-title.md`. Initial set:
 - 0014 — The operator gets a text and an email for every handoff and emergency, and joins any conversation by text or on the site.
 - 0015 — The operator's own Google Calendar events block slots; OpenAI sees only merged unavailable times. Hours are required before a number.
 - 0016 — Deposits are switched off: no money is collected from callers. Pauses 0005.
+- 0017 — Errors, metrics and alerts are kept in our own database; Sentry watches for a total outage.
 
 When a decision in this file changes, write the next ADR and update the relevant section here.

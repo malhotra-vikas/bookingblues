@@ -4,6 +4,7 @@ import OpenAI from 'openai';
 import { ENV_TOKEN } from '../../config/config.module';
 import type { Env } from '../../config/env';
 import { AppError } from '../errors/app-error';
+import { meteredOpenAiFetch } from '../ops/openai-metrics';
 
 export const BOOKING_MODEL = 'gpt-4.1';
 
@@ -23,6 +24,7 @@ export class OpenAIService {
           // The SDK waits 10 minutes by default; a caller is waiting for a text.
           timeout: 30_000,
           maxRetries: 1,
+          fetch: meteredOpenAiFetch,
         }) : null;
   }
 

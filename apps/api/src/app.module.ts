@@ -28,6 +28,7 @@ import { CareersModule } from './modules/careers/careers.module';
 import { LeadsModule } from './modules/leads/leads.module';
 import { PlansModule } from './modules/plans/plans.module';
 import { MeModule } from './modules/me/me.module';
+import { OpsModule } from './modules/ops/ops.module';
 import { OperatorsModule } from './modules/operators/operators.module';
 import { PaymentsModule } from './modules/payments/payments.module';
 import { RemindersModule } from './modules/reminders/reminders.module';
@@ -82,6 +83,7 @@ import { WebhooksModule } from './modules/webhooks/webhooks.module';
     SummariesModule,
     RemindersModule,
     UsageModule,
+    OpsModule,
     WebhooksModule,
   ],
   controllers: [HealthController],

@@ -26,13 +26,19 @@ export default async function AdminLayout({ children }: { children: ReactNode })
       <div className="bg-red-700 dark:bg-red-900 px-6 py-1.5 text-center text-xs font-semibold uppercase tracking-wide text-white">
         Randy&apos;s Wrench Admin · Internal use only · Every action is logged
       </div>
-      <header className="border-b border-red-100 dark:border-red-900/50 bg-paper dark:bg-slate-900 px-6 py-3 flex items-center gap-6">
+      <header className="border-b border-red-100 dark:border-red-900/50 bg-paper dark:bg-slate-900 px-6 py-3 flex flex-wrap items-center gap-x-6 gap-y-2">
         <Link href="/admin" className="font-semibold text-red-700 dark:text-red-400 no-underline">
           BB · Admin
         </Link>
-        <nav className="flex items-center gap-4 text-sm">
+        <nav className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
           <Link href="/admin" className="no-underline">
             Overview
+          </Link>
+          <Link href="/admin/health" className="no-underline">
+            Health
+          </Link>
+          <Link href="/admin/usage" className="no-underline">
+            Usage
           </Link>
           <Link href="/admin/leads" className="no-underline">
             Leads

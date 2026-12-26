@@ -49,7 +49,8 @@ calendar UID, committed migrations, and dated history docs.
       `https://randyswrench.com/**`. Make the first admin by setting
       `app_metadata.role = 'admin'` on the user (ADR 0009).
 - [ ] **Resend**: new account or team, `randyswrench.com` verified.
-- [ ] **OpenAI**: new project and key. **Sentry**: new projects (optional).
+- [ ] **OpenAI**: new project and key. **Sentry**: new account and two projects. It is
+      the only alarm for a total outage. Steps in `docs/ON_CALL.md`.
 - [ ] **Stripe**: new account, activated. Connect isn't needed while deposits are off
       (ADR 0016). See section 3.
 - [ ] **Twilio**: new account, upgraded from trial. See section 4.
@@ -58,7 +59,7 @@ calendar UID, committed migrations, and dated history docs.
 ## 2. Hosting
 
 - [ ] New Railway project. Services `api` and `web` from this repo, branch
-      `rebrand-randyswrench`, plus the six cron services in CLAUDE.md §14.
+      `rebrand-randyswrench`, plus the seven cron services in CLAUDE.md §14.
 - [ ] Domains: web gets `randyswrench.com` and `www` (port 3000); API gets
       `api.randyswrench.com` (port 3001).
 - [ ] The `api` DNS record is **DNS-only (grey cloud)**. A Cloudflare challenge on it
@@ -124,6 +125,8 @@ calendar UID, committed migrations, and dated history docs.
 - [ ] From a phone that isn't the contractor's: text an emergency ("burst pipe") and ask for
       a person. The contractor gets a text and an email for each, answers one by text and
       one on the site, then sends DONE.
+- [ ] On-call works: `/admin/health` shows no warnings, and pausing the "On-call check"
+      service for 15 minutes brings an email from Sentry (`docs/ON_CALL.md`).
 - [ ] Turn off `SIGNUP_APPROVAL_REQUIRED` after approving everyone waiting.
 - [ ] Move `keeprsteady.com`, `www` and `missedcalls` from the old Railway web service to
       the new one. `apps/web/next.config.mjs` then sends them to randyswrench.com. The

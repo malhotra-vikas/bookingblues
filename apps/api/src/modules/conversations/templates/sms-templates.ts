@@ -393,6 +393,11 @@ export function handoffAlertSms(args: {
   ].join('\n');
 }
 
+/** To whoever is on call for Randy's Wrench itself, never to an operator or caller. */
+export function oncallAlertSms(title: string, link: string): string {
+  return `Randy's Wrench on-call: ${plainSmsText(title, 160)}\n${link}`;
+}
+
 /** The caller texted again during a handoff. `body` is null when it may hold health details. */
 export function handoffCallerReplySms(args: {
   callerPhoneE164: string;

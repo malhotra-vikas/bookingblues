@@ -22,6 +22,8 @@ loadDotenv({ path: resolve(__dirname, '../../../.env') });
 import { AppModule } from './app.module';
 import { ENV_TOKEN } from './config/config.module';
 import type { Env } from './config/env';
+// eslint-disable-next-line import/order
+import { httpMetrics } from './common/ops/http-metrics';
 
 async function bootstrap(): Promise<void> {
   // `rawBody: true` exposes `req.rawBody` for Stripe/Twilio signature verification
@@ -31,6 +33,9 @@ async function bootstrap(): Promise<void> {
     rawBody: true,
   });
   app.useLogger(app.get(Logger));
+  // On a deploy's SIGTERM, close cleanly so the last metrics and errors get written.
+  app.enableShutdownHooks();
+  app.use(httpMetrics);
 
   // 1mb JSON cap: headroom over the 100kb default for large Stripe event
   // payloads, without the old 8mb (sized for base64 resumes, which now upload as

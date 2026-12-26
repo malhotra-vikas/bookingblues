@@ -472,6 +472,120 @@ export type Database = {
           },
         ];
       };
+      ops_alerts: {
+        Row: {
+          acknowledged_at: string | null;
+          created_at: string;
+          detail: string;
+          id: string;
+          key: string;
+          last_notified_at: string | null;
+          opened_at: string;
+          resolved_at: string | null;
+          severity: string;
+          title: string;
+          updated_at: string;
+        };
+        Insert: {
+          acknowledged_at?: string | null;
+          created_at?: string;
+          detail: string;
+          id?: string;
+          key: string;
+          last_notified_at?: string | null;
+          opened_at?: string;
+          resolved_at?: string | null;
+          severity: string;
+          title: string;
+          updated_at?: string;
+        };
+        Update: {
+          acknowledged_at?: string | null;
+          created_at?: string;
+          detail?: string;
+          id?: string;
+          key?: string;
+          last_notified_at?: string | null;
+          opened_at?: string;
+          resolved_at?: string | null;
+          severity?: string;
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      ops_issues: {
+        Row: {
+          alerted_at: string | null;
+          created_at: string;
+          fingerprint: string;
+          first_seen_at: string;
+          id: string;
+          last_seen_at: string;
+          occurrences: number;
+          resolved_at: string | null;
+          sample: Json;
+          source: string;
+          status: string;
+          title: string;
+          updated_at: string;
+        };
+        Insert: {
+          alerted_at?: string | null;
+          created_at?: string;
+          fingerprint: string;
+          first_seen_at?: string;
+          id?: string;
+          last_seen_at?: string;
+          occurrences?: number;
+          resolved_at?: string | null;
+          sample?: Json;
+          source: string;
+          status?: string;
+          title: string;
+          updated_at?: string;
+        };
+        Update: {
+          alerted_at?: string | null;
+          created_at?: string;
+          fingerprint?: string;
+          first_seen_at?: string;
+          id?: string;
+          last_seen_at?: string;
+          occurrences?: number;
+          resolved_at?: string | null;
+          sample?: Json;
+          source?: string;
+          status?: string;
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      ops_metrics: {
+        Row: {
+          bucket_start: string;
+          count: number;
+          label: string;
+          name: string;
+          total: number;
+        };
+        Insert: {
+          bucket_start: string;
+          count?: number;
+          label?: string;
+          name: string;
+          total?: number;
+        };
+        Update: {
+          bucket_start?: string;
+          count?: number;
+          label?: string;
+          name?: string;
+          total?: number;
+        };
+        Relationships: [];
+      };
       operators: {
         Row: {
           booking_fee_cents: number | null;
@@ -981,6 +1095,15 @@ export type Database = {
           outcome: string;
         }[];
       };
+      ops_record: {
+        Args: { p_issues: Json; p_metrics: Json };
+        Returns: undefined;
+      };
+      ops_snapshot: {
+        Args: { p_degraded_marker: string; p_fallback_marker: string };
+        Returns: Json;
+      };
+      ops_usage_report: { Args: { p_days: number }; Returns: Json };
       usage_unbilled_windows: {
         Args: { p_started_before: string };
         Returns: {

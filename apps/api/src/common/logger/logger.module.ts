@@ -1,9 +1,12 @@
 import { Inject, Module } from '@nestjs/common';
 import { LoggerModule as PinoLoggerModule } from 'nestjs-pino';
 import type { Params } from 'nestjs-pino';
+import { type DestinationStream, destination } from 'pino';
+import type { Options } from 'pino-http';
 
 import { ConfigModule, ENV_TOKEN } from '../../config/config.module';
 import type { Env } from '../../config/env';
+import { opsRecorder } from '../ops/ops-recorder';
 
 /**
  * Per CLAUDE.md §11.5: redact PII before any log line is emitted.
@@ -40,14 +43,28 @@ export function jsonLevelLabel(label: string): { level: string } {
   return { level: label };
 }
 
+/**
+ * Prints each line and hands the same text to the error tracker, so it only ever sees
+ * what Pino has already redacted. Not in dev, where pino-pretty writes the output.
+ */
+function trackedStdout(): DestinationStream {
+  const stdout = destination(1);
+  return {
+    write(line: string): void {
+      stdout.write(line);
+      opsRecorder.logLine(line);
+    },
+  };
+}
+
 @Module({
   imports: [
     ConfigModule,
     PinoLoggerModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ENV_TOKEN],
-      useFactory: (env: Env): Params => ({
-        pinoHttp: {
+      useFactory: (env: Env): Params => {
+        const options: Options = {
           level: env.LOG_LEVEL,
           redact: { paths: REDACT_PATHS, censor: '[REDACTED]' },
           // Pretty-print only in dev. Prod stays JSON for log shippers.
@@ -106,8 +123,11 @@ export function jsonLevelLabel(label: string): { level: string } {
             return 'debug';
           },
           customProps: () => ({ service: 'api' }),
-        },
-      }),
+        };
+        return {
+          pinoHttp: env.NODE_ENV === 'development' ? options : [options, trackedStdout()],
+        };
+      },
     }),
   ],
   exports: [PinoLoggerModule],
