@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
 import type OpenAI from 'openai';
 import { ZodError } from 'zod';
@@ -7,6 +7,8 @@ import type { Tables } from '@bookingblues/db-types';
 import { BOOKING_MODEL, OpenAIService } from '../../common/openai/openai.service';
 import { SupabaseService } from '../../common/supabase/supabase.service';
 import { TwilioService } from '../../common/twilio/twilio.service';
+import { ENV_TOKEN } from '../../config/config.module';
+import type { Env } from '../../config/env';
 import { CalendarService } from '../calendar/calendar.service';
 import { claimConversation } from '../conversations/claim-conversation';
 import { ConversationsService } from '../conversations/conversations.service';
@@ -30,7 +32,7 @@ import {
   isUpcomingConfirmed,
 } from '../appointments/caller-history';
 import { isOfficeAppointmentCategory } from './category-profile';
-import { assembleSystemPrompt, wrapCallerMessage } from './prompts';
+import { assembleSystemPrompt, isBookingFeeCollectible, wrapCallerMessage } from './prompts';
 import {
   bookAppointment,
   checkAvailability,
@@ -98,6 +100,7 @@ export class AdvanceService {
     private readonly usage: UsageService,
     private readonly logger: PinoLogger,
     private readonly handoffNotifier: HandoffNotifierService,
+    @Inject(ENV_TOKEN) private readonly env: Env,
   ) {
     this.logger.setContext(AdvanceService.name);
   }
@@ -122,7 +125,12 @@ export class AdvanceService {
    * it did not answer or the conversation is over.
    */
   private async advanceOnce(args: AdvanceArgs, answeredUpTo: string | null): Promise<string | null> {
-    const { operator, callerPhoneE164 } = args;
+    const { callerPhoneE164 } = args;
+    // The prompt and the booking tools both read this flag, so with deposits off
+    // the assistant never mentions, holds for or asks for a payment.
+    const operator = this.env.DEPOSITS_ENABLED
+      ? args.operator
+      : { ...args.operator, booking_fee_enabled: false };
     let conversation = args.conversation;
 
     if (!operator.twilio_number_e164) {
@@ -343,7 +351,7 @@ export class AdvanceService {
       const completion = await this.openai.client_().chat.completions.create({
         model: BOOKING_MODEL,
         messages,
-        tools: [...toolDefinitionsFor(operator.category)] as OpenAI.Chat.Completions.ChatCompletionTool[],
+        tools: [...toolDefinitionsFor(operator.category, isBookingFeeCollectible(operator))] as OpenAI.Chat.Completions.ChatCompletionTool[],
         tool_choice: 'auto',
       });
       const choice = completion.choices[0];

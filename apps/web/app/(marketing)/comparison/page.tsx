@@ -9,7 +9,7 @@ import { getPlanPrices, getPromo, usd } from '../../../lib/plans';
 export const metadata: Metadata = {
   title: { absolute: "Randy's Wrench vs. Answering Services & AI Receptionists" },
   description:
-    "How Randy's Wrench compares to Numa, Goodcall, Jobber AI Receptionist, and Smith.ai. It qualifies the lead, books the job, and collects the deposit.",
+    "How Randy's Wrench compares to Numa, Goodcall, Jobber AI Receptionist, and Smith.ai. It asks your trade's questions and books the job on your calendar.",
   alternates: { canonical: '/comparison' },
 };
 
@@ -17,8 +17,7 @@ export const metadata: Metadata = {
  * Competitor comparison. Cells reflect publicly documented capabilities as of
  * July 2026 and are intentionally conservative — competitor features and pricing
  * change often, so the page shows a "verify" note. The differentiators we lead
- * on (deposit collection at booking, trade-specific
- * scoping) are ours, not knocks on anyone else.
+ * on (texting back, trade-specific scoping) are ours, not knocks on anyone else.
  */
 type Mark = 'yes' | 'no' | 'partial';
 
@@ -60,11 +59,6 @@ const ROWS: readonly Row[] = [
     marks: ['yes', 'yes', 'yes', 'yes', 'yes'],
   },
   {
-    label: 'Collects a deposit at booking',
-    marks: ['yes', 'no', 'no', 'no', 'no'],
-    note: 'A booked job with money down is a job that shows up. This is what we do that they do not.',
-  },
-  {
     label: 'Purpose-built for the trades',
     marks: ['yes', 'no', 'no', 'partial', 'no'],
   },
@@ -80,11 +74,7 @@ export default async function ComparisonPage(): Promise<JSX.Element> {
   const faq = [
     {
       q: "Why does Randy's Wrench cost more than a $49 AI receptionist?",
-      a: `Because you are not buying answered calls — you are buying booked jobs with a deposit already down. One recovered $300–$1,500 job pays for months of the ${usd(soloMonthly)}/mo Solo plan. The cheaper tools take a message or book an unconfirmed slot; they do not lock in the money or filter the job to your trade.`,
-    },
-    {
-      q: 'Do the other tools collect a deposit?',
-      a: 'Not that we have found publicly documented as of July 2026. Deposit collection at booking is the core of what Randy\'s Wrench does — it turns a soft "maybe" appointment into a committed job and cuts no-shows.',
+      a: `You are paying for booked jobs, not answered calls. One recovered $300–$1,500 job pays for months of the ${usd(soloMonthly)}/mo Solo plan. It asks the questions your trade needs before it books, so the wrong jobs stay off your calendar, and it hands the caller to you by text when it gets stuck.`,
     },
     {
       q: 'Is this a voice AI that answers the phone?',
@@ -110,12 +100,11 @@ export default async function ComparisonPage(): Promise<JSX.Element> {
 
       <header className="text-center max-w-2xl mx-auto">
         <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-ink dark:text-slate-100">
-          Booked, with the deposit already down.
+          Not a message. A booked job.
         </h1>
         <p className="mt-3 text-muted">
-          Answering services take a message. AI receptionists book a slot. Randy&apos;s Wrench qualifies the
-          lead, books the job, <strong>and collects the deposit</strong> — so the appointment
-          actually shows up. Here&rsquo;s how we stack up against the tools contractors compare us to.
+          Answering services take a message. Randy&apos;s Wrench texts the caller back, asks what your
+          trade needs to know, <strong>and books the job on your calendar</strong>. Here&rsquo;s how we stack up against the tools contractors compare us to.
         </p>
       </header>
 
@@ -197,8 +186,8 @@ export default async function ComparisonPage(): Promise<JSX.Element> {
           Priced per booked job, not per answered call
         </p>
         <p className="text-[15px] text-ink dark:text-slate-100 leading-relaxed">
-          A $49 tool that takes a message still leaves you chasing callbacks and eating no-shows.
-          Randy&apos;s Wrench delivers a <strong>confirmed appointment with a deposit down</strong>. One
+          A $49 tool that takes a message still leaves you chasing callbacks.
+          Randy&apos;s Wrench delivers a <strong>confirmed appointment on your calendar</strong>. One
           recovered {usd(300)}–{usd(1_500)} job pays for months of Solo at {usd(soloMonthly)}/mo —
           the math works after a single missed call.
         </p>

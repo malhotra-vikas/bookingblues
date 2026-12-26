@@ -7,6 +7,7 @@ import { OperatorTabs } from '../../../../../components/admin/OperatorTabs';
 import { SpecialPricingCard } from '../../../../../components/admin/SpecialPricingCard';
 import { TrialEndCard } from '../../../../../components/admin/TrialEndCard';
 import { apiAsUser } from '../../../../../lib/api';
+import { DEPOSITS_ENABLED } from '../../../../../lib/brand';
 
 interface Operator {
   id: string;
@@ -88,17 +89,21 @@ export default async function DossierPage({
           mono
         />
         <Stat label="Calendar" value={op.google_calendar_id ? '✓ connected' : '—'} />
-        <Stat
-          label="Stripe Connect (charges/payouts)"
-          value={`${op.stripe_connect_charges_enabled ? '✓' : '—'} / ${op.stripe_connect_payouts_enabled ? '✓' : '—'}`}
-        />
+        {DEPOSITS_ENABLED ? (
+          <Stat
+            label="Stripe Connect (charges/payouts)"
+            value={`${op.stripe_connect_charges_enabled ? '✓' : '—'} / ${op.stripe_connect_payouts_enabled ? '✓' : '—'}`}
+          />
+        ) : null}
         <Stat label="Conversations" value={dossier.totals.conversations.toString()} />
         <Stat label="Appts (confirmed)" value={dossier.totals.appointments_confirmed.toString()} />
         <Stat label="Appts (completed)" value={dossier.totals.appointments_completed.toString()} />
-        <Stat
-          label="Fee revenue"
-          value={`$${(dossier.totals.fee_revenue_cents / 100).toFixed(2)}`}
-        />
+        {DEPOSITS_ENABLED || dossier.totals.fee_revenue_cents > 0 ? (
+          <Stat
+            label="Fee revenue"
+            value={`$${(dossier.totals.fee_revenue_cents / 100).toFixed(2)}`}
+          />
+        ) : null}
       </div>
 
       <OperatorActions

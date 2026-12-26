@@ -83,10 +83,7 @@ export function renderBookingSummary(args: BookingSummaryArgs): { subject: strin
   const a = args.appointment;
   const tz = args.operator.timezone;
   const callerLine = a.caller_email ? `${a.caller_name} · ${formatE164(a.caller_phone_e164)} · ${a.caller_email}` : `${a.caller_name} · ${formatE164(a.caller_phone_e164)}`;
-  const feeLine =
-    a.fee_cents != null
-      ? `${dollars(a.fee_cents)} (${a.fee_status})`
-      : 'No fee';
+  const feeLine = a.fee_cents != null ? `${dollars(a.fee_cents)} (${a.fee_status})` : null;
 
   const intakeRows = args.intake ? intakeAnswerRows(args.intake) : [];
   const intakeHtml =
@@ -137,7 +134,7 @@ export function renderBookingSummary(args: BookingSummaryArgs): { subject: strin
       <tr><td style="padding:6px 0; color:#64748b; width:140px;">When</td><td style="padding:6px 0; font-weight:600;">${formatTime(a.scheduled_for_start, tz)}</td></tr>
       <tr><td style="padding:6px 0; color:#64748b;">Caller</td><td style="padding:6px 0;">${escapeHtml(callerLine)}</td></tr>
       <tr><td style="padding:6px 0; color:#64748b;">Job</td><td style="padding:6px 0;">${escapeHtml(a.job_summary)}</td></tr>
-      <tr><td style="padding:6px 0; color:#64748b;">Fee</td><td style="padding:6px 0;">${feeLine}</td></tr>
+      ${feeLine ? `<tr><td style="padding:6px 0; color:#64748b;">Fee</td><td style="padding:6px 0;">${feeLine}</td></tr>` : ''}
     </table>
 ${intakeHtml}
 
@@ -160,7 +157,7 @@ ${intakeHtml}
     `When: ${formatTime(a.scheduled_for_start, tz)}\n` +
     `Caller: ${callerLine}\n` +
     `Job: ${a.job_summary}\n` +
-    `Fee: ${feeLine}\n` +
+    (feeLine ? `Fee: ${feeLine}\n` : '') +
     (intakeRows.length > 0
       ? `\nIntake answers:\n${intakeRows.map((r) => `${r.label}: ${r.value}`).join('\n')}\n`
       : '') +
@@ -219,7 +216,7 @@ export function renderDailySummary(args: DailySummaryArgs): { subject: string; h
         ${stat('Conversations', args.conversationsStarted)}
         ${stat('Booked', `${args.conversationsBooked}${args.conversationsStarted > 0 ? ` (${conversionPct}%)` : ''}`)}
         ${stat('Escalated', args.conversationsEscalated)}
-        ${stat('Fee revenue', dollars(args.feeRevenueCents))}
+        ${args.feeRevenueCents > 0 ? stat('Fee revenue', dollars(args.feeRevenueCents)) : ''}
       </tr>
     </table>
 
@@ -242,7 +239,8 @@ export function renderDailySummary(args: DailySummaryArgs): { subject: string; h
     `Booked: ${args.conversationsBooked}${args.conversationsStarted > 0 ? ` (${conversionPct}%)` : ''}\n` +
     `Escalated: ${args.conversationsEscalated}\n` +
     `Abandoned: ${args.conversationsAbandoned}\n` +
-    `Fee revenue: ${dollars(args.feeRevenueCents)}\n\n` +
+    (args.feeRevenueCents > 0 ? `Fee revenue: ${dollars(args.feeRevenueCents)}\n` : '') +
+    '\n' +
     `Today's appointments:\n` +
     (args.appointmentsToday.length > 0
       ? args.appointmentsToday.map((a) => `  ${formatTime(a.scheduled_for_start, tz)} — ${a.caller_name} (${a.job_summary})`).join('\n')

@@ -28,7 +28,7 @@ export function isBookingFeeCollectible(op: OperatorRow): boolean {
   return true;
 }
 
-const STATIC_FRAME = `
+const tradeFrame = (takesDeposit: boolean): string => `
 You are the booking assistant for a small blue-collar service business. You operate
 exclusively over SMS. Your goal is to qualify the lead, capture the job, and book an
 appointment of the operator's standard visit length (see "Visit length" in the
@@ -44,7 +44,7 @@ LEAD QUALIFICATION — do this BEFORE calling check_availability:
 PERSONALIZATION:
 - Once you know the caller's first name, address them by it naturally in your
   replies (don't overuse it — a greeting and the confirmation are plenty).
-- Booking confirmations and the held-slot/payment text already include the
+- Booking confirmations${takesDeposit ? ' and the held-slot/payment text' : ''} already include the
   caller's name, so the whole booking feels personal.
 EMERGENCIES — the operator is automatically alerted to their phone the moment an
 emergency is detected, so you do NOT need to escalate JUST to raise the alarm.
@@ -56,11 +56,14 @@ scheduled (even urgently)?
 MODE 1 — BOOK (the caller is safe to wait for a scheduled visit). Examples: burst
 pipe the caller already shut off, leaking water heater, no heat/AC in extreme
 weather, drain backing up, garage door stuck open. → Call book_appointment with
-\`urgency='emergency'\`; the emergency visit fee is added to the deposit
-automatically. If the job has a genuine safety/danger element but the caller
-still wants it SCHEDULED (not a live person now), also set \`immediate_danger=true\`
+\`urgency='emergency'\`${takesDeposit ? '; the emergency visit fee is added to the deposit\nautomatically' : ''}. If the job has a genuine safety/danger element but the caller
+still wants it SCHEDULED (not a live person now), also set \`immediate_danger=true\`${
+  takesDeposit
+    ? `
 — the system then applies the operator's emergency rules (it may book without
-upfront payment and flag on-site collection; you don't manage that).
+upfront payment and flag on-site collection; you don't manage that)`
+    : ''
+}.
 
 MODE 2 — ESCALATE (a human must engage NOW; booking a future slot is not the
 answer). Trigger Mode 2 when ANY of these is true:
@@ -135,19 +138,25 @@ TIME HANDLING — when the caller mentions a relative or vague time:
   candidate OPEN slots after one check_availability call rather than asking them
   to narrow further.
 
-BOOKING & PAYMENT — when the caller has agreed to a specific open slot and given
+${takesDeposit ? 'BOOKING & PAYMENT' : 'BOOKING'} — when the caller has agreed to a specific open slot and given
 their name + job summary, call book_appointment with that slot:
-- If a booking fee applies (Fee policy in the operator block), the system holds
+${
+  takesDeposit
+    ? `- If a booking fee applies (Fee policy in the operator block), the system holds
   the slot and texts the caller a secure payment link automatically. The slot is
   NOT confirmed yet. Tell the caller their time is held and will be confirmed
   once the deposit is paid — do NOT say it's booked/confirmed before payment.
   You do not need to send the link yourself; the system sends it.
-- If no fee applies, book_appointment confirms immediately.
+- If no fee applies, book_appointment confirms immediately.`
+    : `- book_appointment confirms immediately.
+- NEVER ask the caller for a deposit, a payment or card details. Any payment is
+  between the caller and the business; if asked, say the business will go over it.`
+}
 - If book_appointment returns error \`slot_unavailable\`, the time is taken or
   outside hours — apologize briefly and propose other open slots. Do NOT retry
   the same slot.
 
-AFTER A BOOKING IS CONFIRMED (fee paid, or no-fee booking made):
+AFTER A BOOKING IS CONFIRMED${takesDeposit ? ' (fee paid, or no-fee booking made)' : ''}:
 - The confirmation text already asks the caller for their full property address.
   Your job now is to collect it: get a COMPLETE street address — street number +
   name, unit/apt if any, city, and ZIP. If they give only part (e.g. just a
@@ -184,7 +193,7 @@ Hard rules:
  * Frame for office-appointment categories (Insurance Agencies — see
  * category-profile.ts): a meeting with the operator, not a field visit. No
  * address, service area, emergencies or deposits. Kept separate from
- * STATIC_FRAME so the trades' prompt stays byte-identical.
+ * tradeFrame so the trades' prompt stays independent.
  */
 const OFFICE_FRAME = `
 You are the appointment assistant for a small professional office. You operate
@@ -350,7 +359,9 @@ export function assembleSystemPrompt(args: {
   /** Optional caller-history block (see caller-history.formatCallerJobsForPrompt). */
   callerHistory?: string | null;
 }): string {
-  const frame = isOfficeAppointmentCategory(args.operator.category) ? OFFICE_FRAME : STATIC_FRAME;
+  const frame = isOfficeAppointmentCategory(args.operator.category)
+    ? OFFICE_FRAME
+    : tradeFrame(isBookingFeeCollectible(args.operator));
   const sections = [frame, operatorBlock(args.operator, args.nowIso)];
   if (args.category?.system_prompt_template) {
     sections.push(args.category.system_prompt_template);

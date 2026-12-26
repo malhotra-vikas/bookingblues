@@ -15,7 +15,7 @@ import {
   type StoredHours,
 } from '../HoursFields';
 import { getSupabaseBrowserClient } from '../../lib/supabase/browser';
-import { PLANS, depositLabel, type PlanSlug } from '../../lib/brand';
+import { DEPOSITS_ENABLED, PLANS, depositLabel, type PlanSlug } from '../../lib/brand';
 import { isOfficeCategory } from '../../lib/category-profile';
 import { publicEnv } from '../../lib/env';
 import type { Promo } from '../../lib/plans';
@@ -140,6 +140,9 @@ async function authedFetch(path: string, init?: RequestInit): Promise<Response> 
     },
   });
 }
+
+// The payout and booking-fee steps sit before it when deposits are on.
+const FORWARDING_STEP = DEPOSITS_ENABLED ? 9 : 7;
 
 export function Wizard({
   initial,
@@ -497,7 +500,7 @@ export function Wizard({
         : null,
   );
   useEffect(() => {
-    if (connectStatus !== 'return') return;
+    if (!DEPOSITS_ENABLED || connectStatus !== 'return') return;
     let cancelled = false;
     (async () => {
       try {
@@ -563,7 +566,7 @@ export function Wizard({
           </a>
         </div>
       ) : null}
-      {connectBanner ? (
+      {DEPOSITS_ENABLED && connectBanner ? (
         <div className="rounded-md border border-blue-200 bg-blue-50 dark:border-blue-900 dark:bg-blue-950/40 p-3 text-sm text-blue-800 dark:text-blue-300">
           {connectBanner}
         </div>
@@ -667,7 +670,8 @@ export function Wizard({
                       </>
                     )}
                     <p className="mt-3 text-xs text-ink dark:text-slate-200">
-                      {plan.conversationsPerMonth.toLocaleString()} convos/mo · +{plan.platformFeePct}% deposit fee
+                      {plan.conversationsPerMonth.toLocaleString()} convos/mo
+                      {DEPOSITS_ENABLED ? ` · +${plan.platformFeePct}% deposit fee` : null}
                     </p>
                     <button
                       type="button"
@@ -695,7 +699,7 @@ export function Wizard({
               <a href="/pricing" className="underline">
                 full pricing page
               </a>{' '}
-              for deposit and overage details.
+              for the details.
             </p>
           </div>
         ) : null}
@@ -1015,6 +1019,8 @@ export function Wizard({
         )}
       </StepCard>
 
+      {DEPOSITS_ENABLED ? (
+      <>
       <StepCard
         number={7}
         title="Set up payouts (only if you charge a booking fee)"
@@ -1127,8 +1133,11 @@ export function Wizard({
         )}
       </StepCard>
 
+      </>
+      ) : null}
+
       <StepCard
-        number={9}
+        number={FORWARDING_STEP}
         title="Forward your real business line"
         description="When customers call your real number and you don't pick up, your phone carrier sends the call to Randy's Wrench. Your phone still rings normally — only missed calls get caught by the AI."
         done={false}
@@ -1163,7 +1172,7 @@ export function Wizard({
               <li>The number goes back into the public pool — anyone can buy it next.</li>
               <li>We <strong>cannot</strong> get this exact number back for you later.</li>
               <li>Customers who saved this number lose touch with you.</li>
-              <li>Your call-forwarding setup (from step 9) becomes useless until you set it up
+              <li>Your call-forwarding setup (from step {FORWARDING_STEP}) becomes useless until you set it up
                 again with a new number.</li>
             </ul>
             <p className="text-xs">

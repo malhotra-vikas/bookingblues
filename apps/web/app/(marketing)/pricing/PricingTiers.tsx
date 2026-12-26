@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
 
 import { Reveal } from '../../../components/Reveal';
-import { PLANS, depositLabel, type Plan, type PlanSlug } from '../../../lib/brand';
+import { PLANS, type Plan, type PlanSlug } from '../../../lib/brand';
 import { type PlanPrices, type Promo } from '../../../lib/plans';
 
 type Cadence = 'monthly' | 'annual';
@@ -161,20 +161,6 @@ function TierCard({
         ))}
       </ul>
 
-      <div className="mt-5 pt-4 border-t border-slate-200 dark:border-slate-800 space-y-2 text-sm">
-        <Row label="Deposit collection" value={depositLabel(plan.depositMode)} />
-        <Row
-          label="Platform fee"
-          value={
-            <span>
-              <strong>+{plan.platformFeePct}%</strong> on top of your deposit — charged to the
-              customer
-            </span>
-          }
-          tooltip="We take nothing out of your deposit, though Stripe's card processing fee (about 3%) does come out. The platform fee is added on top and paid by the customer at booking."
-        />
-      </div>
-
       <Link
         href="/signup"
         className={`mt-6 inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-base font-semibold no-underline transition-all duration-300 hover:-translate-y-0.5 ${
@@ -186,28 +172,6 @@ function TierCard({
         Start free trial
       </Link>
       <p className="mt-2 text-xs text-muted text-center">Cancel in 2 clicks · No long-term contract</p>
-    </div>
-  );
-}
-
-function Row({
-  label,
-  value,
-  tooltip,
-}: {
-  label: string;
-  value: ReactNode;
-  tooltip?: string;
-}): JSX.Element {
-  return (
-    <div className="flex items-start justify-between gap-3">
-      <span className="text-muted shrink-0">{label}</span>
-      <span
-        className="text-right text-ink dark:text-slate-100"
-        {...(tooltip ? { title: tooltip } : {})}
-      >
-        {value}
-      </span>
     </div>
   );
 }

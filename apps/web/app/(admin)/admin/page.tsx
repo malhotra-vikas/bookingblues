@@ -1,4 +1,5 @@
 import { apiAsUser } from '../../../lib/api';
+import { DEPOSITS_ENABLED } from '../../../lib/brand';
 
 interface GlobalMetrics {
   operators: { total: number; trialing: number; active: number; past_due: number; canceled: number };
@@ -36,7 +37,9 @@ export default async function AdminOverviewPage(): Promise<JSX.Element> {
         <Card label="Canceled" value={metrics.operators.canceled} />
         <Card label="Active conversations" value={metrics.conversations_active_now} />
         <Card label="Open escalations" value={metrics.escalations_open} tone={metrics.escalations_open > 0 ? 'warn' : 'neutral'} />
-        <Card label="Fee revenue MTD" value={formatMoney(metrics.fee_revenue_mtd_cents)} />
+        {DEPOSITS_ENABLED || metrics.fee_revenue_mtd_cents > 0 ? (
+          <Card label="Fee revenue MTD" value={formatMoney(metrics.fee_revenue_mtd_cents)} />
+        ) : null}
       </div>
     </section>
   );

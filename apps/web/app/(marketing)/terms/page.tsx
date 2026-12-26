@@ -6,7 +6,7 @@ import { getPlanPrices, usd } from '../../../lib/plans';
 export const metadata: Metadata = {
   title: 'Terms of Service',
   description:
-    "Subscription terms, billing, deposit pass-through structure, TCPA compliance, and dispute resolution for Randy's Wrench.",
+    "Subscription terms, billing, TCPA compliance, and dispute resolution for Randy's Wrench.",
   alternates: { canonical: '/terms' },
 };
 
@@ -44,11 +44,10 @@ export default async function TermsPage(): Promise<JSX.Element> {
           <li>
             Moving an End User&apos;s existing upcoming appointment to a newly agreed time within the
             Subscriber&apos;s business hours when they ask to reschedule by text (the calendar event
-            is updated and any deposit stays with the appointment); cancellations are passed to
+            is updated); cancellations are passed to
             the Subscriber
           </li>
           <li>Google Calendar integration for appointment scheduling</li>
-          <li>Optional non-refundable booking deposit collection via Stripe</li>
           <li>Text and email alerts for emergencies and when the AI hands an End User to the Subscriber</li>
           <li>Booking summary emails and a daily summary email</li>
         </ul>
@@ -59,11 +58,7 @@ export default async function TermsPage(): Promise<JSX.Element> {
         <p>{BRAND.name} offers one subscription plan:</p>
         <ul>
           <li>
-            <strong>Solo — {usd(prices.solo.monthlyUsd)}/month:</strong> Up to 80 AI conversations/mo. Optional deposit
-            collection (off by default). Subscriber sets the deposit amount and receives it less Stripe&apos;s
-            card processing fees; {BRAND.name}{' '}
-            adds a 15% platform fee on top, charged to the End User via Stripe Connect application
-            fee. No overages (see Section 3e).
+            <strong>Solo — {usd(prices.solo.monthlyUsd)}/month:</strong> Up to 80 AI conversations/mo. No overages (see Section 3e).
           </li>
         </ul>
         <h3>3b. Free Trial</h3>
@@ -83,47 +78,12 @@ export default async function TermsPage(): Promise<JSX.Element> {
           billing is available at a discount — contact {BRAND.salesEmail} for annual pricing or
           select the annual cadence at signup.
         </p>
-        <h3>3d. Deposit Fees and Pass-Through Structure</h3>
+        <h3>3d. Payments From End Users</h3>
         <p>
-          {BRAND.name} uses Stripe Connect to facilitate booking deposits. {BRAND.name} does not
-          hold, pool, store, or take custody of deposit funds at any point. The payment flow is
-          as follows:
-        </p>
-        <ul>
-          <li>
-            The End User is presented with a single combined charge at booking: the
-            Subscriber&apos;s deposit amount plus {BRAND.name}&apos;s platform fee.
-          </li>
-          <li>
-            Stripe processes the combined charge and immediately routes the Subscriber&apos;s
-            deposit portion directly to the Subscriber&apos;s connected Stripe account via
-            Stripe Connect&apos;s <code>application_fee_amount</code> mechanism.
-          </li>
-          <li>
-            {BRAND.name}&apos;s platform fee (15%) is
-            collected by Stripe as an application fee and routed to {BRAND.name}&apos;s Stripe
-            account within the same transaction.
-          </li>
-          <li>
-            {BRAND.name} never holds, transfers, pools, or has custody of the Subscriber&apos;s
-            deposit funds at any stage of the transaction.
-          </li>
-          <li>
-            The Subscriber is the merchant of record for the deposit portion of the transaction.
-            {' '}{BRAND.name} is the merchant of record only for its own platform fee portion.
-          </li>
-        </ul>
-        <p>
-          Because {BRAND.name} operates as a pass-through platform via Stripe Connect and does
-          not take custody of funds, {BRAND.name} is not acting as a payment facilitator, money
-          transmitter, or financial intermediary with respect to Subscriber deposits.{' '}
-          {BRAND.name}&apos;s platform fee is a software service charge, not a payment processing
-          fee.
-        </p>
-        <p>
-          Subscribers are responsible for ensuring their use of deposit collection complies with
-          applicable state contractor licensing laws, consumer protection statutes, and any
-          trade-specific regulations governing advance payments in their jurisdiction.
+          {BRAND.name} does not charge End Users and does not collect, hold or transfer money on
+          the Subscriber&apos;s behalf. The only payment processed through the Service is the
+          Subscriber&apos;s own subscription. The Subscriber bills and collects from End Users
+          directly, and is responsible for its prices, estimates, invoices, refunds and taxes.
         </p>
         <h3>3e. Overages</h3>
         <p>
@@ -158,45 +118,13 @@ export default async function TermsPage(): Promise<JSX.Element> {
           </li>
           <li>Your Twilio number is released after a 7-day grace period following cancellation.</li>
           <li>
-            {BRAND.name} does not issue refunds for partial months, unused conversations, or
-            deposit fees already collected.
+            {BRAND.name} does not issue refunds for partial months or unused conversations.
           </li>
           <li>
             Refund exceptions may be considered at {BRAND.name}&apos;s sole discretion for
             documented service outages exceeding 24 hours.
           </li>
         </ul>
-        <h3>4a. Deposits In-Flight at Cancellation</h3>
-        <p>
-          Because {BRAND.name} uses Stripe Connect and does not hold Subscriber funds, deposit
-          transactions already processed at cancellation are unaffected. Those funds route
-          directly to the Subscriber&apos;s connected Stripe account per Stripe&apos;s standard
-          payout schedule, which {BRAND.name} does not control. {BRAND.name} has no ability to
-          hold, reverse, or redirect deposit funds once a Stripe Connect transaction is
-          processed.
-        </p>
-        <p>
-          Subscribers are responsible for any deposit refunds owed to End Users for appointments
-          that cannot be honored after account cancellation. When a deposit is refunded
-          from the {BRAND.name} dashboard, {BRAND.name} returns its platform fee as well.
-        </p>
-        <h3>4b. End User Deposit Refunds</h3>
-        <p>
-          If an End User is entitled to a deposit refund (for example, because the Subscriber
-          cancelled the appointment), the refund is the sole responsibility of the Subscriber.
-          Because the Subscriber is the merchant of record for the deposit portion, refunds must
-          be initiated by the Subscriber, from the {BRAND.name} dashboard, through their connected
-          Stripe account, or directly with the End User. {BRAND.name} has no obligation to issue, fund, or facilitate deposit
-          refunds on behalf of Subscribers. {BRAND.name} returns its platform fee when the
-          refund is made from the {BRAND.name} dashboard. It does not return the fee on refunds
-          made any other way. Stripe does not return its processing fees on refunds.
-        </p>
-        <p>
-          Subscribers should maintain a clear refund policy for their customers and communicate
-          it during the booking process. Some states have specific requirements for contractor
-          deposit refunds — consult a licensed attorney for guidance applicable to your
-          jurisdiction.
-        </p>
       </Section>
 
       <Section title="5. Subscriber Responsibilities">
@@ -215,7 +143,7 @@ export default async function TermsPage(): Promise<JSX.Element> {
             by default — do not disable it)
           </li>
           <li>
-            Set accurate business hours, service areas, and deposit amounts during onboarding
+            Set accurate business hours and service areas during onboarding
           </li>
           <li>Not use the Service for any unlawful, deceptive, or harassing communications</li>
           <li>
@@ -252,8 +180,8 @@ export default async function TermsPage(): Promise<JSX.Element> {
           {BRAND.name} will send you an automated SMS reply to help schedule an appointment on the
           contractor&apos;s behalf. Messages relate solely to scheduling and servicing the request
           associated with your call (for example, confirming job details, proposing appointment
-          times, sending booking confirmations, and, where applicable, a secure link to pay a
-          booking deposit).
+          times, and sending booking confirmations and reminders). These messages never ask you for a
+          payment or card details.
         </p>
         <h3>7b. Message Frequency</h3>
         <p>

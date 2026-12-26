@@ -7,7 +7,7 @@ import { getPlanPrices, usd } from '../../../lib/plans';
 export const metadata: Metadata = {
   title: 'FAQ',
   description:
-    'How does AI call recovery work? What about emergencies? Pricing, deposits, trade support, and your data — your questions answered.',
+    'How does AI call recovery work? What about emergencies? Pricing, trade support, and your data — your questions answered.',
   alternates: { canonical: '/faq' },
 };
 
@@ -48,15 +48,15 @@ export default async function FaqPage(): Promise<JSX.Element> {
     },
     {
       q: 'How does pricing work?',
-      a: `There's one plan, Solo, at ${usd(prices.solo.monthlyUsd)}/mo or ${usd(prices.solo.annualUsd)}/yr (2 months free). It includes 80 AI conversations a month. A conversation is one person the AI talks with in a month, however many texts that takes. Deposit collection is off by default and you can turn it on anytime (Randy's Wrench adds 15% on top, charged to the customer).`,
+      a: `There's one plan, Solo, at ${usd(prices.solo.monthlyUsd)}/mo or ${usd(prices.solo.annualUsd)}/yr (2 months free). It includes 80 AI conversations a month. A conversation is one person the AI talks with in a month, however many texts that takes. That's all you pay: we don't charge your customers or take a cut of your jobs.`,
     },
     {
       q: 'What happens if I reach 80 conversations?',
       a: `We don't bill you for extra usage. New callers past the limit get a "we'll call you back" text until your month resets, and people already talking to the AI can keep texting it. The same person texting again that month counts once. You get an email at 80% and 100% of your limit. If you regularly need more, email ${BRAND.salesEmail}.`,
     },
     {
-      q: 'Is the booking deposit required?',
-      a: "No. It's off by default, and you can turn it on anytime in settings. You set the deposit amount and we take nothing out of it. Stripe's card processing fee (about 3%) does come out. Randy's Wrench adds a 15% platform fee on top, charged to the customer in the same Stripe transaction. We never touch your funds.",
+      q: "Does Randy's Wrench collect money from my customers?",
+      a: 'No. Your customers pay you directly, the way they do now. The AI never asks them for a payment or card details, and we never touch what they pay you.',
     },
     {
       q: 'What does the AI do if it cannot book?',
@@ -72,11 +72,11 @@ export default async function FaqPage(): Promise<JSX.Element> {
     },
     {
       q: 'Where does my customer data live?',
-      a: `Postgres on Supabase, with row-level security so other subscribers on the platform can never see your data. Twilio holds the phone numbers, Google holds the calendar, Stripe holds the cards. ${BRAND.name} holds the conversation transcripts and appointment metadata only. The text transcript is visible to you, and to our staff when they need it for support.`,
+      a: `Postgres on Supabase, with row-level security so other subscribers on the platform can never see your data. Twilio holds the phone numbers, Google holds the calendar, Stripe holds the card you pay us with. ${BRAND.name} holds the conversation transcripts and appointment metadata only. The text transcript is visible to you, and to our staff when they need it for support.`,
     },
     {
       q: 'Can callers reschedule by text?',
-      a: `Yes. A customer who texts to change the day or time of an upcoming appointment is offered open times within your business hours, and the AI moves the existing appointment — your calendar updates, the old time is released, any deposit and address stay with it, and the customer gets a text with the new time. It never books a second appointment just to change the time. Cancellations are handed to you, and customers can always call you directly.`,
+      a: `Yes. A customer who texts to change the day or time of an upcoming appointment is offered open times within your business hours, and the AI moves the existing appointment — your calendar updates, the old time is released, the address stays with it, and the customer gets a text with the new time. It never books a second appointment just to change the time. Cancellations are handed to you, and customers can always call you directly.`,
     },
     {
       q: 'Can I cancel?',

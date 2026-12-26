@@ -23,7 +23,7 @@ export function LegalFooter({ variant }: { variant: 'marketing' | 'auth' }): JSX
         back, answers their questions, books the appointment, and adds it to the contractor&apos;s
         Google Calendar. The AI may not always respond accurately, and its messages are not
         reviewed by a person before they are sent. Contractors are solely
-        responsible for the appointments booked and deposits collected through this platform.
+        responsible for the appointments booked through this platform.
         {' '}
         {BRAND.name} is not liable for missed jobs, inaccurate quotes, or scheduling errors. Use
         of this service constitutes acceptance of our{' '}

@@ -14,6 +14,9 @@ const PublicEnv = z.object({
   // (plumbing, hvac, electrical, roofing, garage_door). Browser bundle only —
   // server-side enforcement lives in operators.service.ts.
   NEXT_PUBLIC_ENABLED_CATEGORIES: z.string().optional(),
+  // Mirror of api DEPOSITS_ENABLED (docs/adr/0016). 'true' shows the deposit and
+  // payout settings; anything else hides them. Read through lib/brand.ts.
+  NEXT_PUBLIC_DEPOSITS_ENABLED: z.enum(['true', 'false']).or(z.literal('')).optional(),
   // Public Calendly (or similar) URL for the persistent "Schedule a setup
   // call with our team" CTA in the onboarding wizard (PROGRESS.md Slice
   // 18 item 7). Empty/unset = banner hidden.
@@ -41,6 +44,7 @@ export const publicEnv: PublicEnv = (() => {
     NEXT_PUBLIC_PLATFORM_TAKE_RATE_BPS: process.env.NEXT_PUBLIC_PLATFORM_TAKE_RATE_BPS,
     NEXT_PUBLIC_DEFAULT_BOOKING_FEE_CENTS: process.env.NEXT_PUBLIC_DEFAULT_BOOKING_FEE_CENTS,
     NEXT_PUBLIC_ENABLED_CATEGORIES: process.env.NEXT_PUBLIC_ENABLED_CATEGORIES,
+    NEXT_PUBLIC_DEPOSITS_ENABLED: process.env.NEXT_PUBLIC_DEPOSITS_ENABLED,
     NEXT_PUBLIC_SETUP_CALL_BOOKING_URL: process.env.NEXT_PUBLIC_SETUP_CALL_BOOKING_URL,
     NEXT_PUBLIC_DEMO_BOOKING_URL: process.env.NEXT_PUBLIC_DEMO_BOOKING_URL,
     NEXT_PUBLIC_DEMO_BOOKING_EMBED_URL: process.env.NEXT_PUBLIC_DEMO_BOOKING_EMBED_URL,

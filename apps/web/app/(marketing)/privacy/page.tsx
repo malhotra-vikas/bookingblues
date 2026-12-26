@@ -64,7 +64,7 @@ export default function PrivacyPage(): JSX.Element {
             Stripe payment information (we do not store raw card numbers — Stripe is the merchant
             processor)
           </li>
-          <li>Business configuration: service area ZIP codes, business hours, job types, deposit amounts</li>
+          <li>Business configuration: service area ZIP codes, business hours, job types</li>
         </ul>
         <h3>3b. Information Collected Automatically from End Users</h3>
         <p>When a consumer texts your {BRAND.name} number, we collect:</p>
@@ -91,7 +91,7 @@ export default function PrivacyPage(): JSX.Element {
           <li>Operate the AI booking assistant and deliver the core service</li>
           <li>Send SMS conversations via Twilio on behalf of Subscribers</li>
           <li>Write appointments to Subscribers&apos; Google Calendars</li>
-          <li>Process payments and booking deposits via Stripe</li>
+          <li>Process Subscribers&apos; subscription payments via Stripe</li>
           <li>Send Subscribers booking and daily summary emails</li>
           <li>Review conversations when needed for support, safety and quality</li>
           <li>
@@ -178,11 +178,9 @@ export default function PrivacyPage(): JSX.Element {
             row-level security). Stores conversation transcripts and appointment metadata.
           </li>
           <li>
-            <strong>Stripe</strong> (stripe.com) — Payment processing via Stripe Connect.
-            Processes booking deposits as a pass-through: End User funds route directly to the
-            Subscriber&apos;s connected Stripe account. {BRAND.name} collects only its platform
-            fee via <code>application_fee_amount</code>. Holds payment card data and transaction
-            records. {BRAND.name} does not hold or have custody of Subscriber deposit funds.
+            <strong>Stripe</strong> (stripe.com) — Processes Subscribers&apos; subscription payments.
+            Holds the Subscriber&apos;s payment card data and transaction records. We do not collect
+            payments from End Users.
           </li>
           <li>
             <strong>Google</strong> (google.com) — Calendar integration via OAuth. Holds calendar

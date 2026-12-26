@@ -47,6 +47,7 @@ export class PaymentsService {
     plan: string | null;
     connectAccountId: string;
   }> {
+    if (!this.env.DEPOSITS_ENABLED) throw new ValidationError('deposits are switched off');
     const { data: op, error } = await this.supabase
       .db()
       .from('operators')

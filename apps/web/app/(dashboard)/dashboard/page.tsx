@@ -6,7 +6,7 @@ import { PeriodSelector } from '../../../components/dashboard/PeriodSelector';
 import { ResolveConversationButton } from '../../../components/dashboard/ResolveConversationButton';
 import { TrialBanner } from '../../../components/TrialBanner';
 import { ApiError, apiAsUser } from '../../../lib/api';
-import { BRAND } from '../../../lib/brand';
+import { BRAND, DEPOSITS_ENABLED } from '../../../lib/brand';
 
 interface Metrics {
   conversations: { total: number; booked: number; out_of_scope: number; escalated: number; active: number };
@@ -180,7 +180,7 @@ export default async function DashboardPage({
       {'error' in metricsR ? (
         <p className="text-sm text-red-600">Couldn&apos;t load metrics: {metricsR.error}</p>
       ) : (
-        <section className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <section className={`grid grid-cols-2 gap-3 ${DEPOSITS_ENABLED ? 'sm:grid-cols-4' : 'sm:grid-cols-3'}`}>
           <Stat
             label="Conversations"
             value={metricsR.conversations.total}
@@ -201,12 +201,14 @@ export default async function DashboardPage({
             sublabel={`${metricsR.appointments.confirmed} confirmed · ${metricsR.appointments.completed} done`}
             tone="info"
           />
-          <Stat
-            label="Fees collected"
-            value={formatDollars(metricsR.fee_revenue_cents)}
-            sublabel={metricsR.fee_revenue_cents === 0 ? 'enable in settings' : 'this month'}
-            tone="accent"
-          />
+          {DEPOSITS_ENABLED || metricsR.fee_revenue_cents > 0 ? (
+            <Stat
+              label="Fees collected"
+              value={formatDollars(metricsR.fee_revenue_cents)}
+              sublabel={metricsR.fee_revenue_cents === 0 ? 'enable in settings' : 'this month'}
+              tone="accent"
+            />
+          ) : null}
         </section>
       )}
 
@@ -343,6 +345,7 @@ function AppointmentsTable({
   emptyBody?: string;
   muted?: boolean;
 }): JSX.Element {
+  const showFee = DEPOSITS_ENABLED || rows.some((a) => a.fee_cents != null || a.collect_payment_on_site);
   return (
     <section className={muted ? 'opacity-90' : undefined}>
       <h2 className="text-lg font-semibold dark:text-slate-100 mb-3">
@@ -360,7 +363,7 @@ function AppointmentsTable({
                 <th className="px-3 py-2 text-left">Caller</th>
                 <th className="px-3 py-2 text-left">Job</th>
                 <th className="px-3 py-2 text-left">Status</th>
-                <th className="px-3 py-2 text-left">Fee</th>
+                {showFee ? <th className="px-3 py-2 text-left">Fee</th> : null}
                 <th className="px-3 py-2 text-left"></th>
               </tr>
             </thead>
@@ -400,6 +403,7 @@ function AppointmentsTable({
                     ) : null}
                   </td>
                   <td className="px-3 py-2"><StatusBadge status={a.status} /></td>
+                  {showFee ? (
                   <td className="px-3 py-2 whitespace-nowrap">
                     {a.collect_payment_on_site ? (
                       <span className="flex items-center gap-1.5">
@@ -419,6 +423,7 @@ function AppointmentsTable({
                       <FeeBadge status={a.fee_status} />
                     )}
                   </td>
+                  ) : null}
                   <td className="px-3 py-2 whitespace-nowrap">
                     <AppointmentActions
                       appointmentId={a.id}

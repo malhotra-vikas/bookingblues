@@ -101,7 +101,7 @@ the wrong moment to also change what we subscribe to.
 | Endpoint | URL | Events |
 |---|---|---|
 | Platform | `https://api.randyswrench.com/webhooks/stripe` | 10 (checkout + subscription + invoice lifecycle) |
-| Connect (`connect: true`) | `https://api.randyswrench.com/webhooks/stripe/connect` | 4 (`account.updated`, `payment_intent.succeeded`, `payment_intent.payment_failed`, `charge.refunded`) |
+| Connect (`connect: true`), only with `--with-deposits` (ADR 0016) | `https://api.randyswrench.com/webhooks/stripe/connect` | 4 (`account.updated`, `payment_intent.succeeded`, `payment_intent.payment_failed`, `charge.refunded`) |
 
 > ⚠️ Stripe returns a webhook **signing secret only at creation time**. The
 > script prints it once. If an endpoint already exists it cannot re-read the
@@ -113,7 +113,7 @@ The script prints a ready-to-paste block of every env var it produced.
 
 ## 2. Live-mode dashboard settings (manual, not scriptable)
 
-- [ ] **Connect** → enable/confirm the platform profile in **live**, and accept
+- [ ] *(Skip while deposits are off, ADR 0016.)* **Connect** → enable/confirm the platform profile in **live**, and accept
       **loss liability** (this was done in test; live is separate).
 - [ ] **Public business name / statement descriptor** — currently the live
       dashboard display name is **`bookingblues`**, which is what shows on a
@@ -142,7 +142,7 @@ Railway project **BookingBlues**, environment **production**.
 |---|---|---|
 | `STRIPE_SECRET_KEY` | `sk_test_…` | `sk_live_…` |
 | `STRIPE_WEBHOOK_SECRET` | test `whsec_…` | live platform `whsec_…` (step 1) |
-| `STRIPE_CONNECT_WEBHOOK_SECRET` | test `whsec_…` | live Connect `whsec_…` (step 1) |
+| `STRIPE_CONNECT_WEBHOOK_SECRET` (only with deposits on) | test `whsec_…` | live Connect `whsec_…` (step 1) |
 | `STRIPE_PRICE_SOLO_MONTHLY` | `price_1TxXtl…JxAIlRmT` | live price |
 | `STRIPE_PRICE_SOLO_ANNUAL` | `price_1TxXtl…hUDQHLny` | live price |
 | `STRIPE_PRICE_CREW_MONTHLY` | `price_1Tc8QU…QF9m5o72` | live price |
@@ -212,9 +212,9 @@ Unavoidable; test `acct_…` IDs don't exist in live.
 - [ ] **Refund/cancel that test purchase** immediately unless it's a real one.
 - [ ] Platform webhook: Stripe → Developers → Webhooks → live platform endpoint
       shows 2xx deliveries.
-- [ ] Connect: run one operator through live Express onboarding → `account.updated`
+- [ ] *(Skip while deposits are off.)* Connect: run one operator through live Express onboarding → `account.updated`
       lands on the Connect endpoint → `stripe_connect_charges_enabled` flips true.
-- [ ] Booking-fee loop: a real deposit charge → `payment_intent.succeeded` on the
+- [ ] *(Skip while deposits are off.)* Booking-fee loop: a real deposit charge → `payment_intent.succeeded` on the
       **Connect** endpoint → `payments.status='succeeded'`,
       `appointments.fee_status='paid'`, application fee on the platform balance.
 

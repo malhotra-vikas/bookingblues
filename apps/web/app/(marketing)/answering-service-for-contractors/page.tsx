@@ -85,7 +85,7 @@ export default async function AnsweringServicePage(): Promise<JSX.Element> {
               ['Books the job?', 'No', 'Takes a message — you call back', 'Yes — onto your calendar'],
               ['Works 24/7?', 'Yes (but captures nothing)', 'Often extra cost after hours', 'Yes'],
               ['Cost', 'Free', 'Per-minute / per-call — spikes in busy season', 'Flat monthly'],
-              ['Reduces no-shows?', 'No', 'No', 'Yes — optional deposit'],
+              ['Reminds the customer?', 'No', 'Varies', 'Yes, by text the day before'],
             ].map((row) => (
               <tr key={row[0]}>
                 <td className="px-4 py-2 font-medium text-muted">{row[0]}</td>

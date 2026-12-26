@@ -129,6 +129,7 @@ export function formatUpcomingAppointmentsForPrompt(
     !opts.office && !j.serviceAddress
       ? ' — ADDRESS NOT YET COLLECTED: the booking confirmation asked the caller for the full property address. When they send an address, call collect_service_address with it.'
       : '';
+  const hasDeposit = upcoming.some((j) => feeNote(j) !== '');
   return [
     'UPCOMING APPOINTMENTS — this caller is already booked:',
     ...upcoming.map(
@@ -142,7 +143,7 @@ export function formatUpcomingAppointmentsForPrompt(
     '  Do not start the intake questions for a change to an existing appointment.',
     '- If they want a different day or time: ask when, check availability, offer open',
     '  slots, and once they pick one call reschedule_appointment with the id above.',
-    '  The same appointment is moved (any deposit stays with it); their old time is released.',
+    `  The same appointment is moved${hasDeposit ? ' (any deposit stays with it)' : ''}; their old time is released.`,
     '- If they want to cancel: tell them you\'re passing it to the team, who will confirm the',
     '  cancellation, and call escalate_to_human with the reason "caller wants to cancel the',
     '  <day, time> appointment". Never say it is already cancelled.',
@@ -156,7 +157,7 @@ export function formatUpcomingAppointmentsForPrompt(
         ]
       : ['- If they clearly want a separate, additional job (a different problem), you may book it as a new job.']),
     '- If a step for a listed appointment is still pending (e.g. collecting the service',
-    '  address or the deposit), continue it. Otherwise just answer their question.',
+    `  address${hasDeposit ? ' or the deposit' : ''}), continue it. Otherwise just answer their question.`,
   ].join('\n');
 }
 

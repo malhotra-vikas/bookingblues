@@ -28,7 +28,7 @@ export function GET(): Response {
 ## Home services
 - Qualifies the job, captures the service address, and books the visit.
 - Detects emergencies and prioritizes or escalates them to the contractor.
-- Optionally collects a deposit via Stripe (the contractor's deposit is not reduced by ${BRAND.name}, only by Stripe's card processing fee; ${BRAND.name} adds a 15% platform fee charged to the customer).
+- Does not collect payments from customers. They pay the contractor directly.
 
 ## Who it's for
 Small and mid-size US businesses that lose customers to voicemail because they can't answer every call: home-service trades (${TRADES.map(pluralInSentence).join(', ')}).

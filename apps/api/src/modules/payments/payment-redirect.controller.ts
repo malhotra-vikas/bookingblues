@@ -33,6 +33,7 @@ export class PaymentRedirectController {
     const appointmentId = expandUuid(token);
     const result = (status: string): void =>
       res.redirect(302, `${this.env.APP_URL}/booking/result?status=${status}`);
+    if (!this.env.DEPOSITS_ENABLED) return result('unavailable');
 
     const { data: appt, error } = await this.supabase
       .db()

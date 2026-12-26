@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 
 import { ConfirmModal } from '../ConfirmModal';
+import { DEPOSITS_ENABLED } from '../../lib/brand';
 import { publicEnv } from '../../lib/env';
 import { getSupabaseBrowserClient } from '../../lib/supabase/browser';
 
@@ -261,6 +262,7 @@ function ConversationsTab({ operatorId }: { operatorId: string }): JSX.Element {
 
 function AppointmentsTab({ operatorId, timeZone }: { operatorId: string; timeZone: string }): JSX.Element {
   const [rows, setRows] = useState<Appointment[]>([]);
+  const showFee = DEPOSITS_ENABLED || rows.some((a) => a.fee_cents != null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -292,7 +294,7 @@ function AppointmentsTab({ operatorId, timeZone }: { operatorId: string; timeZon
               <th className="px-3 py-2">Caller</th>
               <th className="px-3 py-2">When</th>
               <th className="px-3 py-2">Status</th>
-              <th className="px-3 py-2">Fee</th>
+              {showFee ? <th className="px-3 py-2">Fee</th> : null}
             </tr>
           </thead>
           <tbody>
@@ -304,14 +306,16 @@ function AppointmentsTab({ operatorId, timeZone }: { operatorId: string; timeZon
                   {new Date(a.scheduled_for_start).toLocaleString('en-US', { timeZone, timeZoneName: 'short' })}
                 </td>
                 <td className="px-3 py-2">{a.status}</td>
-                <td className="px-3 py-2 text-xs">
-                  {a.fee_cents != null ? `$${(a.fee_cents / 100).toFixed(2)} (${a.fee_status})` : '—'}
-                </td>
+                {showFee ? (
+                  <td className="px-3 py-2 text-xs">
+                    {a.fee_cents != null ? `$${(a.fee_cents / 100).toFixed(2)} (${a.fee_status})` : '—'}
+                  </td>
+                ) : null}
               </tr>
             ))}
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={4} className="px-3 py-6 text-center text-muted dark:text-slate-400">
+                <td colSpan={showFee ? 4 : 3} className="px-3 py-6 text-center text-muted dark:text-slate-400">
                   No appointments.
                 </td>
               </tr>
@@ -352,6 +356,8 @@ function PaymentsTab({ operatorId }: { operatorId: string }): JSX.Element {
   return (
     <div className="space-y-6">
       <SubscriptionChargesSection operatorId={operatorId} />
+      {/* Stays reachable for past deposits, so they can still be refunded. */}
+      {DEPOSITS_ENABLED || rows.length > 0 || error ? (
       <div className="space-y-2">
         <h3 className="text-sm font-semibold dark:text-slate-100">Booking deposits</h3>
       {error ? (
@@ -445,6 +451,7 @@ function PaymentsTab({ operatorId }: { operatorId: string }): JSX.Element {
         }}
       />
       </div>
+      ) : null}
     </div>
   );
 }

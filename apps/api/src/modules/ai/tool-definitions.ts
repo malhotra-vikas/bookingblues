@@ -150,7 +150,7 @@ export const TOOL_DEFINITIONS: ReadonlyArray<OpenAI.Chat.Completions.ChatComplet
     function: {
       name: 'book_appointment',
       description:
-        'Book or hold the appointment for an agreed slot. `start`/`end` are LOCAL wall-clock time in the operator\'s timezone, `YYYY-MM-DDTHH:MM`, no offset. The slot MUST be within the operator\'s business hours (never a closed day or out-of-hours time). If a booking fee applies, this holds the slot and the system automatically texts the caller a secure payment link — the appointment is confirmed only after payment, so do not tell the caller it is confirmed yet. If no fee applies, it confirms immediately and creates the Google Calendar event. Only call after the caller has agreed to a specific slot and provided their name and the job summary. On error "slot_unavailable", propose other open slots instead of retrying.',
+        'Book the appointment for an agreed slot. `start`/`end` are LOCAL wall-clock time in the operator\'s timezone, `YYYY-MM-DDTHH:MM`, no offset. The slot MUST be within the operator\'s business hours (never a closed day or out-of-hours time). This confirms the appointment immediately and creates the Google Calendar event. Only call after the caller has agreed to a specific slot and provided their name and the job summary. On error "slot_unavailable", propose other open slots instead of retrying.',
       parameters: {
         type: 'object',
         properties: {
@@ -355,6 +355,12 @@ const UPDATE_APPOINTMENT_DETAILS_TOOL: OpenAI.Chat.Completions.ChatCompletionToo
   },
 };
 
+const CONFIRMS_IMMEDIATELY =
+  'This confirms the appointment immediately and creates the Google Calendar event.';
+/** Replaces the line above when the operator takes a deposit. */
+const HOLDS_FOR_PAYMENT =
+  'This holds the slot and the system automatically texts the caller a secure payment link. The appointment is confirmed only after payment, so do not tell the caller it is confirmed yet.';
+
 const FIELD_ONLY_TOOLS: ReadonlySet<string> = new Set(['check_service_area', 'collect_service_address']);
 
 /**
@@ -365,8 +371,23 @@ const FIELD_ONLY_TOOLS: ReadonlySet<string> = new Set(['check_service_area', 'co
  */
 export function toolDefinitionsFor(
   category: string | null | undefined,
+  takesDeposit = false,
 ): ReadonlyArray<OpenAI.Chat.Completions.ChatCompletionTool> {
-  if (!isOfficeAppointmentCategory(category)) return [...TOOL_DEFINITIONS, RESCHEDULE_APPOINTMENT_TOOL];
+  if (!isOfficeAppointmentCategory(category)) {
+    const tools = [...TOOL_DEFINITIONS, RESCHEDULE_APPOINTMENT_TOOL];
+    if (!takesDeposit) return tools;
+    return tools.map((t) =>
+      t.type === 'function' && t.function.name === 'book_appointment'
+        ? {
+            ...t,
+            function: {
+              ...t.function,
+              description: (t.function.description ?? '').replace(CONFIRMS_IMMEDIATELY, HOLDS_FOR_PAYMENT),
+            },
+          }
+        : t,
+    );
+  }
   const tools = TOOL_DEFINITIONS.filter(
     (t) => t.type !== 'function' || !FIELD_ONLY_TOOLS.has(t.function.name),
   ).map((t) => {

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 
-import { BRAND } from '../../../../lib/brand';
+import { BRAND, DEPOSITS_ENABLED } from '../../../../lib/brand';
 
 export const metadata: Metadata = {
   title: 'Booking',
@@ -28,7 +28,7 @@ const COPY: Record<Status, { emoji: string; title: string; body: string }> = {
   unavailable: {
     emoji: '🔎',
     title: "We couldn't find that booking",
-    body: 'This payment link is no longer valid. Reply to your text message and we’ll help you get scheduled.',
+    body: 'This link is no longer valid. Reply to your text message and we’ll help you get scheduled.',
   },
 };
 
@@ -39,7 +39,8 @@ export default async function BookingResultPage({
   searchParams: Promise<{ status?: string }>;
 }): Promise<JSX.Element> {
   const { status: rawStatus } = await searchParams;
-  const status: Status = (['paid', 'cancelled', 'expired', 'unavailable'] as const).includes(
+  // Nobody can have paid while deposits are off, so never say a payment went through.
+  const status: Status = DEPOSITS_ENABLED && (['paid', 'cancelled', 'expired', 'unavailable'] as const).includes(
     rawStatus as Status,
   )
     ? (rawStatus as Status)

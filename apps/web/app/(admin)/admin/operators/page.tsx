@@ -1,6 +1,7 @@
 import Link from 'next/link';
 
 import { apiAsUser } from '../../../../lib/api';
+import { DEPOSITS_ENABLED } from '../../../../lib/brand';
 
 interface OperatorListItem {
   id: string;
@@ -94,7 +95,7 @@ export default async function OperatorsPage({
               <th className="px-3 py-2">Twilio Number</th>
               <th className="px-3 py-2">Email</th>
               <th className="px-3 py-2">Calendar Connected</th>
-              <th className="px-3 py-2">Stripe Connect</th>
+              {DEPOSITS_ENABLED ? <th className="px-3 py-2">Stripe Connect</th> : null}
               <th className="px-3 py-2">Created</th>
             </tr>
           </thead>
@@ -116,11 +117,13 @@ export default async function OperatorsPage({
                 <td className="px-3 py-2 font-mono text-xs">{op.twilio_number_e164 ?? '—'}</td>
                 <td className="px-3 py-2 text-xs">{op.user_email ?? '—'}</td>
                 <td className="px-3 py-2">{op.google_calendar_connected ? '✓' : '—'}</td>
-                <td className="px-3 py-2">
-                  {op.stripe_connect_charges_enabled && op.stripe_connect_payouts_enabled
-                    ? '✓'
-                    : '—'}
-                </td>
+                {DEPOSITS_ENABLED ? (
+                  <td className="px-3 py-2">
+                    {op.stripe_connect_charges_enabled && op.stripe_connect_payouts_enabled
+                      ? '✓'
+                      : '—'}
+                  </td>
+                ) : null}
                 <td className="px-3 py-2 text-muted dark:text-slate-400">
                   {new Date(op.created_at).toLocaleDateString()}
                 </td>
@@ -128,7 +131,7 @@ export default async function OperatorsPage({
             ))}
             {(resp?.items.length ?? 0) === 0 ? (
               <tr>
-                <td colSpan={8} className="px-3 py-6 text-center text-muted dark:text-slate-400">
+                <td colSpan={DEPOSITS_ENABLED ? 8 : 7} className="px-3 py-6 text-center text-muted dark:text-slate-400">
                   No operators match.
                 </td>
               </tr>

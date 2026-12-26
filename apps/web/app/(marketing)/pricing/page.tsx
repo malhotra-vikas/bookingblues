@@ -24,8 +24,7 @@ export default async function PricingPage(): Promise<JSX.Element> {
         </h1>
         <p className="mt-3 text-muted">
           Not an answering service. When you can&rsquo;t pick up, Randy&apos;s Wrench texts the caller back
-          in seconds, qualifies the job, books it on your calendar, and collects the deposit —
-          before they call the next guy.
+          in seconds, qualifies the job, and books it on your calendar before they call the next guy.
         </p>
         <p className="mt-2 text-sm text-muted">
           {TRIAL_COPY.durationLabel}, no charge until day 8.{' '}
@@ -43,8 +42,7 @@ export default async function PricingPage(): Promise<JSX.Element> {
         <p className="text-[15px] text-ink dark:text-slate-100 leading-relaxed">
           Say your typical job is worth <strong>$300 or more</strong>. One booking you would have
           missed covers the month. Randy&apos;s Wrench turns those
-          missed calls into booked appointments with a deposit already down — so the job actually
-          shows up.
+          missed calls into booked appointments on your calendar.
         </p>
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
           <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-950/40 p-4">
@@ -54,7 +52,6 @@ export default async function PricingPage(): Promise<JSX.Element> {
             <ul className="mt-2 space-y-1.5 text-sm text-muted">
               <li>Call goes to voicemail</li>
               <li>Homeowner calls the next contractor</li>
-              <li>No-show risk on every booking</li>
               <li>You never find out you lost the job</li>
             </ul>
           </div>
@@ -65,7 +62,6 @@ export default async function PricingPage(): Promise<JSX.Element> {
             <ul className="mt-2 space-y-1.5 text-sm text-ink dark:text-slate-100">
               <li>Caller gets a text back in seconds</li>
               <li>Job qualified &amp; booked on your calendar</li>
-              <li>Deposit collected up front</li>
               <li>You wake up to a confirmed appointment</li>
             </ul>
           </div>
@@ -82,18 +78,6 @@ export default async function PricingPage(): Promise<JSX.Element> {
         <p className="text-[15px] text-ink dark:text-slate-100 leading-relaxed">
           You can read every conversation from your dashboard. When a caller needs a person, the AI
           stops, then texts and emails you. Answer them from your phone or from the dashboard.
-        </p>
-      </section>
-
-      {/* ── Aligned-incentives selling point ─────────────────────────────────── */}
-      <section className="mt-6 rounded-xl border border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/30 p-6 max-w-3xl mx-auto">
-        <p className="text-xs font-semibold tracking-[0.16em] uppercase text-emerald-700 dark:text-emerald-300 mb-2">
-          Aligned incentives
-        </p>
-        <p className="text-[15px] text-ink dark:text-slate-100 leading-relaxed">
-          <strong>You set the deposit. We add our fee on top — charged to the customer, not
-          taken from you.</strong>{' '}
-          The fee is 15%. Our incentive is exactly the same as yours: book more jobs.
         </p>
       </section>
 
@@ -156,11 +140,11 @@ export default async function PricingPage(): Promise<JSX.Element> {
 const INLINE_FAQ: ReadonlyArray<{ q: string; a: string }> = [
   {
     q: 'How is this different from an answering service?',
-    a: "An answering service takes a message and hands you a callback list. Randy's Wrench books the job and collects the deposit for you — you wake up to confirmed appointments on your calendar, not a stack of people to chase. It qualifies the lead first, so out-of-scope and tire-kicker calls never make it onto your schedule.",
+    a: "An answering service takes a message and hands you a callback list. Randy's Wrench books the job for you — you wake up to confirmed appointments on your calendar, not a stack of people to chase. It qualifies the lead first, so out-of-scope and tire-kicker calls never make it onto your schedule.",
   },
   {
     q: 'I already call people back — why do I need this?',
-    a: "By the time you are out from under the sink, the homeowner has already called the next contractor. Speed wins the job. Randy's Wrench replies within seconds, 24/7, while you keep working — and it does not just answer, it books the appointment and takes the deposit.",
+    a: "By the time you are out from under the sink, the homeowner has already called the next contractor. Speed wins the job. Randy's Wrench replies within seconds, 24/7, while you keep working — and it does not just answer, it books the appointment.",
   },
   {
     q: 'Can I cancel anytime?',
@@ -179,7 +163,7 @@ const INLINE_FAQ: ReadonlyArray<{ q: string; a: string }> = [
     a: 'One person the AI texts with during your monthly usage period — however many messages that takes, and the same caller coming back later that month still counts once. We count people, not individual SMS segments. You get an email at 80% and 100% of your limit. New callers past the limit get a "we\'ll call you back" text until the month resets, and we don\'t bill you for extra usage.',
   },
   {
-    q: 'Is deposit collection required?',
-    a: "No. It's off by default, and you can turn it on anytime in settings. You set the deposit amount and we take nothing out of it. Stripe's card processing fee (about 3%) does come out. Randy's Wrench adds a 15% platform fee on top, charged to the customer in the same Stripe transaction. We never touch your funds.",
+    q: "Does Randy's Wrench collect money from my customers?",
+    a: 'No. Your customers pay you directly, the way they do now. The AI never asks them for a payment or card details, and we never take a cut of the job. You pay your monthly plan and nothing else.',
   },
 ];

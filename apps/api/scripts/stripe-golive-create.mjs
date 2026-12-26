@@ -2,8 +2,9 @@ import Stripe from 'stripe';
 
 /**
  * Build the LIVE-mode Stripe scaffolding in the Randy's Wrench account: the Solo
- * product, its two prices, its Founding Member coupon, and both webhook endpoints
- * (platform + Connect).
+ * product, its two prices, its Founding Member coupon, and the platform webhook
+ * endpoint. Deposits are off (docs/adr/0016), so the Connect endpoint is only
+ * created with --with-deposits.
  *
  * Creating these has NO customer impact on its own — nothing charges until
  * STRIPE_SECRET_KEY on the API is swapped to the live key. Build first, flip
@@ -200,13 +201,9 @@ log('Webhook endpoints');
 const existingHooks = await stripe.webhookEndpoints.list({ limit: 100 });
 for (const [label, url, events, connect, envKey] of [
   ['platform', `${API_URL}/webhooks/stripe`, PLATFORM_EVENTS, false, 'STRIPE_WEBHOOK_SECRET'],
-  [
-    'connect',
-    `${API_URL}/webhooks/stripe/connect`,
-    CONNECT_EVENTS,
-    true,
-    'STRIPE_CONNECT_WEBHOOK_SECRET',
-  ],
+  ...(process.argv.includes('--with-deposits')
+    ? [['connect', `${API_URL}/webhooks/stripe/connect`, CONNECT_EVENTS, true, 'STRIPE_CONNECT_WEBHOOK_SECRET']]
+    : []),
 ]) {
   const found = existingHooks.data.find((h) => h.url === url);
   if (found) {

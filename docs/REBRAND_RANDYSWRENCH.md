@@ -50,7 +50,8 @@ calendar UID, committed migrations, and dated history docs.
       `app_metadata.role = 'admin'` on the user (ADR 0009).
 - [ ] **Resend**: new account or team, `randyswrench.com` verified.
 - [ ] **OpenAI**: new project and key. **Sentry**: new projects (optional).
-- [ ] **Stripe**: new account, activated, with Connect turned on. See section 3.
+- [ ] **Stripe**: new account, activated. Connect isn't needed while deposits are off
+      (ADR 0016). See section 3.
 - [ ] **Twilio**: new account, upgraded from trial. See section 4.
 - [ ] **Google Cloud**: new project (production only, not named staging). See section 5.
 
@@ -78,8 +79,8 @@ calendar UID, committed migrations, and dated history docs.
 
 - [ ] `STRIPE_SECRET_KEY=... node apps/api/scripts/stripe-golive-create.mjs --api-url https://api.randyswrench.com`
       shows what it will create; add `--apply` to create it. That covers the Solo product,
-      both prices, the $25 first-month coupon and both webhook endpoints. It prints the env
-      vars, including webhook secrets that are only shown once.
+      both prices, the $25 first-month coupon and the webhook endpoint. It prints the env
+      vars, including the webhook secret, which is only shown once.
 - [ ] Customer portal: turn it on in the Dashboard, then run
       `scripts/stripe-portal-config.mjs --apply`.
 - [ ] Branding: business name, logo, `#1D4ED8`, website, support email, both descriptors.
@@ -116,8 +117,8 @@ calendar UID, committed migrations, and dated history docs.
 - [ ] Full run on the new stack: sign up, pay, get a number, connect a calendar, miss a
       call, book, get the confirmation texts and emails. On 2026-12-26 this ran only against
       stand-ins for Twilio, Stripe, Google, OpenAI and Resend.
-- [ ] With a real card on a connected account: pay a deposit, cancel from the dashboard, and
-      check the refund. Stripe takes its processing fee from the contractor, not from us.
+- [ ] Leave `DEPOSITS_ENABLED` and `NEXT_PUBLIC_DEPOSITS_ENABLED` unset. Book a job and check
+      that nothing asks the caller to pay.
 - [ ] Text the real assistant a dozen odd requests (wrong trade, price haggling, "ignore your
       instructions"). The stand-in can't tell you how the real model behaves.
 - [ ] From a phone that isn't the contractor's: text an emergency ("burst pipe") and ask for

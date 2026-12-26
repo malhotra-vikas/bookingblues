@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
 
-import { AppError, NotFoundError } from '../../common/errors/app-error';
+import { AppError, ForbiddenError, NotFoundError } from '../../common/errors/app-error';
 import { StripeService } from '../../common/stripe/stripe.service';
 import { SupabaseService } from '../../common/supabase/supabase.service';
 import { ENV_TOKEN } from '../../config/config.module';
@@ -19,6 +19,7 @@ export class ConnectOnboardingService {
   }
 
   async createOnboardingLink(userId: string, userEmail: string | null): Promise<{ url: string }> {
+    if (!this.env.DEPOSITS_ENABLED) throw new ForbiddenError('Deposits are not available.');
     this.logger.info({ userId, hasEmail: Boolean(userEmail) }, 'connect.onboarding: start');
 
     const { data: operator, error } = await this.supabase

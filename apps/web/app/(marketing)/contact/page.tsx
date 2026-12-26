@@ -19,7 +19,7 @@ export default function ContactPage(): JSX.Element {
       <section className="mt-10 rounded-2xl border border-slate-200/70 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 backdrop-blur shadow-card p-6">
         <h2 className="text-lg font-semibold text-ink dark:text-slate-100">Book a demo</h2>
         <p className="mt-1 text-sm text-muted">
-          Live walkthrough of the AI booking flow, the dashboard, and the deposit setup. No card
+          Live walkthrough of the AI booking flow, the dashboard, and the setup. No card
           required.
         </p>
         <div className="mt-4 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-800">

@@ -18,8 +18,9 @@ This file is the source of truth for Claude Code working in this repo. Read it f
 4. Twilio plays a brief greeting, hangs up, and immediately texts the caller.
 5. Our AI bot conducts an SMS conversation, scoped strictly to the Operator's trade category.
 6. Bot vets the caller, captures job details, proposes available time slots from Google Calendar, books the appointment.
-7. Bot optionally collects a non-refundable booking fee via the Operator's Stripe Connect account.
-8. Confirmation SMS + email to both Operator and Caller.
+7. Confirmation SMS + email to both Operator and Caller.
+
+**We do not collect money from callers.** Deposits are switched off (`DEPOSITS_ENABLED`, ADR 0016): don't offer, mention or charge one anywhere. The deposit code below is kept but dormant.
 
 Everything else is secondary. If a feature does not directly serve this loop, it is post-MVP.
 
@@ -103,7 +104,7 @@ The API is the only service that talks to Twilio, OpenAI, Stripe, and Google. Th
 | Telephony | Twilio (Programmable Voice + Messaging) | Number provisioning API, mature SMS |
 | AI | OpenAI Chat Completions, model `gpt-4.1-mini` for routing, `gpt-4.1` for booking | Tool calling, structured outputs |
 | Calendar | Google Calendar API v3 | Required by Operator audience |
-| Payments | Stripe (Subscriptions for Randy's Wrench SaaS, Connect Express for Operator booking fees) | Industry standard, marketplace pattern |
+| Payments | Stripe (Subscriptions for Randy's Wrench SaaS; Connect Express for booking fees, switched off, ADR 0016) | Industry standard, marketplace pattern |
 | Email | Resend | Simple API, good DX, transactional only |
 | Handoffs to a person | Text + email to the operator, who answers by text or on the conversation page (ADR 0013, 0014) | The operator owns the customer; no staff tool to run |
 | Queue | Postgres-backed via `pg-boss` | One less infra dependency for MVP |
@@ -225,7 +226,8 @@ All variables loaded via `apps/api/src/config/env.ts` using `zod` validation. Th
 | `OPENAI_API_KEY` | api | |
 | `STRIPE_SECRET_KEY` | api | Platform key |
 | `STRIPE_WEBHOOK_SECRET` | api | Platform webhook secret |
-| `STRIPE_CONNECT_WEBHOOK_SECRET` | api | Connected accounts webhook secret |
+| `DEPOSITS_ENABLED` / `NEXT_PUBLIC_DEPOSITS_ENABLED` | api / web | Collecting deposits from callers. Off unless `true`; set both together (ADR 0016). |
+| `STRIPE_CONNECT_WEBHOOK_SECRET` | api | Connected accounts webhook secret. Only needed with `DEPOSITS_ENABLED` on. |
 | `STRIPE_PRICE_SOLO_MONTHLY` / `STRIPE_PRICE_SOLO_ANNUAL` | api | Solo plan price IDs, the only plan on sale. Printed by `scripts/stripe-golive-create.mjs`. |
 | `STRIPE_PUBLISHABLE_KEY` | web | |
 | `PLATFORM_TAKE_RATE_BPS` | api | Default 1000 (10%) for booking fee cut |
@@ -430,8 +432,8 @@ The Web app uses the anon key and reads via RLS. The API uses the service role a
    - Step 3: Working hours and time zone (`HoursFields.tsx`). Without them the assistant would accept any time, so the API refuses to sell a number (409).
    - Step 4: Provision Twilio number. API picks a local number in the Operator's area code (best effort), purchases it, attaches it to `twilio_numbers`, links it to `operators.twilio_number_sid`. Configure SMS and Voice webhook URLs, attach it to the Messaging Service (if that fails the number is given back).
    - Step 5: Connect Google Calendar (OAuth, scopes `calendar.events` for booking + `calendar.freebusy` for availability). Refresh token encrypted at rest.
-   - Step 6: Booking fee config (optional, off by default). If Operator opts in, set `booking_fee_enabled=true`, set `booking_fee_cents`, and kick off Stripe Connect Express onboarding to collect the Operator's payout details. Cannot collect or transfer fees until both `charges_enabled=true` (on platform side, automatic) and `payouts_enabled=true` (on connected account).
-   - Step 7: Show carrier-specific conditional forwarding instructions for the Operator's mobile carrier.
+   - Booking fee and payout steps: hidden while deposits are off (ADR 0016). When on: booking fee config (optional, off by default). If Operator opts in, set `booking_fee_enabled=true`, set `booking_fee_cents`, and kick off Stripe Connect Express onboarding to collect the Operator's payout details. Cannot collect or transfer fees until both `charges_enabled=true` (on platform side, automatic) and `payouts_enabled=true` (on connected account).
+   - Step 7 (step 9 with deposits on): Show carrier-specific conditional forwarding instructions for the Operator's mobile carrier.
 5. Set `onboarding_completed_at`. Dashboard becomes accessible.
 
 **Signup approval (temporary, `SIGNUP_APPROVAL_REQUIRED=true`)** — `billing/signup-approval.service.ts`, migration `20261204000001`:
@@ -473,7 +475,7 @@ The Web app uses the anon key and reads via RLS. The API uses the service role a
 - Static frame (rules, persona, refusal policy).
 - Operator block: business name, category, timezone, business hours, service area, current date/time.
 - Category template from `categories.system_prompt_template` (e.g. plumbing prompt enumerates job types: leak, water heater, drain, fixture, etc., and required vetting questions).
-- Booking fee block, if configured.
+- Booking fee block, if deposits are on (ADR 0016) and configured. Otherwise the assistant is told never to ask for a payment or card details.
 
 **Tools** (function calling):
 - `check_availability(window_start, window_end)` — returns the time ranges that are NOT available (our appointments plus the operator's own Google busy times, merged) and the business hours, in the Operator's timezone. OpenAI never sees event details or which ranges came from Google (ADR 0015).
@@ -523,6 +525,8 @@ The Web app uses the anon key and reads via RLS. The API uses the service role a
 - On `payment_failed`, set `subscription_status='past_due'`. Pause AI conversation handling (calls still get the greeting and a polite "we will follow up" SMS, but no booking, no fee collection).
 
 **Flow B: Per-appointment booking fee** (Caller pays Operator directly, Randy's Wrench takes a cut).
+
+> **Switched off (ADR 0016).** With `DEPOSITS_ENABLED` off, `PaymentsService.ensureFeeEligible`, Connect onboarding, enabling a fee, and `/pay` links all refuse, and `AdvanceService` ignores saved fees. The rest of this section applies only when it is turned back on.
 
 Pattern: Stripe Connect Express **with Direct Charges**. The Operator's connected account is the merchant of record. The charge is created on the connected account using the `Stripe-Account` header. We specify `application_fee_amount` to take our cut, which lands on our platform balance automatically. We never hold caller funds.
 
@@ -828,10 +832,10 @@ In:
 - Onboarding wizard (5 categories at launch: Plumbing, HVAC, Electrical, Roofing, Garage Door). A 6th, **Insurance Agencies** (`insurance`), is **not offered at the Randy's Wrench launch** (ADR 0012) and stays off unless enabled via `ENABLED_CATEGORIES`: office appointments, no deposit/address/emergency steps, encrypted intake answers (name, DOB, doctor, prescriptions — never MBI/SSN). Behaviour switches live in `ai/category-profile.ts`.
 - Twilio number provisioning, voice greeting, SMS conversation.
 - AI bot booking against Google Calendar.
-- Optional booking fee via Stripe Connect Express.
+- Booking fee via Stripe Connect Express: built, switched off (ADR 0016).
 - Confirmation SMS + email.
 - Basic dashboard: list of conversations, list of appointments, monthly counts.
-- Settings: business hours, fee on/off, disconnect calendar, cancel subscription.
+- Settings: business hours, disconnect calendar, cancel subscription.
 
 Out (post-MVP, do not build):
 - Multi-user/teams per Operator.
@@ -905,5 +909,6 @@ Track significant decisions in `docs/adr/NNNN-title.md`. Initial set:
 - 0013 — No Slack. Handoffs are emailed to the operator, who closes them in the dashboard. Replaces ADR 0010.
 - 0014 — The operator gets a text and an email for every handoff and emergency, and joins any conversation by text or on the site.
 - 0015 — The operator's own Google Calendar events block slots; OpenAI sees only merged unavailable times. Hours are required before a number.
+- 0016 — Deposits are switched off: no money is collected from callers. Pauses 0005.
 
 When a decision in this file changes, write the next ADR and update the relevant section here.

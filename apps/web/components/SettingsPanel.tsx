@@ -16,7 +16,7 @@ import {
   type WeekHours,
 } from './HoursFields';
 import { publicEnv } from '../lib/env';
-import { PLANS, depositLabel } from '../lib/brand';
+import { DEPOSITS_ENABLED, PLANS, depositLabel } from '../lib/brand';
 import { isOfficeCategory } from '../lib/category-profile';
 import {
   regularPriceLabel,
@@ -184,10 +184,14 @@ export function SettingsPanel({ operator }: { operator: Operator }): JSX.Element
         body: JSON.stringify({
           business_name: businessName,
           timezone,
-          booking_fee_enabled: feeEnabled,
-          ...(cents != null ? { booking_fee_cents: cents } : {}),
-          emergency_visit_fee_cents: emergencyCents,
-          allow_unpaid_emergency_booking: allowUnpaidEmergency,
+          ...(DEPOSITS_ENABLED
+            ? {
+                booking_fee_enabled: feeEnabled,
+                ...(cents != null ? { booking_fee_cents: cents } : {}),
+                emergency_visit_fee_cents: emergencyCents,
+                allow_unpaid_emergency_booking: allowUnpaidEmergency,
+              }
+            : {}),
           visit_duration_min: durationMin,
           truck_count: trucks,
         }),
@@ -453,6 +457,8 @@ export function SettingsPanel({ operator }: { operator: Operator }): JSX.Element
         </div>
       </Card>
 
+      {DEPOSITS_ENABLED ? (
+      <>
       {/* ── Booking fee + economics ──────────────────────────────────── */}
       <Card
         title="Booking fee"
@@ -602,6 +608,8 @@ export function SettingsPanel({ operator }: { operator: Operator }): JSX.Element
           </button>
         )}
       </Card>
+      </>
+      ) : null}
       </>
       )}
 

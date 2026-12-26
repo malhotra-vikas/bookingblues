@@ -107,7 +107,7 @@ End-to-end checklist to get a working Railway environment so we can run the E2E 
 1. https://dashboard.stripe.com → ensure **View test data** toggle is on (top-right).
 2. **Products → Add product** → "Randy's Wrench Starter" → recurring monthly $49 USD → save → copy the **price ID** (starts `price_…`).
 3. Repeat for Pro ($149).
-4. **Settings → Connect → Get started** → enable Connect platform → Express accounts.
+4. *(Only with deposits on, ADR 0016.)* **Settings → Connect → Get started** → enable Connect platform → Express accounts.
 5. Developers → API keys → copy:
    - `STRIPE_SECRET_KEY=sk_test_...`
    - `STRIPE_PUBLISHABLE_KEY=pk_test_...` *(web service)*
@@ -115,7 +115,7 @@ End-to-end checklist to get a working Railway environment so we can run the E2E 
    - Endpoint URL: `https://<api domain>/webhooks/stripe`
    - Events: `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `customer.subscription.trial_will_end`, `invoice.payment_succeeded`, `invoice.payment_failed`
    - Copy signing secret → `STRIPE_WEBHOOK_SECRET=whsec_...`
-7. Developers → Webhooks → **Add endpoint** *(separate one for Connect)*:
+7. Developers → Webhooks → **Add endpoint** *(separate one for Connect; only with deposits on)*:
    - Endpoint URL: `https://<api domain>/webhooks/stripe/connect`
    - Toggle "Listen to events on Connected accounts"
    - Events: `account.updated`, `payment_intent.succeeded`, `charge.refunded`

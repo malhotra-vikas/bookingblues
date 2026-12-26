@@ -69,8 +69,8 @@ export const BRAND = {
  * actually saw.
  */
 export const TERMS = {
-  version: '2026-06-25',
-  effectiveDate: 'June 25, 2026',
+  version: '2026-12-26',
+  effectiveDate: 'December 26, 2026',
 } as const;
 
 export const TRIAL_COPY = {
@@ -78,6 +78,14 @@ export const TRIAL_COPY = {
   chargeReassurance: 'No charge until day 8 — cancel in 2 clicks from Settings.',
   cardOnFile: 'Card on file to start · Cancel in 2 clicks from Settings — no email, no phone call.',
 } as const;
+
+/**
+ * Taking deposits from callers is switched off for now (docs/adr/0016). Hides the
+ * deposit and payout settings; the API has its own switch, DEPOSITS_ENABLED, and
+ * refuses to collect while it is off. Turn both on together. The marketing, terms
+ * and privacy pages say nothing is collected, so rewrite those first.
+ */
+export const DEPOSITS_ENABLED = process.env.NEXT_PUBLIC_DEPOSITS_ENABLED === 'true';
 
 /**
  * Plans on sale. Randy's Wrench launched with Solo only (docs/adr/0012). Mirrors
@@ -95,7 +103,7 @@ export interface Plan {
   annualPriceUsd: number;
   conversationsPerMonth: number;
   approxMessagesPerMonth: number;
-  // Take rate charged on top of the deposit (paid by the caller). Mirrors the API defaults in
+  // Only used while DEPOSITS_ENABLED. Take rate charged on top of the deposit (paid by the caller). Mirrors the API defaults in
   // apps/api/src/modules/billing/plan-policy.ts + env PLATFORM_TAKE_RATE_BPS_*.
   platformFeePct: number;
   depositMode: 'off-by-default' | 'on-by-default' | 'mandatory';

@@ -168,6 +168,9 @@ export class OperatorsService {
     if (patch.category !== undefined) update.category = patch.category;
     if (patch.timezone !== undefined) update.timezone = patch.timezone;
     if (patch.business_hours !== undefined) update.business_hours = patch.business_hours;
+    if (patch.booking_fee_enabled === true && !this.env.DEPOSITS_ENABLED) {
+      throw new ValidationError('Deposits are not available.', { path: ['booking_fee_enabled'] });
+    }
     if (patch.booking_fee_enabled !== undefined) {
       update.booking_fee_enabled = patch.booking_fee_enabled;
     }
@@ -206,6 +209,7 @@ export class OperatorsService {
     // Office-appointment categories (Insurance Agencies) never take deposits.
     const nextCategory = update.category ?? existing.category;
     if (
+      this.env.DEPOSITS_ENABLED &&
       depositModeForPlan(existing.plan) === 'mandatory' &&
       willEnable === false &&
       !isOfficeAppointmentCategory(nextCategory)

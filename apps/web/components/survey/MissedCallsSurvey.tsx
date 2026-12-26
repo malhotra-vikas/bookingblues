@@ -59,7 +59,6 @@ const QUESTIONS: ReadonlyArray<Question> = [
       { code: 'A', label: 'Lead qualifying questions (budget, job type, timeline)' },
       { code: 'B', label: 'Human-in-the-loop emergency escalation' },
       { code: 'C', label: 'Automatic calendar booking' },
-      { code: 'D', label: 'Deposit collection upfront' },
       { code: 'E', label: 'Job summary email after each booked call' },
       { code: 'F', label: 'After-hours handling only (nights/weekends)' },
       {

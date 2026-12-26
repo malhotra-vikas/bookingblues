@@ -46,7 +46,7 @@ export default async function HomePage(): Promise<JSX.Element> {
     step: [
       { '@type': 'HowToStep', name: 'Miss a call', text: "A customer calls and you can’t pick up; the call forwards to your Randy's Wrench number." },
       { '@type': 'HowToStep', name: 'Text back instantly', text: "Randy's Wrench texts the caller back within seconds and asks the right questions about the job." },
-      { '@type': 'HowToStep', name: 'Book the appointment', text: 'The AI checks your Google Calendar availability and books the appointment, with an optional deposit.' },
+      { '@type': 'HowToStep', name: 'Book the appointment', text: 'The AI checks your Google Calendar availability and books an open time.' },
       { '@type': 'HowToStep', name: 'Confirm', text: 'The appointment lands on your Google Calendar with the caller’s details; both sides get confirmations and a 24-hour reminder.' },
     ],
   };
@@ -145,8 +145,8 @@ export default async function HomePage(): Promise<JSX.Element> {
             </Reveal>
             <Reveal delay={270} className="h-full">
               <FeatureCard
-                title="Calendar + deposit"
-                body="Books an open time on your Google Calendar. Optional deposit via Stripe, so the customer has something down before you drive out."
+                title="Straight to your calendar"
+                body="Books an open time on your Google Calendar, texts the customer a confirmation, and reminds them the day before."
                 icon={<IconCalendar />}
               />
             </Reveal>
@@ -180,9 +180,9 @@ export default async function HomePage(): Promise<JSX.Element> {
                 needs. A daily summary lists the day&apos;s appointments.
               </p>
               <p>
-                <strong className="font-medium text-ink">You set the deposit — we add our fee on top, charged to the customer.</strong>{' '}
-                We take nothing out of the deposit you set. Stripe&apos;s card processing fee is the only
-                thing that comes out of it.
+                <strong className="font-medium text-ink">One flat monthly price.</strong>{' '}
+                We don&apos;t charge your customers or take a cut of the job. They pay you, the way they
+                do now.
               </p>
             </div>
             <div className="card-lift rounded-2xl border border-slate-200/70 bg-white p-6 shadow-card">
@@ -236,7 +236,6 @@ export default async function HomePage(): Promise<JSX.Element> {
                 <CompareRow label="Response time" a="A few minutes" b="Seconds (canned)" c="Seconds" />
                 <CompareRow label="Books on your calendar" a="Sometimes" b="No" c="Yes — direct to Google Calendar" />
                 <CompareRow label="When it gets stuck" a="Takes a message" b="Nothing" c="Texts and emails you, so you can answer the caller yourself" />
-                <CompareRow label="Booking fee alignment" a="Flat per-call charge" b="None" c="We take nothing out of your deposit; our fee is added on top" />
               </tbody>
             </table>
           </div>
@@ -258,7 +257,7 @@ export default async function HomePage(): Promise<JSX.Element> {
             <Step
               n={2}
               title="Miss a call — AI steps in"
-              body="The caller gets a text within seconds. The bot asks the right questions for your trade, books an open time on your calendar, and (optionally) collects a deposit."
+              body="The caller gets a text within seconds. The bot asks the right questions for your trade and books an open time on your calendar."
             />
             <Step
               n={3}
@@ -271,7 +270,7 @@ export default async function HomePage(): Promise<JSX.Element> {
             <TrustItem>Encrypted connections</TrustItem>
             <TrustItem>Every conversation on your dashboard</TrustItem>
             <TrustItem>No long-term contracts</TrustItem>
-            <TrustItem>Aligned incentives — we earn when you earn</TrustItem>
+            <TrustItem>We never take a cut of your jobs</TrustItem>
           </div>
         </div>
       </section>
@@ -519,8 +518,8 @@ function AppointmentEmailMockup(): JSX.Element {
           <span className="font-medium">Burst pipe — kitchen, water off</span>
         </div>
         <div className="flex justify-between border-t border-slate-200 pt-2">
-          <span className="text-muted">Deposit</span>
-          <span className="font-medium text-emerald-700">$75 paid · goes to your Stripe</span>
+          <span className="text-muted">Calendar</span>
+          <span className="font-medium text-emerald-700">Added to your Google Calendar</span>
         </div>
       </div>
     </div>
@@ -537,10 +536,10 @@ function DashboardMockup(): JSX.Element {
       </div>
       <div className="divide-y divide-slate-100 text-[13px]">
         {[
-          { who: 'Erin H.', when: 'Tomorrow 8:00 AM', job: 'Burst pipe — kitchen', fee: '$75 deposit', tone: 'emergency' as const },
-          { who: 'Mark D.', when: 'Tue 8:30 AM', job: 'Water heater — no hot water', fee: '$50 deposit', tone: 'normal' as const },
-          { who: 'Priya R.', when: 'Tue 1:00 PM', job: 'Bathroom fixture install', fee: 'No deposit', tone: 'normal' as const },
-          { who: 'Joe T.', when: 'Wed 10:00 AM', job: 'Slow drain — bathroom sink', fee: '$25 deposit', tone: 'normal' as const },
+          { who: 'Erin H.', when: 'Tomorrow 8:00 AM', job: 'Burst pipe — kitchen', status: 'Emergency', tone: 'emergency' as const },
+          { who: 'Mark D.', when: 'Tue 8:30 AM', job: 'Water heater — no hot water', status: 'Confirmed', tone: 'normal' as const },
+          { who: 'Priya R.', when: 'Tue 1:00 PM', job: 'Bathroom fixture install', status: 'Confirmed', tone: 'normal' as const },
+          { who: 'Joe T.', when: 'Wed 10:00 AM', job: 'Slow drain — bathroom sink', status: 'Confirmed', tone: 'normal' as const },
         ].map((row) => (
           <div key={row.who} className="px-4 py-3 flex items-center gap-3">
             <div
@@ -553,7 +552,7 @@ function DashboardMockup(): JSX.Element {
             </div>
             <div className="text-right">
               <p className="text-ink">{row.when}</p>
-              <p className="text-xs text-muted">{row.fee}</p>
+              <p className="text-xs text-muted">{row.status}</p>
             </div>
           </div>
         ))}

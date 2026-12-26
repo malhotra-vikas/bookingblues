@@ -93,6 +93,13 @@ const baseSchema = z.object({
   STRIPE_COUPON_FOUNDING_CREW: z.string().optional(),
   STRIPE_COUPON_FOUNDING_FLEET: z.string().optional(),
 
+  // Collecting deposits from callers for the contractor. Off (docs/adr/0016); when
+  // off, nothing below is used and no caller is ever asked to pay. Turn it on
+  // together with NEXT_PUBLIC_DEPOSITS_ENABLED on the web service.
+  DEPOSITS_ENABLED: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
   // Stripe (booking-fee economics)
   // Global fallback take rate (bps) for legacy/unknown plans with no per-plan value.
   PLATFORM_TAKE_RATE_BPS: z.coerce.number().int().min(0).max(10_000).default(1000),
@@ -226,7 +233,6 @@ const strictRequiredInProd = [
   'OPENAI_API_KEY',
   'STRIPE_SECRET_KEY',
   'STRIPE_WEBHOOK_SECRET',
-  'STRIPE_CONNECT_WEBHOOK_SECRET',
   'STRIPE_PRICE_SOLO_MONTHLY',
   'STRIPE_PRICE_SOLO_ANNUAL',
   'GOOGLE_OAUTH_CLIENT_ID',
@@ -244,7 +250,13 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
 
   if (env.NODE_ENV === 'production') {
     const strict = source.STRICT_ENV_REQUIRED === 'true';
-    const required = strict ? strictRequiredInProd : requiredInProd;
+    const required = strict
+      ? [
+          ...strictRequiredInProd,
+          // Only deposits use Stripe Connect.
+          ...(env.DEPOSITS_ENABLED ? (['STRIPE_CONNECT_WEBHOOK_SECRET'] as const) : []),
+        ]
+      : requiredInProd;
     const missing = required.filter((k) => {
       const v = env[k];
       return v === undefined || v === '';

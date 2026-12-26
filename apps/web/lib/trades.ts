@@ -63,7 +63,7 @@ export const TRADES: readonly Trade[] = [
     benefits: [
       'Captures emergency calls after hours and on jobs — when plumbing emergencies actually happen',
       'Asks plumbing-specific questions (leak location, water shut off, fixture type) before booking',
-      'Collects a deposit on the booking so a no-show costs you less',
+      'Confirms by text and email, and reminds the customer the day before',
       'Every confirmed job lands on your Google Calendar with the address and job details',
     ],
     faq: [
@@ -108,7 +108,7 @@ export const TRADES: readonly Trade[] = [
       'Absorbs peak-season call spikes your office can’t answer fast enough',
       'Qualifies the call (heating vs cooling, system age, symptoms) before it hits your schedule',
       'Prioritizes true comfort emergencies — no heat in a freeze, no AC with an infant at home',
-      'Deposits reduce no-shows on diagnostics; every job syncs to your calendar',
+      'Every job lands on your calendar, and the customer gets a reminder the day before',
     ],
     faq: [
       {
@@ -151,7 +151,7 @@ export const TRADES: readonly Trade[] = [
       'Asks about electrical safety hazards before scheduling',
       'Hands true dangers (sparks, burning smell, exposed wire) to you immediately',
       'Books routine work — panels, outlets, EV chargers — straight to your calendar',
-      'Deposits on booking cut no-shows on quotes and installs',
+      'Reminds the customer by text the day before a quote or install',
     ],
     faq: [
       {
@@ -194,7 +194,7 @@ export const TRADES: readonly Trade[] = [
       'Captures the post-storm call rush when demand spikes and timing wins the job',
       'Qualifies the lead (leak vs storm damage vs replacement) before booking',
       'Books inspections straight to your calendar with the property address',
-      'Deposits filter tire-kickers and cut no-shows on inspections',
+      'Reminds the homeowner by text the day before the inspection',
     ],
     faq: [
       {
@@ -238,7 +238,7 @@ export const TRADES: readonly Trade[] = [
       'Captures same-day urgency — stuck doors and security concerns can’t wait for a callback',
       'Asks the right questions (spring, opener, off-track) so the tech brings the right parts',
       'Books the repair straight to your calendar with the address',
-      'Deposits cut no-shows on service calls',
+      'Confirms by text, and reminds the customer the day before',
     ],
     faq: [
       {
