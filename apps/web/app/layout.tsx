@@ -43,7 +43,7 @@ export const metadata: Metadata = {
     template: `%s — ${BRAND.name}`,
   },
   description:
-    'AI books your missed calls by text in under 10 seconds. Built for plumbers, HVAC, roofers, electricians and garage-door companies. 7-day free trial.',
+    'AI texts back your missed calls in seconds and books the job. Built for plumbers, HVAC, roofers, electricians and garage-door companies. 7-day free trial.',
   applicationName: BRAND.name,
   icons: {
     icon: [
@@ -60,14 +60,14 @@ export const metadata: Metadata = {
     url: `https://${BRAND.domain}`,
     title: `${BRAND.name} — AI Missed-Call Booking for the Trades`,
     description:
-      'AI books your missed calls by text in under 10 seconds. Built for home-service pros.',
+      'AI texts back your missed calls in seconds and books the job. Built for home-service pros.',
     images: [{ url: '/og-image.png', width: 1200, height: 630, alt: BRAND.name }],
   },
   twitter: {
     card: 'summary_large_image',
     title: `${BRAND.name} — AI Missed-Call Booking for the Trades`,
     description:
-      'AI books your missed calls by text in under 10 seconds. Built for home-service pros.',
+      'AI texts back your missed calls in seconds and books the job. Built for home-service pros.',
     images: ['/og-image.png'],
   },
 };

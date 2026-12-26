@@ -4,6 +4,16 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 import { ConfirmModal } from '../ConfirmModal';
+import {
+  HoursFields,
+  TimeZoneSelect,
+  hoursAreSet,
+  suggestedTimeZone,
+  toStoredHours,
+  toWeekHours,
+  weekHoursInvalid,
+  type StoredHours,
+} from '../HoursFields';
 import { getSupabaseBrowserClient } from '../../lib/supabase/browser';
 import { PLANS, depositLabel, type PlanSlug } from '../../lib/brand';
 import { isOfficeCategory } from '../../lib/category-profile';
@@ -38,6 +48,8 @@ interface Operator extends SpecialPricingFields {
   service_zip_codes: string[];
   service_radius_zones: Array<{ center_zip: string; radius_miles: number }>;
   truck_count: number | null;
+  timezone: string;
+  business_hours: StoredHours;
   subscription_status: string | null;
   stripe_subscription_id: string | null;
   plan: string | null;
@@ -180,6 +192,14 @@ export function Wizard({
   const [zoneCenter, setZoneCenter] = useState('');
   const [zoneRadius, setZoneRadius] = useState('30');
   const [pendingTrucks, setPendingTrucks] = useState(String(op?.truck_count ?? 1));
+
+  const hoursDone = hoursAreSet(op?.business_hours);
+  const [hours, setHours] = useState(() => toWeekHours(op?.business_hours));
+  const [timeZone, setTimeZone] = useState(op?.timezone ?? 'America/New_York');
+  // After mount: the server doesn't know the browser's time zone.
+  useEffect(() => {
+    if (!hoursDone) setTimeZone((saved) => suggestedTimeZone(saved));
+  }, [hoursDone]);
 
   const [releaseModalOpen, setReleaseModalOpen] = useState(false);
   const [disconnectGoogleOpen, setDisconnectGoogleOpen] = useState(false);
@@ -358,6 +378,20 @@ export function Wizard({
     });
   }
 
+  async function saveHours(): Promise<void> {
+    await handle('saveHours', async () => {
+      const res = await authedFetch('/v1/operators/me', {
+        method: 'PATCH',
+        body: JSON.stringify({ timezone: timeZone, business_hours: toStoredHours(hours) }),
+      });
+      if (!res.ok) {
+        const detail = await res.json().catch(() => ({}));
+        throw new Error(detail.detail ?? 'Could not save your hours');
+      }
+      router.refresh();
+    });
+  }
+
   function addZone(): void {
     setError(null);
     if (!/^\d{5}$/.test(zoneCenter.trim())) {
@@ -516,7 +550,7 @@ export function Wizard({
           <div className="text-sm text-emerald-900 dark:text-emerald-200">
             <p className="font-medium">Stuck on any step? We&apos;ll set this up with you live.</p>
             <p className="text-xs mt-0.5 opacity-90">
-              10 minutes on Zoom and you&apos;re booking jobs by tonight.
+              A short video call and we&apos;ll finish the setup together.
             </p>
           </div>
           <a
@@ -771,8 +805,7 @@ export function Wizard({
               </button>
             </div>
             <p className="mt-1 text-xs text-muted dark:text-slate-400">
-              Cities and towns by name will be supported once Google Maps geocoding is wired up
-              (waiting on billing approval).
+              Use the ZIP code in the middle of the area. City names aren&apos;t supported yet.
             </p>
           </div>
 
@@ -819,8 +852,31 @@ export function Wizard({
 
       <StepCard
         number={4}
+        title="Your hours"
+        description="Callers are only offered appointments inside these hours."
+        done={hoursDone}
+      >
+        <div className="space-y-4">
+          <div>
+            <p className="mb-1 text-xs font-medium">Time zone</p>
+            <TimeZoneSelect value={timeZone} onChange={setTimeZone} />
+          </div>
+          <HoursFields value={hours} onChange={setHours} />
+          <button
+            type="button"
+            onClick={saveHours}
+            disabled={weekHoursInvalid(hours) || isBusy('saveHours')}
+            className="rounded-md bg-accent px-4 py-2 text-sm text-white disabled:opacity-50"
+          >
+            {isBusy('saveHours') ? 'Saving…' : 'Save hours'}
+          </button>
+        </div>
+      </StepCard>
+
+      <StepCard
+        number={5}
         title="Get your Randy's Wrench phone number"
-        description="A new local US number we'll use to text customers when you miss their call. You'll forward your real business line to it in step 8."
+        description="A new local US number we'll use to text customers when you miss their call. You'll forward your real business line to it in step 9."
         done={twilioDone}
       >
         {!twilioDone && op?.approval_pending ? (
@@ -831,6 +887,10 @@ export function Wizard({
               can pick yours. Your free trial starts when you&apos;re approved. Meanwhile you can finish the other steps.
             </p>
           </div>
+        ) : !twilioDone && !hoursDone ? (
+          <p className="text-sm text-muted dark:text-slate-400">
+            Save your hours first (step 4), so nobody gets booked at 3 AM.
+          </p>
         ) : !twilioDone ? (
           <div className="flex flex-col gap-3">
             <div className="flex gap-2 items-center">
@@ -915,7 +975,7 @@ export function Wizard({
       </StepCard>
 
       <StepCard
-        number={5}
+        number={6}
         title="Connect your Google Calendar"
         description="So the AI knows when you're free and can put new appointments on your calendar automatically."
         done={googleDone}
@@ -956,7 +1016,7 @@ export function Wizard({
       </StepCard>
 
       <StepCard
-        number={6}
+        number={7}
         title="Set up payouts (only if you charge a booking fee)"
         description={
           office
@@ -1005,7 +1065,7 @@ export function Wizard({
       </StepCard>
 
       <StepCard
-        number={7}
+        number={8}
         title="Booking fee"
         description={
           office
@@ -1068,7 +1128,7 @@ export function Wizard({
       </StepCard>
 
       <StepCard
-        number={8}
+        number={9}
         title="Forward your real business line"
         description="When customers call your real number and you don't pick up, your phone carrier sends the call to Randy's Wrench. Your phone still rings normally — only missed calls get caught by the AI."
         done={false}
@@ -1077,7 +1137,7 @@ export function Wizard({
           <CarrierForwarding twilioNumber={op!.twilio_number_e164!} />
         ) : (
           <p className="text-sm text-muted dark:text-slate-400">
-            Get your Randy&apos;s Wrench number first (step 4) — once you have it we&apos;ll show you the
+            Get your Randy&apos;s Wrench number first (step 5) — once you have it we&apos;ll show you the
             short code to dial on your phone for your carrier.
           </p>
         )}
@@ -1103,7 +1163,7 @@ export function Wizard({
               <li>The number goes back into the public pool — anyone can buy it next.</li>
               <li>We <strong>cannot</strong> get this exact number back for you later.</li>
               <li>Customers who saved this number lose touch with you.</li>
-              <li>Your call-forwarding setup (from step 8) becomes useless until you set it up
+              <li>Your call-forwarding setup (from step 9) becomes useless until you set it up
                 again with a new number.</li>
             </ul>
             <p className="text-xs">

@@ -120,6 +120,7 @@ export class OperatorRepliesService {
     operator: ReplyOperator;
     fromE164: string;
     body: string;
+    hasPicture?: boolean;
   }): Promise<boolean> {
     const { operator } = args;
     const phone = operator.personal_phone_e164;
@@ -149,6 +150,10 @@ export class OperatorRepliesService {
 
     const { conversation, message } = target;
     const caller = conversation.caller_phone_e164;
+    if (args.hasPicture) {
+      await answer(handoffNotSentSms(caller, "We can't pass on pictures. Please send it again as words only."));
+      return true;
+    }
     if (/^done[.!]?$/i.test(message)) {
       await this.escalations.closeConversation({
         conversationId: conversation.id,

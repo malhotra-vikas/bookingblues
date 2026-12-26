@@ -92,7 +92,7 @@ export default function PrivacyPage(): JSX.Element {
           <li>Send SMS conversations via Twilio on behalf of Subscribers</li>
           <li>Write appointments to Subscribers&apos; Google Calendars</li>
           <li>Process payments and booking deposits via Stripe</li>
-          <li>Send Subscribers metadata summary emails after each interaction</li>
+          <li>Send Subscribers booking and daily summary emails</li>
           <li>Review conversations when needed for support, safety and quality</li>
           <li>
             Detect and respond to emergency keywords (e.g., burst pipe, gas smell) and alert
@@ -143,13 +143,12 @@ export default function PrivacyPage(): JSX.Element {
             <strong>AI/ML:</strong> We do not use Google Workspace API data (including Google
             Calendar data) to develop, improve, or train generalized AI or machine-learning models,
             and we do not transfer such data to any third-party service that uses it to train its
-            AI/ML models. Our AI assistant proposes appointment times from the Subscriber&apos;s own
-            configured business hours and existing {BRAND.name} bookings — it is not given the
-            contents of the Subscriber&apos;s Google Calendar. In particular, no Google Calendar
-            data of any kind (neither event details nor free/busy times) is ever sent to our
-            third-party AI provider (OpenAI); the availability our assistant works with is computed
-            solely from {BRAND.name}&apos;s own appointment records and the Subscriber&apos;s
-            configured business hours.
+            AI/ML models. To offer a caller times that are really open, our
+            servers combine the Subscriber&apos;s business hours, existing {BRAND.name} bookings
+            and Google Calendar free/busy times, and tell our third-party AI provider (OpenAI) only
+            which time ranges are unavailable. Event titles, descriptions, locations, guests and
+            other event details are never sent to OpenAI, and {BRAND.name} does not read them. OpenAI
+            uses this only to generate the reply and does not train its models on it.
           </li>
           <li>
             We do not allow humans to read Google user data unless we first obtain the Subscriber&apos;s
@@ -194,7 +193,9 @@ export default function PrivacyPage(): JSX.Element {
             scheduling conversation, via the OpenAI API. Receives the End User&apos;s SMS message
             content and the Subscriber&apos;s business configuration (business name, trade,
             timezone, business hours) in order to generate replies and propose appointment times.
-            {' '}<strong>OpenAI never receives any Google Calendar or other Google user data.</strong>
+            {' '}It also receives the time ranges when the Subscriber is unavailable, which are partly
+            based on Google Calendar free/busy times (see Section 4a).{' '}
+            <strong>OpenAI never receives calendar event details.</strong>
             {' '}Under OpenAI&apos;s API data usage policies, data submitted through the API is not
             used to train or improve OpenAI&apos;s models.
           </li>

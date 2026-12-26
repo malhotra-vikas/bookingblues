@@ -23,6 +23,7 @@ function setup(operator: Record<string, unknown>, gate: boolean) {
   const service = new TwilioProvisioningService(
     { client: twilioClient } as never,
     { db: () => db } as never,
+    { write: jest.fn() } as never,
     makeLogger(),
     { SIGNUP_APPROVAL_REQUIRED: gate, API_URL: 'https://api.test' } as never,
   );
@@ -52,5 +53,23 @@ describe('TwilioProvisioningService.provision — signup approval gate', () => {
   it('ignores approval entirely when the gate is off', async () => {
     const { service } = setup({ ...BASE, approved_at: null, twilio_number_sid: 'PN1' }, false);
     await expect(service.provision('user_1')).rejects.toBeInstanceOf(ConflictError);
+  });
+
+  it.each([null, 'past_due', 'canceled', 'incomplete'])(
+    'never buys a number on a %s subscription',
+    async (subscription_status) => {
+      const { service, twilioClient } = setup({ ...BASE, approved_at: null, subscription_status }, false);
+      await expect(service.provision('user_1')).rejects.toMatchObject({ code: 'operator.no_subscription' });
+      expect(twilioClient).not.toHaveBeenCalled();
+    },
+  );
+
+  it('never sells a number before hours are set, or callers could be booked at 3 AM', async () => {
+    const { service, twilioClient } = setup(
+      { ...BASE, approved_at: null, subscription_status: 'trialing', business_hours: {} },
+      false,
+    );
+    await expect(service.provision('user_1')).rejects.toThrow('Save your hours first');
+    expect(twilioClient).not.toHaveBeenCalled();
   });
 });

@@ -48,6 +48,11 @@ describe('ProblemDetailsFilter', () => {
     expect(body).toMatchObject({ code: 'internal', detail: 'An unexpected error occurred' });
   });
 
+  it('answers 404 for an id in the URL that is not a UUID', () => {
+    const err = { code: '22P02', message: 'invalid input syntax for type uuid: "abc"' };
+    expect(run(err).status).toBe(404);
+  });
+
   it('does not expose a 5xx even when flagged expose', () => {
     const err = Object.assign(new Error('secret'), { status: 503, expose: true });
     expect(run(err).status).toBe(500);

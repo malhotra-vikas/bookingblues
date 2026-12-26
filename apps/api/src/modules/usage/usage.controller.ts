@@ -1,9 +1,7 @@
-import { Controller, ForbiddenException, HttpCode, Inject, Post, Req } from '@nestjs/common';
+import { Controller, HttpCode, Post, UseGuards } from '@nestjs/common';
 import { SkipThrottle } from '@nestjs/throttler';
-import type { Request } from 'express';
 
-import { ENV_TOKEN } from '../../config/config.module';
-import type { Env } from '../../config/env';
+import { CronGuard } from '../../common/auth/cron.guard';
 
 import { type ReconcileResult, UsageBillingService } from './usage-billing.service';
 
@@ -14,19 +12,14 @@ import { type ReconcileResult, UsageBillingService } from './usage-billing.servi
  */
 @Controller('internal/usage')
 @SkipThrottle()
+@UseGuards(CronGuard)
 export class UsageController {
-  constructor(
-    private readonly billing: UsageBillingService,
-    @Inject(ENV_TOKEN) private readonly env: Env,
-  ) {}
+  constructor(private readonly billing: UsageBillingService) {}
 
   // `close-annual-windows` is the original name, kept so an existing cron keeps working.
   @Post(['reconcile-overage', 'close-annual-windows'])
   @HttpCode(200)
-  async reconcileOverage(@Req() req: Request): Promise<ReconcileResult> {
-    const expected = this.env.CRON_SHARED_SECRET;
-    if (!expected) throw new ForbiddenException('CRON_SHARED_SECRET not configured');
-    if ((req.header('x-cron-secret') ?? '') !== expected) throw new ForbiddenException('bad cron secret');
+  async reconcileOverage(): Promise<ReconcileResult> {
     return this.billing.reconcileOverage();
   }
 }

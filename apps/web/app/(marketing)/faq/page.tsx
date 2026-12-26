@@ -24,7 +24,7 @@ export default async function FaqPage(): Promise<JSX.Element> {
     },
     {
       q: "What if the AI tries to book a job I can't take?",
-      a: "It can only book inside the business hours and service-area ZIPs you set in onboarding, and only on free slots in your actual Google Calendar — so it physically can't double-book or schedule outside your hours. Every appointment is 90 minutes by default to leave drive-time padding. You can cancel any appointment from the dashboard, and the caller is automatically notified.",
+      a: "It books inside the business hours and service area you set, and it checks your Google Calendar first, so times you've blocked off aren't offered. Appointments are 60 minutes unless you change the length in settings, and it leaves 30 minutes for the drive between jobs. If one still doesn't work for you, cancel it from the dashboard and the caller gets a text.",
     },
     {
       q: 'What if a caller asks for a service I do not offer?',
@@ -32,15 +32,15 @@ export default async function FaqPage(): Promise<JSX.Element> {
     },
     {
       q: 'How long does setup take?',
-      a: 'Most contractors are live in under 30 minutes. Call forwarding takes 60 seconds (we give you the exact carrier code). Google Calendar connects via OAuth in 2 minutes. The onboarding wizard for trade, ZIPs, hours, and deposit amount takes 10–20 minutes.',
+      a: 'Plan on about half an hour. You pick your trade, hours and service area, choose a number, connect Google Calendar, and dial a short code from your phone to turn on call forwarding. We give you the exact code for your carrier.',
     },
     {
       q: 'How does the missed-call forwarding work?',
-      a: `Your cell carrier supports conditional forwarding (a short code you dial). When you do not answer or your line is busy, the call goes to your ${BRAND.name} number, which immediately texts the caller. We show you the exact code for Verizon, AT&T, T-Mobile, and US Cellular in the onboarding wizard. Setup takes 60 seconds.`,
+      a: `Your cell carrier supports conditional forwarding (a short code you dial). When you do not answer or your line is busy, the call goes to your ${BRAND.name} number, which texts the caller within seconds. We show you the exact code for Verizon, AT&T, T-Mobile, and US Cellular in the onboarding wizard. It takes a minute or two.`,
     },
     {
       q: 'What about real emergencies — burst pipes, gas smells?',
-      a: "If a caller texts emergency keywords (burst pipe, no water, sewage backup, gas smell, carbon monoxide, no heat, no AC at extreme temperatures, sparks, exposed wires, flooding) the bot immediately texts your phone and emails you with the caller's number, and flags the conversation in your dashboard. Call them, or answer by text from your phone or the dashboard. The bot keeps the conversation going until you step in.",
+      a: "If a caller texts emergency keywords (burst pipe, no water, sewage backup, gas smell, carbon monoxide, no heat, no AC at extreme temperatures, sparks, exposed wires, flooding) the bot texts your phone and emails you right away with the caller's number, and flags the conversation in your dashboard. Call them, or answer by text from your phone or the dashboard. The bot keeps the conversation going until you step in.",
     },
     {
       q: 'Does it work with Jobber or Housecall Pro?',
@@ -56,7 +56,7 @@ export default async function FaqPage(): Promise<JSX.Element> {
     },
     {
       q: 'Is the booking deposit required?',
-      a: "No. It's off by default, and you can turn it on anytime in settings. You set the deposit amount and receive 100% of it. Randy's Wrench adds a 15% platform fee on top, charged to the customer in the same Stripe transaction. We never touch your funds.",
+      a: "No. It's off by default, and you can turn it on anytime in settings. You set the deposit amount and we take nothing out of it. Stripe's card processing fee (about 3%) does come out. Randy's Wrench adds a 15% platform fee on top, charged to the customer in the same Stripe transaction. We never touch your funds.",
     },
     {
       q: 'What does the AI do if it cannot book?',
@@ -64,7 +64,7 @@ export default async function FaqPage(): Promise<JSX.Element> {
     },
     {
       q: 'What happens when my free trial ends?',
-      a: 'Your card is charged on day 8 at your plan rate — or right away if you choose to end the trial early from your dashboard (for example, once you reach the 30-person trial limit). You will receive an email reminder on day 6. Cancel before day 8 and you will not be charged. Your number is released after a 7-day grace period post-cancellation.',
+      a: 'Your card is charged on day 8 at your plan rate — or right away if you choose to end the trial early from your dashboard (for example, once you reach the 30-person trial limit). You will get an email reminder a few days before. Cancel before day 8 and you will not be charged. Your number is released after a 7-day grace period post-cancellation.',
     },
     {
       q: 'Is the free trial limited?',
@@ -76,7 +76,7 @@ export default async function FaqPage(): Promise<JSX.Element> {
     },
     {
       q: 'Can callers reschedule by text?',
-      a: `Yes. A customer who texts to change the day or time of an upcoming appointment is offered open times within your business hours, and the AI moves the existing appointment — your calendar updates, the old time is released, any deposit and address stay with it, and the customer gets a text with the new time. It never books a second appointment just to change the time. Cancellations are handed to our team, and customers can always call you directly.`,
+      a: `Yes. A customer who texts to change the day or time of an upcoming appointment is offered open times within your business hours, and the AI moves the existing appointment — your calendar updates, the old time is released, any deposit and address stay with it, and the customer gets a text with the new time. It never books a second appointment just to change the time. Cancellations are handed to you, and customers can always call you directly.`,
     },
     {
       q: 'Can I cancel?',

@@ -73,14 +73,14 @@ export default async function HomePage(): Promise<JSX.Element> {
               AI lead recovery for the trades
             </p>
             <h1 className="font-display text-4xl sm:text-6xl font-semibold leading-[1.04] text-ink tracking-tight mb-6">
-              Every missed call,
+              Your missed calls,
               <br />
               <span className="text-gradient animate-sheen">texted back and booked.</span>
             </h1>
             <p className="text-lg text-muted leading-relaxed mb-4 max-w-md">
               <strong className="font-semibold text-ink">{BRAND.name} is an AI booking assistant
               for home-service businesses.</strong> When you
-              can&apos;t answer a call, it texts the caller back within 10 seconds, asks the right
+              can&apos;t answer a call, it texts the caller back within seconds, asks the right
               questions for your trade, books the appointment, and adds it to your{' '}
               <strong className="font-semibold text-ink">Google Calendar</strong> — before the
               caller moves on to the next name on their list.
@@ -125,7 +125,7 @@ export default async function HomePage(): Promise<JSX.Element> {
             <Reveal delay={0} className="h-full">
               <FeatureCard
                 title="Instant text-back"
-                body="Responds in <10 seconds. Homeowner feels heard before they dial the next contractor in the search results."
+                body="Texts back within seconds. The homeowner feels heard before they dial the next contractor in the search results."
                 icon={<IconBolt />}
               />
             </Reveal>
@@ -139,14 +139,14 @@ export default async function HomePage(): Promise<JSX.Element> {
             <Reveal delay={180} className="h-full">
               <FeatureCard
                 title="Emergency alerts"
-                body="Burst pipe, gas smell, no AC at 95°, sewage backup — you get a text and an email the moment those words come through. Call them back in 30 seconds, win the job."
+                body="Burst pipe, gas smell, no AC at 95°, sewage backup — you get a text and an email the moment those words come through. Call them back while they are still looking for someone."
                 icon={<IconBolt />}
               />
             </Reveal>
             <Reveal delay={270} className="h-full">
               <FeatureCard
                 title="Calendar + deposit"
-                body="Books a 90-min slot on your Google Calendar. Optional non-refundable deposit via Stripe — kills no-shows before you drive out."
+                body="Books an open time on your Google Calendar. Optional deposit via Stripe, so the customer has something down before you drive out."
                 icon={<IconCalendar />}
               />
             </Reveal>
@@ -161,7 +161,7 @@ export default async function HomePage(): Promise<JSX.Element> {
           <SectionHeading>AI speed. You stay in charge. Full transparency.</SectionHeading>
 
           <div className="grid grid-cols-3 gap-4 max-w-2xl mt-8 mb-10">
-            <ProofStat num="<10s" label="Avg response time" />
+            <ProofStat num="Seconds" label="To text back, not hours" />
             <ProofStat num="24/7" label="Always-on coverage" />
             <ProofStat num="7 days" label="Free to prove it" />
           </div>
@@ -174,24 +174,24 @@ export default async function HomePage(): Promise<JSX.Element> {
                 Reply to the text, or from your dashboard, and your answer goes to the caller.
               </p>
               <p>
-                After each interaction, you receive a{' '}
-                <strong className="font-medium text-ink">metadata summary email</strong> showing
-                exactly what the AI said, what the customer needed, and the estimated revenue
-                recovered.
+                After each booking you get an{' '}
+                <strong className="font-medium text-ink">email with the job and the full
+                transcript</strong>, so you can see exactly what the AI said and what the customer
+                needs. A daily summary lists the day&apos;s appointments.
               </p>
               <p>
                 <strong className="font-medium text-ink">You set the deposit — we add our fee on top, charged to the customer.</strong>{' '}
-                You always receive 100% of the deposit you set. Our incentive is exactly the
-                same as yours: book more jobs.
+                We take nothing out of the deposit you set. Stripe&apos;s card processing fee is the only
+                thing that comes out of it.
               </p>
             </div>
             <div className="card-lift rounded-2xl border border-slate-200/70 bg-white p-6 shadow-card">
               <p className="text-xs font-semibold tracking-[0.16em] uppercase text-accent mb-3">
-                What you get after every call
+                What you get after every booking
               </p>
               <p className="text-sm text-muted leading-relaxed">
-                A job summary email with the caller&apos;s description, likely parts, urgency,
-                and quoted price range. Designed so you can load the truck before driving.
+                An email with who called, when you&apos;re booked, what&apos;s wrong in the caller&apos;s words
+                and the whole conversation, so you can load the truck before driving.
               </p>
               <AppointmentEmailMockup />
             </div>
@@ -233,10 +233,10 @@ export default async function HomePage(): Promise<JSX.Element> {
               <tbody className="divide-y divide-slate-200">
                 <CompareRow label="Monthly cost" a="$400–$1,200" b="$25–$75" c={`${usd(prices.solo.monthlyUsd)}`} />
                 <CompareRow label="Availability" a="Office hours, often US-only" b="24/7" c="24/7" />
-                <CompareRow label="Avg response time" a="3–8 min" b="<10 sec (canned)" c="<10 sec" />
+                <CompareRow label="Response time" a="A few minutes" b="Seconds (canned)" c="Seconds" />
                 <CompareRow label="Books on your calendar" a="Sometimes" b="No" c="Yes — direct to Google Calendar" />
                 <CompareRow label="When it gets stuck" a="Takes a message" b="Nothing" c="Texts and emails you, so you can answer the caller yourself" />
-                <CompareRow label="Booking fee alignment" a="Flat per-call charge" b="None" c="You get 100% of the deposit; we add our fee on top" />
+                <CompareRow label="Booking fee alignment" a="Flat per-call charge" b="None" c="We take nothing out of your deposit; our fee is added on top" />
               </tbody>
             </table>
           </div>
@@ -253,22 +253,22 @@ export default async function HomePage(): Promise<JSX.Element> {
             <Step
               n={1}
               title="Forward your missed calls"
-              body="Set up carrier conditional forwarding on your cell — takes 60 seconds, we show you exactly how. Google Calendar syncs in minutes; Jobber and Housecall Pro coming soon."
+              body="Set up carrier conditional forwarding on your cell — you dial a short code and we show you exactly which one. Google Calendar connects in minutes; Jobber and Housecall Pro coming soon."
             />
             <Step
               n={2}
               title="Miss a call — AI steps in"
-              body="Caller gets a text in under 10 seconds. The bot asks the right trade-specific questions, books a 90-minute slot, and (optionally) collects a deposit."
+              body="The caller gets a text within seconds. The bot asks the right questions for your trade, books an open time on your calendar, and (optionally) collects a deposit."
             />
             <Step
               n={3}
               title="Show up to a booked job"
-              body="Job summary email with the caller's description, likely parts, and quoted price range. You load the truck before driving."
+              body="You get an email with the caller's details, the job and the full conversation, so you can load the truck before driving."
             />
           </ol>
 
           <div className="mt-10 pt-6 border-t border-slate-200 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted">
-            <TrustItem>Bank-grade encryption</TrustItem>
+            <TrustItem>Encrypted connections</TrustItem>
             <TrustItem>Every conversation on your dashboard</TrustItem>
             <TrustItem>No long-term contracts</TrustItem>
             <TrustItem>Aligned incentives — we earn when you earn</TrustItem>
@@ -452,15 +452,15 @@ function SmsMockup(): JSX.Element {
           flagging Mike right now.
         </Bubble>
         <Bubble side="right" time="11:03 PM">
-          Yes, water&apos;s off. How fast can he get here?
+          Yes, water&apos;s off. When can he get here?
         </Bubble>
         <Bubble side="left" time="11:03 PM" success>
-          Mike will be there 11:45 PM tonight. $75 emergency callout secured. He&apos;ll bring
-          standard repair parts.
+          You&apos;re booked for tomorrow at 8:00 AM. Mike has your number and knows it&apos;s an
+          emergency, so he may call you sooner.
         </Bubble>
       </div>
       <div className="absolute -bottom-3 right-6 bg-emerald-600 text-white text-xs font-medium px-3 py-1 rounded-full shadow">
-        Emergency booked in 60 seconds
+        Example conversation
       </div>
     </div>
   );
@@ -512,23 +512,15 @@ function AppointmentEmailMockup(): JSX.Element {
         </div>
         <div className="flex justify-between">
           <span className="text-muted">When</span>
-          <span className="font-medium">Today 11:45 PM (90 min)</span>
+          <span className="font-medium">Tomorrow 8:00 AM</span>
         </div>
         <div className="flex justify-between">
           <span className="text-muted">Job</span>
           <span className="font-medium">Burst pipe — kitchen, water off</span>
         </div>
-        <div className="flex justify-between">
-          <span className="text-muted">Likely parts</span>
-          <span className="font-medium">½″ copper fitting, shark-bite</span>
-        </div>
-        <div className="flex justify-between">
-          <span className="text-muted">Quoted</span>
-          <span className="font-medium">$75 callout + $180–$320 repair</span>
-        </div>
         <div className="flex justify-between border-t border-slate-200 pt-2">
           <span className="text-muted">Deposit</span>
-          <span className="font-medium text-emerald-700">$75 secured · payout to your Stripe</span>
+          <span className="font-medium text-emerald-700">$75 paid · goes to your Stripe</span>
         </div>
       </div>
     </div>
@@ -545,7 +537,7 @@ function DashboardMockup(): JSX.Element {
       </div>
       <div className="divide-y divide-slate-100 text-[13px]">
         {[
-          { who: 'Erin H.', when: 'Tonight 11:45 PM', job: 'Burst pipe — kitchen', fee: '$75 deposit', tone: 'emergency' as const },
+          { who: 'Erin H.', when: 'Tomorrow 8:00 AM', job: 'Burst pipe — kitchen', fee: '$75 deposit', tone: 'emergency' as const },
           { who: 'Mark D.', when: 'Tue 8:30 AM', job: 'Water heater — no hot water', fee: '$50 deposit', tone: 'normal' as const },
           { who: 'Priya R.', when: 'Tue 1:00 PM', job: 'Bathroom fixture install', fee: 'No deposit', tone: 'normal' as const },
           { who: 'Joe T.', when: 'Wed 10:00 AM', job: 'Slow drain — bathroom sink', fee: '$25 deposit', tone: 'normal' as const },
@@ -567,7 +559,7 @@ function DashboardMockup(): JSX.Element {
         ))}
       </div>
       <div className="border-t border-slate-200 bg-slate-50 px-4 py-2 text-[11px] text-muted">
-        4 booked this week · $225 in deposits secured
+        Example data · 4 booked this week
       </div>
     </div>
   );
@@ -577,29 +569,26 @@ function JobBriefMockup(): JSX.Element {
   return (
     <div className="card-lift rounded-2xl border border-slate-200/70 bg-white overflow-hidden shadow-card">
       <div className="border-b border-slate-200 px-4 py-3 flex items-center gap-2 text-xs text-muted">
-        <span className="font-semibold text-ink">Job brief email</span>
+        <span className="font-semibold text-ink">Emergency email</span>
         <span>·</span>
-        <span>Sent to your inbox after every booking</span>
+        <span>Sent with a text to your phone</span>
       </div>
       <div className="px-4 py-4 text-[13px] text-ink space-y-3">
         <div>
           <p className="text-xs text-muted">Subject</p>
-          <p className="font-medium">New emergency · Burst pipe · Erin H. · Tonight 11:45 PM</p>
+          <p className="font-medium">EMERGENCY: (415) ···-9111</p>
         </div>
         <div className="rounded-md bg-amber-50 border border-amber-200 px-3 py-2 text-[12px] text-amber-900">
-          ⚠ Emergency keyword detected: <strong>burst pipe</strong>. Caller text-alerted to your
-          mobile.
+          ⚠ Emergency keyword detected: <strong>burst pipe</strong>. We texted your
+          mobile too.
         </div>
         <ul className="space-y-1.5 text-[12px]">
-          <li><strong>Service area:</strong> 94110 (in your zone)</li>
-          <li><strong>Urgency:</strong> Same-night, water shut off</li>
-          <li><strong>Owner / tenant:</strong> Owner-occupied</li>
-          <li><strong>Job details:</strong> Pipe burst under kitchen sink, ½″ copper, no visible mold</li>
-          <li><strong>AI quoted:</strong> $75 callout + $180–$320 repair (in your standard range)</li>
-          <li><strong>Deposit:</strong> $75 paid · Stripe payout to you on next cycle</li>
+          <li><strong>Caller&apos;s number:</strong> tap to call</li>
+          <li><strong>What they said:</strong> &ldquo;Pipe burst under my kitchen sink. Water everywhere.&rdquo;</li>
+          <li><strong>Reply:</strong> text back from your phone, or answer from your dashboard</li>
         </ul>
         <p className="text-[11px] text-muted pt-2 border-t border-slate-200">
-          Conversation transcript and customer contact attached. Reply STOP to opt out.
+          The assistant keeps the conversation going until you step in.
         </p>
       </div>
     </div>

@@ -118,6 +118,20 @@ export function TrialBanner({
     );
   }
 
+  // The assistant stops booking until this is paid, so say what's wrong and where to fix it.
+  if (status === 'past_due') {
+    return (
+      <div className="flex items-center gap-3 text-sm">
+        <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800">
+          Payment failed. Booking is paused.
+        </span>
+        <Link href="/settings" className="text-xs text-accent hover:underline">
+          Update your card
+        </Link>
+      </div>
+    );
+  }
+
   if (status !== 'trialing' || !trialEndsAt) {
     return (
       <span className="text-sm text-muted">
@@ -139,8 +153,7 @@ export function TrialBanner({
     const ok = window.confirm(
       `End the trial now and charge your card immediately?\n\n` +
         `If the charge succeeds, your subscription becomes active. ` +
-        `If it fails, the subscription drops to past_due and the bot ` +
-        `degrades to no-booking mode until you fix the payment method.`,
+        `If it fails, the assistant stops booking until you update your card.`,
     );
     if (!ok) return;
     setBusy(true);

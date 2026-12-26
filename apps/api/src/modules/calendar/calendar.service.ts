@@ -169,8 +169,7 @@ export class CalendarService {
   /**
    * Slim wrapper around freebusy.query. Caller passes [windowStart, windowEnd]
    * in ISO 8601; returns the busy intervals from the operator's primary
-   * calendar. Slot intersection with business_hours happens in Slice 7's
-   * `check_availability` tool.
+   * calendar, including the events we created (appointments/operator-busy.ts).
    */
   async freeBusy(args: {
     operatorId: string;
@@ -203,9 +202,20 @@ export class CalendarService {
       );
     }
     const json = (await res.json()) as {
-      calendars?: Record<string, { busy?: ReadonlyArray<{ start: string; end: string }> }>;
+      calendars?: Record<
+        string,
+        { busy?: ReadonlyArray<{ start: string; end: string }>; errors?: ReadonlyArray<{ reason?: string }> }
+      >;
     };
-    return json.calendars?.['primary']?.busy ?? [];
+    // Google answers 200 with a per-calendar error. Reading that as "nothing busy" would double-book.
+    const primary = json.calendars?.['primary'];
+    if (!primary?.busy || primary.errors?.length) {
+      throw new ExternalServiceError(
+        'google',
+        `freeBusy returned no busy times: ${primary?.errors?.[0]?.reason ?? 'calendar missing'}`,
+      );
+    }
+    return primary.busy;
   }
 
   /**
@@ -220,9 +230,12 @@ export class CalendarService {
     endIso: string;
     timeZone: string;
     attendeeEmails: ReadonlyArray<string>;
+    /** Our own id for the event, so a retried insert can't add it twice. */
+    eventId?: string;
   }): Promise<{ id: string; htmlLink: string | null }> {
     const accessToken = await this.getFreshAccessToken(args.operatorId);
     const body = {
+      ...(args.eventId ? { id: args.eventId } : {}),
       summary: args.summary,
       ...(args.description ? { description: args.description } : {}),
       start: { dateTime: args.startIso, timeZone: args.timeZone },
@@ -243,6 +256,8 @@ export class CalendarService {
       await this.markRevoked(args.operatorId, '401 from events.insert');
       throw new ExternalServiceError('google', 'Calendar grant revoked (401 on events.insert)');
     }
+    // An earlier attempt already added it.
+    if (res.status === 409 && args.eventId) return { id: args.eventId, htmlLink: null };
     if (!res.ok) {
       throw new ExternalServiceError(
         'google',
@@ -362,6 +377,25 @@ export class CalendarService {
         'google',
         `events.patch failed: ${res.status} ${await res.text()}`,
       );
+    }
+  }
+
+  /** Remove an event and tell its attendees. An event that is already gone is fine. */
+  async deleteEvent(args: { operatorId: string; eventId: string }): Promise<void> {
+    const accessToken = await this.getFreshAccessToken(args.operatorId);
+    const url = `https://www.googleapis.com/calendar/v3/calendars/primary/events/${encodeURIComponent(
+      args.eventId,
+    )}?sendUpdates=all`;
+    const res = await fetch(url, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    if (res.status === 401) {
+      await this.markRevoked(args.operatorId, '401 from events.delete');
+      throw new ExternalServiceError('google', 'Calendar grant revoked (401 on events.delete)');
+    }
+    if (!res.ok && res.status !== 404 && res.status !== 410) {
+      throw new ExternalServiceError('google', `events.delete failed: ${res.status} ${await res.text()}`);
     }
   }
 }

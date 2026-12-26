@@ -1,9 +1,7 @@
-import { Controller, ForbiddenException, HttpCode, Inject, Post, Req } from '@nestjs/common';
+import { Controller, HttpCode, Post, UseGuards } from '@nestjs/common';
 import { SkipThrottle } from '@nestjs/throttler';
-import type { Request } from 'express';
 
-import { ENV_TOKEN } from '../../config/config.module';
-import type { Env } from '../../config/env';
+import { CronGuard } from '../../common/auth/cron.guard';
 
 import { AppointmentRemindersService } from './appointment-reminders.service';
 
@@ -18,23 +16,13 @@ import { AppointmentRemindersService } from './appointment-reminders.service';
  */
 @Controller('internal/appointment-reminders')
 @SkipThrottle()
+@UseGuards(CronGuard)
 export class AppointmentRemindersController {
-  constructor(
-    private readonly reminders: AppointmentRemindersService,
-    @Inject(ENV_TOKEN) private readonly env: Env,
-  ) {}
+  constructor(private readonly reminders: AppointmentRemindersService) {}
 
   @Post('run')
   @HttpCode(200)
-  async run(@Req() req: Request): Promise<unknown> {
-    const expected = this.env.CRON_SHARED_SECRET;
-    if (!expected) {
-      throw new ForbiddenException('CRON_SHARED_SECRET not configured');
-    }
-    const got = req.header('x-cron-secret') ?? '';
-    if (got !== expected) {
-      throw new ForbiddenException('bad cron secret');
-    }
+  async run(): Promise<unknown> {
     return this.reminders.runDue();
   }
 }

@@ -40,7 +40,7 @@ export function CallQrCard({ businessName, twilioNumberE164 }: Props): JSX.Eleme
   if (!twilioNumberE164) {
     return (
       <p className="text-sm text-muted dark:text-slate-400">
-        Your QR code appears here once your Randy&apos;s Wrench number is set up (onboarding step 3).
+        Your QR code appears here once your Randy&apos;s Wrench number is set up (onboarding step 5).
       </p>
     );
   }

@@ -171,7 +171,7 @@ function TierCard({
               customer
             </span>
           }
-          tooltip="You always receive 100% of your deposit. The platform fee is added on top and paid by the customer at booking."
+          tooltip="We take nothing out of your deposit, though Stripe's card processing fee (about 3%) does come out. The platform fee is added on top and paid by the customer at booking."
         />
       </div>
 

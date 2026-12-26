@@ -1,4 +1,8 @@
-# Google OAuth Verification — KeeprSteady
+# Google OAuth Verification
+
+> **For Randy's Wrench** use a new Google Cloud project (see `REBRAND_RANDYSWRENCH.md` §5) and the
+> justifications and video script below. The setup and status right below are the KeeprSteady
+> history, kept for what its reviews taught us.
 
 Working doc for clearing the **🔴 launch blocker**: the Google OAuth consent screen
 must be verified for the sensitive Calendar scopes so real operators (not just
@@ -49,7 +53,7 @@ app" warning.
 ## Scope justifications (paste one per scope)
 
 **`https://www.googleapis.com/auth/calendar.freebusy`**
-> KeeprSteady is an AI assistant that books appointments for home-service businesses
+> Randy's Wrench is an AI assistant that books appointments for home-service businesses
 > (plumbers, HVAC, electricians, roofers). When a homeowner texts the business, our
 > assistant must offer real open time slots. We use `calendar.freebusy` to call the
 > Calendar `freebusy.query` API and read only the operator's busy/free times so we
@@ -58,27 +62,27 @@ app" warning.
 > lets us know which times to offer without seeing the operator's existing commitments.
 
 **`https://www.googleapis.com/auth/calendar.events`**
-> When the homeowner confirms a time over SMS, KeeprSteady creates that appointment as
+> When the homeowner confirms a time over SMS, Randy's Wrench creates that appointment as
 > an event on the operator's primary Google Calendar (with the job summary and, if
 > provided, the caller's email as an attendee) so the booking appears on the operator's
 > schedule and triggers their normal calendar reminders. We use `calendar.events`
-> solely to create and manage the appointments booked through KeeprSteady. A narrower
+> solely to create and manage the appointments booked through Randy's Wrench. A narrower
 > scope is not sufficient because we must write a new event to the operator's calendar.
 
 **Overall "how does your app use Google user data" (if asked)**
-> Operators connect their Google Calendar during onboarding. KeeprSteady reads their
-> free/busy availability to propose open appointment times to callers via SMS, and
-> writes the confirmed appointment back to their calendar. Google Calendar data is used
+> Operators connect their Google Calendar during onboarding. Randy's Wrench reads their
+> free/busy availability to propose open appointment times to callers via SMS (our AI provider, OpenAI, receives only merged
+> unavailable time ranges, never event details), and writes the confirmed appointment back to their calendar. Google Calendar data is used
 > only to provide this scheduling feature, is never sold or used for advertising, and is
 > handled per the Google API Services User Data Policy including the Limited Use
-> requirements (stated at https://keeprsteady.com/privacy).
+> requirements (stated at https://randyswrench.com/privacy).
 
 ---
 
 ## Demo video script
 
 **Reviewer requirements:** English narration or captions; show the live
-`keeprsteady.com` app; clearly show the OAuth consent screen with the **same Client
+`randyswrench.com` app; clearly show the OAuth consent screen with the **same Client
 ID/project** under review; demonstrate **each** requested scope being used. ~1.5–2.5
 min, screen-recorded, uploaded to **YouTube (Unlisted)**.
 
@@ -95,28 +99,28 @@ min, screen-recorded, uploaded to **YouTube (Unlisted)**.
 
 | Time | Show on screen | Say (narration / caption) |
 |---|---|---|
-| 0:00 | `keeprsteady.com` homepage (URL bar visible) | "This is KeeprSteady, an AI assistant that helps home-service businesses — plumbers, HVAC, electricians, roofers — book the calls they miss and add the appointment to their Google Calendar." |
+| 0:00 | `randyswrench.com` homepage (URL bar visible) | "This is Randy's Wrench, an AI assistant that helps home-service businesses — plumbers, HVAC, electricians, roofers — book the calls they miss and add the appointment to their Google Calendar." |
 | 0:15 | Sign in → onboarding → the **"Connect Google Calendar"** step; click Connect | "During onboarding, the business owner connects their Google Calendar." |
-| 0:25 | The **Google OAuth consent screen** — pause 3-4s so the **app name (KeeprSteady), the two scopes, and the project/client** are clearly readable | "KeeprSteady requests two permissions: view free/busy availability, and create and manage calendar events." Then click **Allow**. |
-| 0:45 | Settings → Integrations → click **"Run test booking"**; it shows the chosen open slot | "Using the free/busy scope, KeeprSteady reads only the operator's busy and free times — never event details — and finds a genuinely open slot." |
-| 1:05 | The success message shows the appointment was created (with a link) | "Using the calendar events scope, KeeprSteady creates the appointment on the operator's calendar." |
-| 1:20 | Open **Google Calendar** for that operator account → show the newly created event at the booked time (open it to show details) | "Here is the event KeeprSteady just created — this is why we need write access: to place confirmed bookings on the operator's schedule." |
-| 1:35 | Briefly show `keeprsteady.com/privacy` scrolled to the **"Google User Data — Limited Use"** section | "Our use of Google data follows Google's Limited Use requirements, described in our privacy policy — used only for scheduling, never sold or used for advertising." |
+| 0:25 | The **Google OAuth consent screen** — pause 3-4s so the **app name (Randy's Wrench), the two scopes, and the project/client** are clearly readable | "Randy's Wrench requests two permissions: view free/busy availability, and create and manage calendar events." Then click **Allow**. |
+| 0:45 | Settings → Integrations → click **"Run test booking"**; it shows the chosen open slot | "Using the free/busy scope, Randy's Wrench reads only the operator's busy and free times — never event details — and finds a genuinely open slot." |
+| 1:05 | The success message shows the appointment was created (with a link) | "Using the calendar events scope, Randy's Wrench creates the appointment on the operator's calendar." |
+| 1:20 | Open **Google Calendar** for that operator account → show the newly created event at the booked time (open it to show details) | "Here is the event Randy's Wrench just created — this is why we need write access: to place confirmed bookings on the operator's schedule." |
+| 1:35 | Briefly show `randyswrench.com/privacy` scrolled to the **"Google User Data — Limited Use"** section | "Our use of Google data follows Google's Limited Use requirements, described in our privacy policy — used only for scheduling, never sold or used for advertising." |
 
 **Recording tips**
-- Keep the **browser URL bar visible** throughout (proves it's the real `keeprsteady.com`).
+- Keep the **browser URL bar visible** throughout (proves it's the real `randyswrench.com`).
 - On the consent screen, don't rush — reviewers need a clear frame showing the app name + **both scopes** (freebusy + events).
 - Use a real Google account you control (a test user is fine) so the consent + event creation are genuine.
 - Prefer live narration; if using captions, hold them on screen long enough to read.
 
 **Suggested Unlisted YouTube listing**
-- Title: `KeeprSteady — Google Calendar OAuth scope demo`
-- Description: "Demonstration of KeeprSteady (keeprsteady.com) using calendar.freebusy (read availability) and calendar.events (create the confirmed appointment). Shows the consent screen, a free/busy availability check, a booking, and the created event. Google Calendar data is used only for scheduling, never sold or used for ads."
+- Title: `Randy's Wrench — Google Calendar OAuth scope demo`
+- Description: "Demonstration of Randy's Wrench (randyswrench.com) using calendar.freebusy (read availability) and calendar.events (create the confirmed appointment). Shows the consent screen, a free/busy availability check, a booking, and the created event. Google Calendar data is used only for scheduling, never sold or used for ads."
 
 ## Submit
 **Google Auth Platform → Data Access / Verification Center → Submit for verification**
 → paste the justifications, add the YouTube link. Replies go to
-`malhotra.vikas@gmail.com`; sensitive-scope review ≈ a few days to ~2 weeks.
+the consent screen's contact address; sensitive-scope review ≈ a few days to ~2 weeks.
 
 ## Scope narrowing — DONE (2026-07-07)
 Switched `calendar.readonly` → `calendar.freebusy` in `google-oauth.service.ts`

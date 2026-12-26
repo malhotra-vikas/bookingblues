@@ -8,6 +8,7 @@ import { BOOKING_MODEL, OpenAIService } from '../../common/openai/openai.service
 import { SupabaseService } from '../../common/supabase/supabase.service';
 import { TwilioService } from '../../common/twilio/twilio.service';
 import { CalendarService } from '../calendar/calendar.service';
+import { claimConversation } from '../conversations/claim-conversation';
 import { ConversationsService } from '../conversations/conversations.service';
 import {
   AI_UNAVAILABLE_MARKER,
@@ -66,6 +67,13 @@ type OperatorRow = Tables<'operators'>;
 
 const MAX_CALLER_TURNS = 20;
 const MAX_TOOL_ITERATIONS = 5;
+const MAX_CATCH_UPS = 3;
+
+interface AdvanceArgs {
+  readonly operator: OperatorRow;
+  readonly conversation: ConversationRow;
+  readonly callerPhoneE164: string;
+}
 
 /**
  * Subscription states in which the AI booking loop runs normally. Anything else
@@ -94,11 +102,26 @@ export class AdvanceService {
     this.logger.setContext(AdvanceService.name);
   }
 
-  async advance(args: {
-    operator: OperatorRow;
-    conversation: ConversationRow;
-    callerPhoneE164: string;
-  }): Promise<void> {
+  /**
+   * Answer the caller. A text that arrives while the assistant is thinking is
+   * skipped by its own advance (the lock is held, and by then the newest message is
+   * our reply), so check for one afterwards and answer that too.
+   */
+  async advance(args: AdvanceArgs): Promise<void> {
+    let answered = await this.advanceOnce(args, null);
+    for (let i = 0; answered && i < MAX_CATCH_UPS; i += 1) {
+      const newest = await this.newestCallerMessageAt(args.conversation.id);
+      if (!newest || newest <= answered) return;
+      this.logger.info({ conversationId: args.conversation.id }, 'answering a text that came in mid-reply');
+      answered = await this.advanceOnce(args, answered);
+    }
+  }
+
+  /**
+   * One pass. Returns when the newest caller text it answered was sent, or null when
+   * it did not answer or the conversation is over.
+   */
+  private async advanceOnce(args: AdvanceArgs, answeredUpTo: string | null): Promise<string | null> {
     const { operator, callerPhoneE164 } = args;
     let conversation = args.conversation;
 
@@ -107,7 +130,7 @@ export class AdvanceService {
         { operatorId: operator.id, conversationId: conversation.id },
         'advance called for operator with no Twilio number; skipping',
       );
-      return;
+      return null;
     }
 
     // §12 + Slice 7.5 — human-owns-it gating. We DON'T trust
@@ -124,7 +147,7 @@ export class AdvanceService {
         { conversationId: conversation.id, operatorId: operator.id, escalationId: openEsc.id },
         'advance skipped: open escalation owns this conversation',
       );
-      return;
+      return null;
     }
     if (conversation.status === 'escalated') {
       // Drifted state — heal it so the rest of the loop (and the dashboard)
@@ -146,27 +169,34 @@ export class AdvanceService {
     // and rolling deploys mean two Twilio webhooks for the same conversation
     // can hit different replicas — each schedules its own timer, both fire,
     // two OpenAI calls, two SMS replies. This atomic claim ensures only one
-    // wins. The TTL (30s) covers a normal advance (~5s); a crashed holder
+    // wins. The TTL (2 min) covers a slow advance (normally ~5s); a crashed holder
     // auto-unlocks after expiry. The second replica reads all caller turns
     // from history anyway, so dropping its advance loses nothing.
-    const ADVANCE_LOCK_TTL_MS = 30_000;
+    const ADVANCE_LOCK_TTL_MS = 120_000;
     const lockUntilIso = new Date(Date.now() + ADVANCE_LOCK_TTL_MS).toISOString();
     const nowIso = new Date().toISOString();
-    const { data: claimed } = await this.supabase
-      .db()
-      .from('conversations')
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      .update({ advance_locked_until: lockUntilIso } as any)
-      .eq('id', conversation.id)
-      .or(`advance_locked_until.is.null,advance_locked_until.lt.${nowIso}`)
-      .select('id')
-      .maybeSingle();
+    let claimed = true;
+    try {
+      claimed = await claimConversation(
+        this.supabase.db(),
+        conversation.id,
+        'advance_locked_until',
+        nowIso,
+        { advance_locked_until: lockUntilIso },
+      );
+    } catch (err) {
+      // Two replies are better than none: answer without the lock.
+      this.logger.error(
+        { conversationId: conversation.id, err: (err as Error).message },
+        'advance lock could not be taken; answering anyway',
+      );
+    }
     if (!claimed) {
       this.logger.info(
         { conversationId: conversation.id },
         'advance skipped: lock held by another worker',
       );
-      return;
+      return null;
     }
 
     try {
@@ -190,13 +220,14 @@ export class AdvanceService {
       .limit(1)
       .maybeSingle();
     if (latestErr) throw latestErr;
-    if (latest && latest.role !== 'caller') {
+    if (!answeredUpTo && latest && latest.role !== 'caller') {
       this.logger.info(
         { conversationId: conversation.id, latestRole: latest.role },
         'advance skipped: latest message is not a caller turn',
       );
-      return;
+      return null;
     }
+    const answering = await this.newestCallerMessageAt(conversation.id);
 
     // Degraded mode (CLAUDE.md §9.5 Flow A). When the operator's subscription is
     // not in good standing (past_due / canceled / incomplete / none), we do NOT
@@ -225,7 +256,7 @@ export class AdvanceService {
         },
         'advance degraded: operator not in good standing — skipped AI booking loop',
       );
-      return;
+      return null;
     }
 
     // Plan usage (#usage-metering): count this person against the monthly
@@ -250,7 +281,7 @@ export class AdvanceService {
         },
         'advance skipped: plan usage limit reached for a new caller',
       );
-      return;
+      return null;
     }
 
     // Caller-turn cap (CLAUDE.md §9.3) — count caller messages in the CURRENT
@@ -275,7 +306,7 @@ export class AdvanceService {
       if (result.outboundMessage) {
         await this.sendBotSms(operator.twilio_number_e164, callerPhoneE164, conversation.id, result.outboundMessage);
       }
-      return;
+      return null;
     }
 
     const ctx = this.toolCtx(operator, conversation, callerPhoneE164);
@@ -295,6 +326,7 @@ export class AdvanceService {
       category,
       conversation.id,
       callerPhoneE164,
+      answeredUpTo,
     );
 
     let assistantText: string | null = null;
@@ -361,13 +393,13 @@ export class AdvanceService {
           terminal.outboundMessage,
         );
       }
-      return;
+      return null;
     }
 
     // The operator may have stepped in while the model was thinking. Say nothing.
     if (await this.escalations.findOpenForConversation(conversation.id)) {
       this.logger.info({ conversationId: conversation.id }, 'reply dropped: the operator took over');
-      return;
+      return null;
     }
 
     // Non-terminal stop (reserve→pay): send the single payment-link SMS and
@@ -386,7 +418,7 @@ export class AdvanceService {
         .from('conversations')
         .update({ status: 'awaiting_caller' })
         .eq('id', conversation.id);
-      return;
+      return answering;
     }
 
     if (assistantText && assistantText.trim().length > 0) {
@@ -410,19 +442,20 @@ export class AdvanceService {
         .update({ status: 'awaiting_caller' })
         .eq('id', conversation.id);
     }
+    return answering;
     } catch (err) {
       // The AI advance failed (e.g. OpenAI outage / quota / timeout). Never leave
       // the caller in silence: send one fallback SMS and email the operator
       // and the admins to follow up. Then swallow — we've handled it.
       await this.handleAdvanceFailure(operator, conversation, callerPhoneE164, err);
+      return null;
     } finally {
       // Release the cross-replica lock. Best-effort — if this fails the
-      // TTL (30s) will release it eventually.
+      // TTL will release it eventually.
       await this.supabase
         .db()
         .from('conversations')
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        .update({ advance_locked_until: null } as any)
+        .update({ advance_locked_until: null })
         .eq('id', conversation.id);
     }
   }
@@ -493,6 +526,20 @@ export class AdvanceService {
     return Boolean(data);
   }
 
+  private async newestCallerMessageAt(conversationId: string): Promise<string | null> {
+    const { data, error } = await this.supabase
+      .db()
+      .from('messages')
+      .select('created_at')
+      .eq('conversation_id', conversationId)
+      .eq('role', 'caller')
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error) throw error;
+    return data?.created_at ?? null;
+  }
+
   // ── helpers ──────────────────────────────────────────────────────────────
 
   private toolCtx(
@@ -522,6 +569,7 @@ export class AdvanceService {
     category: Tables<'categories'> | null,
     conversationId: string,
     callerPhoneE164: string,
+    answeredUpTo: string | null,
   ): Promise<OpenAI.Chat.Completions.ChatCompletionMessageParam[]> {
     // Caller history lets the bot recognise a returning caller who already has
     // a job on file and escalate (instead of double-booking) when they want to
@@ -574,7 +622,11 @@ export class AdvanceService {
       .order('created_at', { ascending: true });
     if (error) throw error;
 
-    const turns: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = (history ?? []).map(
+    // Texts that came in while we were replying go last: they are what needs an answer.
+    const missed = (m: { role: string; created_at: string }): boolean =>
+      answeredUpTo !== null && m.role === 'caller' && m.created_at > answeredUpTo;
+    const ordered = [...history.filter((m) => !missed(m)), ...history.filter(missed)];
+    const turns: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = ordered.map(
       (m) => {
         if (m.role === 'caller') {
           return { role: 'user' as const, content: wrapCallerMessage(m.body) };

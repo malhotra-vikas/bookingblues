@@ -2,7 +2,7 @@ import { AppError, NotFoundError } from '../../common/errors/app-error';
 import type { HandoffEmailContent } from '../handoffs/handoff-emails';
 
 /** Which booking step failed (see escalateFailedBooking in tool-handlers.ts). */
-export type BookingFailureStage = 'book' | 'reserve' | 'fee_checkout' | 'reschedule';
+export type BookingFailureStage = 'availability' | 'book' | 'reserve' | 'fee_checkout' | 'reschedule';
 
 export type BookingFailureKind =
   | 'calendar_permissions'
@@ -63,7 +63,7 @@ const FIX_FOR_OPERATOR: Record<BookingFailureKind, string | null> = {
 };
 
 /** What the leftover appointment record means, so nobody misreads the caller's history. */
-const RECORD_NOTE: Record<BookingFailureStage, string> = {
+const RECORD_NOTE: Record<Exclude<BookingFailureStage, 'availability'>, string> = {
   book: 'The appointments list may show this time as cancelled: that is this failed attempt, not the caller cancelling.',
   reserve: 'No appointment was saved.',
   fee_checkout:
@@ -98,6 +98,35 @@ function wantedLine(stage: BookingFailureStage, requestedTime: string): string {
     : `The caller picked ${requestedTime}, but the appointment could not be booked.`;
 }
 
+/** We couldn't read the operator's calendar, so the caller was never offered a time. */
+function availabilityFailureContent(
+  kind: BookingFailureKind,
+  businessName: string,
+  technical: string,
+): HandoffEmailContent {
+  const disconnected = kind === 'calendar_disconnected';
+  const wanted = 'The caller wants an appointment, but we couldn’t check the calendar for open times.';
+  return {
+    operator: {
+      why:
+        `${wanted} ` +
+        (disconnected
+          ? 'Google Calendar isn’t connected to your account.'
+          : 'Google didn’t answer. This is usually temporary.'),
+      steps: [
+        'Agree on a time with the caller and add it to your calendar yourself.',
+        ...(disconnected && OPERATOR_FIX[kind] ? [OPERATOR_FIX[kind]] : []),
+      ],
+    },
+    admin: {
+      why: `${wanted} ${disconnected ? `${businessName}'s Google Calendar isn't connected.` : 'Reading free/busy times from Google failed.'}`,
+      steps: disconnected && FIX_FOR_OPERATOR[kind] ? [FIX_FOR_OPERATOR[kind]] : [],
+      technical,
+    },
+    sms: "They want an appointment, but we couldn't check your calendar.",
+  };
+}
+
 /**
  * Email copy for the operator and the admins (HandoffNotifierService adds the
  * caller's number, the "reply to the caller" step and the links).
@@ -109,6 +138,9 @@ export function bookingFailureEmailContent(args: {
   requestedTime: string;
 }): HandoffEmailContent {
   const kind = classifyBookingFailure(args.stage, args.err);
+  if (args.stage === 'availability') {
+    return availabilityFailureContent(kind, args.businessName, technicalNote(args.stage, args.err));
+  }
   const wanted = wantedLine(args.stage, args.requestedTime);
   const record = RECORD_NOTE[args.stage];
   const verb = args.stage === 'reschedule' ? 'move it to' : 'add';

@@ -302,6 +302,31 @@ export function holdExpiredSms(businessName: string, friendlyTime: string): stri
   );
 }
 
+/** The deposit went through, but the appointment isn't on the calendar yet. */
+export function paidButNotBookedSms(args: {
+  businessName: string;
+  friendlyTime: string;
+  slotTaken: boolean;
+}): string {
+  return args.slotTaken
+    ? `We got your deposit, but the ${args.friendlyTime} slot had already been released and taken. ` +
+        `${args.businessName} will contact you to agree on another time or refund you.`
+    : `We got your deposit for ${args.friendlyTime}. ${args.businessName} will contact you shortly to confirm your appointment.`;
+}
+
+/** The operator cancelled the appointment from their dashboard. */
+export function appointmentCancelledSms(args: {
+  businessName: string;
+  friendlyTime: string;
+  refunded: boolean;
+}): string {
+  return (
+    `Your appointment with ${args.businessName} on ${args.friendlyTime} has been cancelled.` +
+    (args.refunded ? ' Your deposit is being refunded, which can take 5 to 10 business days.' : '') +
+    ' Reply here if you would like another time.'
+  );
+}
+
 /** Out-of-scope handoff — the caller's address is outside the service area. */
 export function outOfScopeAreaSms(businessName: string, areaText: string): string {
   return `Thanks for reaching out! ${businessName} services ${areaText}. Your address is outside that area — best of luck finding a local pro.`;

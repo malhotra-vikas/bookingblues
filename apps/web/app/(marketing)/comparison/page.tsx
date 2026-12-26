@@ -9,7 +9,7 @@ import { getPlanPrices, getPromo, usd } from '../../../lib/plans';
 export const metadata: Metadata = {
   title: { absolute: "Randy's Wrench vs. Answering Services & AI Receptionists" },
   description:
-    "How Randy's Wrench compares to Numa, Goodcall, Jobber AI Receptionist, and Smith.ai. The only one that qualifies the lead, books the job, and collects the deposit.",
+    "How Randy's Wrench compares to Numa, Goodcall, Jobber AI Receptionist, and Smith.ai. It qualifies the lead, books the job, and collects the deposit.",
   alternates: { canonical: '/comparison' },
 };
 
@@ -110,7 +110,7 @@ export default async function ComparisonPage(): Promise<JSX.Element> {
 
       <header className="text-center max-w-2xl mx-auto">
         <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-ink dark:text-slate-100">
-          The only one that collects the deposit before they hang up.
+          Booked, with the deposit already down.
         </h1>
         <p className="mt-3 text-muted">
           Answering services take a message. AI receptionists book a slot. Randy&apos;s Wrench qualifies the

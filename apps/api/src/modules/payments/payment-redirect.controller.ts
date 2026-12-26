@@ -37,7 +37,7 @@ export class PaymentRedirectController {
     const { data: appt, error } = await this.supabase
       .db()
       .from('appointments')
-      .select('id, operator_id, fee_status, fee_checkout_session_id')
+      .select('id, operator_id, status, fee_status, fee_checkout_session_id')
       .eq('id', appointmentId)
       .maybeSingle();
     if (error || !appt) {
@@ -46,6 +46,10 @@ export class PaymentRedirectController {
     }
     if (appt.fee_status === 'paid') {
       return result('paid');
+    }
+    // The hold lapsed: the time may belong to someone else by now.
+    if (appt.status === 'cancelled') {
+      return result('expired');
     }
     if (!appt.fee_checkout_session_id) {
       return result('unavailable');

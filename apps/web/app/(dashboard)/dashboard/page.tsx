@@ -1,5 +1,6 @@
 import Link from 'next/link';
 
+import { AppointmentActions } from '../../../components/dashboard/AppointmentActions';
 import { AutoRefresh } from '../../../components/dashboard/AutoRefresh';
 import { PeriodSelector } from '../../../components/dashboard/PeriodSelector';
 import { ResolveConversationButton } from '../../../components/dashboard/ResolveConversationButton';
@@ -360,6 +361,7 @@ function AppointmentsTable({
                 <th className="px-3 py-2 text-left">Job</th>
                 <th className="px-3 py-2 text-left">Status</th>
                 <th className="px-3 py-2 text-left">Fee</th>
+                <th className="px-3 py-2 text-left"></th>
               </tr>
             </thead>
             <tbody className="dark:text-slate-200">
@@ -416,6 +418,16 @@ function AppointmentsTable({
                     ) : (
                       <FeeBadge status={a.fee_status} />
                     )}
+                  </td>
+                  <td className="px-3 py-2 whitespace-nowrap">
+                    <AppointmentActions
+                      appointmentId={a.id}
+                      callerName={a.caller_name}
+                      when={formatAppointmentTime(a.scheduled_for_start, timeZone)}
+                      status={a.status}
+                      upcoming={new Date(a.scheduled_for_start).getTime() > Date.now()}
+                      paidCents={a.fee_status === 'paid' ? a.fee_cents : null}
+                    />
                   </td>
                 </tr>
               ))}

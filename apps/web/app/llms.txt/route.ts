@@ -16,7 +16,7 @@ export function GET(): Response {
 
   const body = `# ${BRAND.name}
 
-> ${BRAND.name} is an AI answering service for US home-service companies (plumbers, HVAC, electricians, roofers, garage-door companies). When the business misses a call, ${BRAND.name} texts the caller back in under 10 seconds, asks the questions that business needs answered, books the appointment, and adds it to the business's Google Calendar.
+> ${BRAND.name} is an AI answering service for US home-service companies (plumbers, HVAC, electricians, roofers, garage-door companies). When the business misses a call, ${BRAND.name} texts the caller back within seconds, asks the questions that business needs answered, books the appointment, and adds it to the business's Google Calendar.
 
 ## What it does
 - Answers missed calls by SMS automatically, in seconds.
@@ -28,7 +28,7 @@ export function GET(): Response {
 ## Home services
 - Qualifies the job, captures the service address, and books the visit.
 - Detects emergencies and prioritizes or escalates them to the contractor.
-- Optionally collects a deposit via Stripe (the contractor keeps 100%; ${BRAND.name} adds a small platform fee charged to the customer).
+- Optionally collects a deposit via Stripe (the contractor's deposit is not reduced by ${BRAND.name}, only by Stripe's card processing fee; ${BRAND.name} adds a 15% platform fee charged to the customer).
 
 ## Who it's for
 Small and mid-size US businesses that lose customers to voicemail because they can't answer every call: home-service trades (${TRADES.map(pluralInSentence).join(', ')}).

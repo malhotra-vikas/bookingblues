@@ -1,9 +1,7 @@
-import { Controller, ForbiddenException, HttpCode, Inject, Post, Req } from '@nestjs/common';
+import { Controller, HttpCode, Post, UseGuards } from '@nestjs/common';
 import { SkipThrottle } from '@nestjs/throttler';
-import type { Request } from 'express';
 
-import { ENV_TOKEN } from '../../config/config.module';
-import type { Env } from '../../config/env';
+import { CronGuard } from '../../common/auth/cron.guard';
 
 import { BookingsService } from './bookings.service';
 
@@ -16,22 +14,13 @@ import { BookingsService } from './bookings.service';
  */
 @Controller('internal/booking-holds')
 @SkipThrottle()
+@UseGuards(CronGuard)
 export class BookingHoldsController {
-  constructor(
-    private readonly bookings: BookingsService,
-    @Inject(ENV_TOKEN) private readonly env: Env,
-  ) {}
+  constructor(private readonly bookings: BookingsService) {}
 
   @Post('release')
   @HttpCode(200)
-  async release(@Req() req: Request): Promise<{ released: number }> {
-    const expected = this.env.CRON_SHARED_SECRET;
-    if (!expected) {
-      throw new ForbiddenException('CRON_SHARED_SECRET not configured');
-    }
-    if ((req.header('x-cron-secret') ?? '') !== expected) {
-      throw new ForbiddenException('bad cron secret');
-    }
+  async release(): Promise<{ released: number }> {
     return this.bookings.releaseExpiredHolds();
   }
 }

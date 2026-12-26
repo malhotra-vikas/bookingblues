@@ -6,12 +6,13 @@ import { useState } from 'react';
 
 import { TERMS } from '../lib/brand';
 import { publicEnv } from '../lib/env';
+import { safeNextPath } from '../lib/safe-next-path';
 import { getSupabaseBrowserClient } from '../lib/supabase/browser';
 
 export function AuthForm({ mode }: { mode: 'login' | 'signup' }): JSX.Element {
   const router = useRouter();
   const search = useSearchParams();
-  const next = search.get('next') ?? '/dashboard';
+  const next = safeNextPath(search.get('next'));
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -130,7 +131,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }): JSX.Element {
           <Field
             id="sales_ref"
             label="Sales rep email (optional)"
-            placeholder="e.g. U0B1AJTVA9J"
+            placeholder="rep@example.com"
             value={salesRef}
             onChange={setSalesRef}
             hint="Referred by one of our reps? Enter their email so they stay your point of contact."

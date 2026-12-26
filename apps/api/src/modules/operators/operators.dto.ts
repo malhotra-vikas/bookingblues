@@ -16,7 +16,10 @@ const DayKey = z.enum(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']);
 // pipe stops at the length check. Real schedules use 1-3 intervals per day.
 export const MAX_INTERVALS_PER_DAY = 12;
 const DayIntervals = z.array(z.unknown()).max(MAX_INTERVALS_PER_DAY).pipe(z.array(Interval));
-export const BusinessHoursSchema = z.record(DayKey, DayIntervals);
+// All days closed would be stored as `{}`, which the booking code reads as "any time".
+export const BusinessHoursSchema = z
+  .record(DayKey, DayIntervals)
+  .refine((h) => Object.values(h).some((day) => day.length > 0), 'Pick at least one day.');
 export type BusinessHours = z.infer<typeof BusinessHoursSchema>;
 
 function isIanaTimezone(tz: string): boolean {

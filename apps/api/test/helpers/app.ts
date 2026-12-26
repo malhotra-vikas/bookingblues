@@ -12,6 +12,7 @@ import { WebhooksModule as IdempotencyWebhooksModule } from '../../src/common/we
 import { ConfigModule } from '../../src/config/config.module';
 import { BillingModule } from '../../src/modules/billing/billing.module';
 import { CalendarModule } from '../../src/modules/calendar/calendar.module';
+import { DashboardModule } from '../../src/modules/dashboard/dashboard.module';
 import { MeModule } from '../../src/modules/me/me.module';
 import { OperatorsModule } from '../../src/modules/operators/operators.module';
 import { PaymentsModule } from '../../src/modules/payments/payments.module';
@@ -36,6 +37,7 @@ export async function buildTestApp(): Promise<INestApplication> {
       CalendarModule,
       PaymentsModule,
       WebhooksModule,
+      DashboardModule,
     ],
     providers: [
       {

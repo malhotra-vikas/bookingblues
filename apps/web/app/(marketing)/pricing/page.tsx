@@ -20,7 +20,7 @@ export default async function PricingPage(): Promise<JSX.Element> {
       <FoundingPromoBanner promo={promo} className="mb-8 max-w-2xl mx-auto" />
       <header className="text-center max-w-2xl mx-auto">
         <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-ink dark:text-slate-100">
-          Never lose another job to a missed call.
+          Stop losing jobs to missed calls.
         </h1>
         <p className="mt-3 text-muted">
           Not an answering service. When you can&rsquo;t pick up, Randy&apos;s Wrench texts the caller back
@@ -41,8 +41,8 @@ export default async function PricingPage(): Promise<JSX.Element> {
           One recovered job pays for the month
         </p>
         <p className="text-[15px] text-ink dark:text-slate-100 leading-relaxed">
-          The average missed call in the trades is a <strong>$300–$1,500 job</strong>. Miss three a
-          week and you&rsquo;re handing competitors five figures a year. Randy&apos;s Wrench turns those
+          Say your typical job is worth <strong>$300 or more</strong>. One booking you would have
+          missed covers the month. Randy&apos;s Wrench turns those
           missed calls into booked appointments with a deposit already down — so the job actually
           shows up.
         </p>
@@ -168,7 +168,7 @@ const INLINE_FAQ: ReadonlyArray<{ q: string; a: string }> = [
   },
   {
     q: 'What happens after my free trial?',
-    a: 'Your card is charged on day 8 at your plan rate — or right away if you end the trial early from your dashboard. You will get an email reminder on day 6. Cancel before day 8 and you will not be charged.',
+    a: 'Your card is charged on day 8 at your plan rate — or right away if you end the trial early from your dashboard. You will get an email reminder a few days before. Cancel before day 8 and you will not be charged.',
   },
   {
     q: 'Is the free trial limited?',
@@ -180,6 +180,6 @@ const INLINE_FAQ: ReadonlyArray<{ q: string; a: string }> = [
   },
   {
     q: 'Is deposit collection required?',
-    a: "No. It's off by default, and you can turn it on anytime in settings. You set the deposit amount and receive 100% of it. Randy's Wrench adds a 15% platform fee on top, charged to the customer in the same Stripe transaction. We never touch your funds.",
+    a: "No. It's off by default, and you can turn it on anytime in settings. You set the deposit amount and we take nothing out of it. Stripe's card processing fee (about 3%) does come out. Randy's Wrench adds a 15% platform fee on top, charged to the customer in the same Stripe transaction. We never touch your funds.",
   },
 ];

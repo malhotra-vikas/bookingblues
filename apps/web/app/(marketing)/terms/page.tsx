@@ -50,7 +50,7 @@ export default async function TermsPage(): Promise<JSX.Element> {
           <li>Google Calendar integration for appointment scheduling</li>
           <li>Optional non-refundable booking deposit collection via Stripe</li>
           <li>Text and email alerts for emergencies and when the AI hands an End User to the Subscriber</li>
-          <li>Metadata summary emails after each interaction</li>
+          <li>Booking summary emails and a daily summary email</li>
         </ul>
       </Section>
 
@@ -60,7 +60,8 @@ export default async function TermsPage(): Promise<JSX.Element> {
         <ul>
           <li>
             <strong>Solo — {usd(prices.solo.monthlyUsd)}/month:</strong> Up to 80 AI conversations/mo. Optional deposit
-            collection (off by default). Subscriber sets the deposit amount and receives 100% of it; {BRAND.name}{' '}
+            collection (off by default). Subscriber sets the deposit amount and receives it less Stripe&apos;s
+            card processing fees; {BRAND.name}{' '}
             adds a 15% platform fee on top, charged to the End User via Stripe Connect application
             fee. No overages (see Section 3e).
           </li>
@@ -176,19 +177,19 @@ export default async function TermsPage(): Promise<JSX.Element> {
         </p>
         <p>
           Subscribers are responsible for any deposit refunds owed to End Users for appointments
-          that cannot be honored after account cancellation. {BRAND.name}&apos;s platform fee
-          portion of a processed transaction is non-refundable once booking is confirmed.
+          that cannot be honored after account cancellation. When a deposit is refunded
+          from the {BRAND.name} dashboard, {BRAND.name} returns its platform fee as well.
         </p>
         <h3>4b. End User Deposit Refunds</h3>
         <p>
           If an End User is entitled to a deposit refund (for example, because the Subscriber
           cancelled the appointment), the refund is the sole responsibility of the Subscriber.
           Because the Subscriber is the merchant of record for the deposit portion, refunds must
-          be initiated by the Subscriber through their connected Stripe account or directly with
-          the End User. {BRAND.name} has no obligation to issue, fund, or facilitate deposit
-          refunds on behalf of Subscribers. {BRAND.name}&apos;s platform fee is non-refundable in
-          all circumstances, as it represents compensation for the AI booking service already
-          rendered.
+          be initiated by the Subscriber, from the {BRAND.name} dashboard, through their connected
+          Stripe account, or directly with the End User. {BRAND.name} has no obligation to issue, fund, or facilitate deposit
+          refunds on behalf of Subscribers. {BRAND.name} returns its platform fee when the
+          refund is made from the {BRAND.name} dashboard. It does not return the fee on refunds
+          made any other way. Stripe does not return its processing fees on refunds.
         </p>
         <p>
           Subscribers should maintain a clear refund policy for their customers and communicate

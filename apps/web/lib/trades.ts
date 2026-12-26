@@ -38,9 +38,9 @@ export const TRADES: readonly Trade[] = [
     slug: 'plumbers',
     plural: 'Plumbers',
     business: 'plumbing company',
-    metaTitle: 'AI Answering Service for Plumbers — Never Miss a Call',
+    metaTitle: 'AI Answering Service for Plumbers — Book the Calls You Miss',
     metaDescription:
-      "Randy's Wrench texts back plumbing customers the second you miss a call, books the job, and adds it to your calendar. Burst pipes, water heaters, drains — booked while you’re under a sink. Free 7-day trial.",
+      "Randy's Wrench texts back plumbing customers when you miss a call, books the job, and adds it to your calendar. Burst pipes, water heaters, drains — booked while you’re under a sink. Free 7-day trial.",
     h1: 'The AI dispatcher that books plumbing jobs while you’re on the tools',
     intro: [
       'When you’re elbow-deep under a sink, you can’t answer the phone — and a homeowner with a burst pipe calls the next plumber on Google in under a minute. That missed call is a missed job, often an emergency job worth hundreds.',
@@ -63,13 +63,13 @@ export const TRADES: readonly Trade[] = [
     benefits: [
       'Captures emergency calls after hours and on jobs — when plumbing emergencies actually happen',
       'Asks plumbing-specific questions (leak location, water shut off, fixture type) before booking',
-      'Collects a deposit on the booking so no-shows cost you nothing',
+      'Collects a deposit on the booking so a no-show costs you less',
       'Every confirmed job lands on your Google Calendar with the address and job details',
     ],
     faq: [
       {
         q: 'Can it handle after-hours plumbing emergencies?',
-        a: "Yes. Most plumbing emergencies — burst pipes, no hot water, sewage backups — happen nights and weekends. Randy's Wrench responds instantly, flags the emergency to you, and books the soonest available slot (or a life-safety situation is handed straight to you).",
+        a: "Yes. Most plumbing emergencies — burst pipes, no hot water, sewage backups — happen nights and weekends. Randy's Wrench texts back within seconds, flags the emergency to you, and books the soonest available slot (or a life-safety situation is handed straight to you).",
       },
       {
         q: 'Will it know the difference between a leaky faucet and a flooded basement?',
@@ -85,10 +85,10 @@ export const TRADES: readonly Trade[] = [
     metaTitle: 'AI Answering Service for HVAC Contractors — Book More Calls',
     metaDescription:
       "Randy's Wrench answers missed HVAC calls by text in seconds — no heat, no AC, system installs — books the job and adds it to your calendar. Capture peak-season demand you’re too busy to answer. Free 7-day trial.",
-    h1: 'Book every no-heat and no-AC call — even at peak season',
+    h1: 'Book the no-heat and no-AC calls you can’t pick up',
     intro: [
       'On the first 95° day of summer or the first hard freeze, your phone rings off the hook and your techs are slammed. The calls you can’t pick up go straight to the competitor who answered — right when demand (and ticket size) is highest.',
-      `${BRAND.name} catches those calls. It texts the homeowner back instantly, asks whether it’s heating or cooling, how old the system is, and books the diagnostic — so peak-season demand turns into booked revenue instead of voicemail.`,
+      `${BRAND.name} catches those calls. It texts the homeowner back within seconds, asks whether it’s heating or cooling, how old the system is, and books the diagnostic — so peak-season demand turns into booked revenue instead of voicemail.`,
     ],
     jobTypes: [
       'No-heat & no-cool service calls',
@@ -113,7 +113,7 @@ export const TRADES: readonly Trade[] = [
     faq: [
       {
         q: 'Can it keep up when every call comes in on the same hot day?',
-        a: "That’s exactly when it earns its keep. Randy's Wrench answers every missed call in parallel by text, so a heat-wave rush that would overflow your office instead becomes a full schedule.",
+        a: "That’s exactly when it earns its keep. Randy's Wrench can text with many callers at once, so a rush that would overflow your office can turn into a full schedule.",
       },
       {
         q: 'Does it understand HVAC-specific questions?',
@@ -125,7 +125,7 @@ export const TRADES: readonly Trade[] = [
     slug: 'electricians',
     plural: 'Electricians',
     business: 'electrical company',
-    metaTitle: 'AI Answering Service for Electricians — Never Miss a Job',
+    metaTitle: 'AI Answering Service for Electricians — Book the Jobs You Miss',
     metaDescription:
       "Randy's Wrench texts back electrical customers the moment you miss a call, screens for safety issues, and books the job to your calendar. Panels, outages, EV chargers — captured while you’re on a ladder. Free 7-day trial.",
     h1: 'Book electrical jobs without stopping to answer the phone',
@@ -148,7 +148,7 @@ export const TRADES: readonly Trade[] = [
       'Storm or water damage to electrical',
     ],
     benefits: [
-      'Screens every call for electrical safety hazards before scheduling',
+      'Asks about electrical safety hazards before scheduling',
       'Hands true dangers (sparks, burning smell, exposed wire) to you immediately',
       'Books routine work — panels, outlets, EV chargers — straight to your calendar',
       'Deposits on booking cut no-shows on quotes and installs',
@@ -156,7 +156,7 @@ export const TRADES: readonly Trade[] = [
     faq: [
       {
         q: 'What happens if a caller reports something dangerous?',
-        a: 'The AI is built to recognize electrical hazards — sparks, a burning smell, exposed or arcing wiring — give the caller a safety instruction, and escalate straight to a person. It never tries to “book away” a life-safety issue.',
+        a: 'The AI is built to recognize electrical hazards — sparks, a burning smell, exposed or arcing wiring — give the caller a safety instruction, and text and email you right away. For anything life-threatening it tells them to call 911.',
       },
       {
         q: 'Can it book EV charger and panel-upgrade quotes?',
@@ -170,11 +170,11 @@ export const TRADES: readonly Trade[] = [
     business: 'roofing company',
     metaTitle: 'AI Answering Service for Roofers — Capture Storm Calls',
     metaDescription:
-      "Randy's Wrench texts back roofing leads instantly — leaks, storm damage, replacements — books the inspection and adds it to your calendar. Never lose a post-storm call to a competitor again. Free 7-day trial.",
-    h1: 'Turn every storm call into a booked roof inspection',
+      "Randy's Wrench texts back roofing leads within seconds — leaks, storm damage, replacements — books the inspection and adds it to your calendar. Catch the post-storm calls you can’t pick up. Free 7-day trial.",
+    h1: 'Turn missed storm calls into booked roof inspections',
     intro: [
       'After a storm, the phones light up — and whoever books the inspection first usually wins the job. If your crew is on a roof and the office is swamped, those high-intent leads go to the competitor who answered.',
-      `${BRAND.name} answers every one. It texts the homeowner back in seconds, asks whether it’s a leak, storm damage, or a full replacement, and books the inspection — so a storm surge becomes a booked pipeline instead of missed calls.`,
+      `${BRAND.name} catches the ones you miss. It texts the homeowner back in seconds, asks whether it’s a leak, storm damage, or a full replacement, and books the inspection — so a storm surge becomes a booked pipeline instead of missed calls.`,
     ],
     jobTypes: [
       'Storm & hail damage inspections',
@@ -199,7 +199,7 @@ export const TRADES: readonly Trade[] = [
     faq: [
       {
         q: 'Can it handle a flood of calls after a hailstorm?',
-        a: 'Yes — that’s the point. Every missed call gets an instant text back and a booked inspection, so a storm that overwhelms your office becomes a full inspection schedule instead of lost leads.',
+        a: 'Yes — that’s the point. It can text with many callers at once and book inspections into your open times, so more of a storm’s calls end up on your schedule.',
       },
       {
         q: 'Does it work for insurance-claim inspections?',
@@ -214,11 +214,11 @@ export const TRADES: readonly Trade[] = [
     ctaHeading: 'Stop losing garage-door jobs to voicemail',
     metaTitle: 'AI Answering Service for Garage Door Companies',
     metaDescription:
-      "Randy's Wrench texts back garage-door customers instantly — broken springs, stuck doors, openers — books the repair and adds it to your calendar. Capture the same-day urgency you can’t answer on a job. Free 7-day trial.",
+      "Randy's Wrench texts back garage-door customers within seconds — broken springs, stuck doors, openers — books the repair and adds it to your calendar. Capture the same-day urgency you can’t answer on a job. Free 7-day trial.",
     h1: 'Book garage-door repairs while your techs are on calls',
     intro: [
       'A stuck garage door is a same-day problem — the customer can’t get their car out, or the house isn’t secure — so they call down the list until someone picks up. Miss that call and the job is gone in minutes.',
-      `${BRAND.name} answers instantly. It texts the customer back, asks what’s wrong (broken spring, stuck door, opener issue), and books the repair — capturing the same-day urgency your techs are too busy to answer.`,
+      `${BRAND.name} texts the customer back within seconds, asks what’s wrong (broken spring, stuck door, opener issue), and books the repair — capturing the same-day urgency your techs are too busy to answer.`,
     ],
     jobTypes: [
       'Broken spring replacement',

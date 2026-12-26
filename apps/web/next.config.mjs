@@ -23,6 +23,27 @@ const nextConfig = {
     NEXT_PUBLIC_DEMO_BOOKING_EMBED_URL: process.env.NEXT_PUBLIC_DEMO_BOOKING_EMBED_URL,
     NEXT_PUBLIC_CAREERS_BOOKING_URL: process.env.NEXT_PUBLIC_CAREERS_BOOKING_URL,
   },
+  // Browser security headers on every page. frame-ancestors stops another site from loading ours
+  // in a hidden frame and tricking a signed-in contractor into clicking (cancel, refund, end trial).
+  // No script-src: Next.js inlines scripts, so that needs per-request nonces.
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          {
+            key: 'Content-Security-Policy',
+            value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'",
+          },
+          { key: 'X-Frame-Options', value: 'DENY' },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+          { key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' },
+        ],
+      },
+    ];
+  },
   // Renamed marketing URLs. Keep old paths permanently redirecting so links
   // already shared (emails, flyers, QR codes) and search rankings carry over.
   async redirects() {

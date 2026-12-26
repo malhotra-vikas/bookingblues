@@ -84,7 +84,7 @@ export class CareersController {
     }
 
     this.logger.info(
-      { hasResume: Boolean(resume), resumeBytes: resume?.size ?? 0, resumeName: resume?.originalname },
+      { hasResume: Boolean(resume), resumeBytes: resume?.size ?? 0 },
       'careers application received',
     );
 

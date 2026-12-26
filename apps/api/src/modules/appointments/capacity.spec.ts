@@ -1,4 +1,4 @@
-import { fullyBookedIntervals, hasCapacity, maxConcurrency } from './capacity';
+import { fullyBookedIntervals, hasCapacity, maxConcurrency, subtractIntervals } from './capacity';
 
 const H = 3_600_000; // 1 hour in ms
 const base = Date.UTC(2026, 6, 13, 9, 0, 0); // Mon 9:00 UTC
@@ -63,5 +63,57 @@ describe('fullyBookedIntervals', () => {
       windowEnd: base + 8 * H,
     });
     expect(busy).toHaveLength(0);
+  });
+});
+
+describe("the operator's own calendar events", () => {
+  it('take the only truck', () => {
+    expect(hasCapacity({ candidate: at(0.5), existing: [], external: [at(0)], truckCount: 1 })).toBe(false);
+  });
+  it('leave the other truck free', () => {
+    expect(hasCapacity({ candidate: at(0), existing: [], external: [at(0)], truckCount: 2 })).toBe(true);
+    expect(hasCapacity({ candidate: at(0), existing: [at(0)], external: [at(0)], truckCount: 2 })).toBe(false);
+  });
+  it('need no travel buffer, before or after', () => {
+    expect(hasCapacity({ candidate: at(1), existing: [], external: [at(0), at(2)], truckCount: 1 })).toBe(true);
+  });
+  it('are shown as busy', () => {
+    expect(
+      fullyBookedIntervals({
+        existing: [],
+        external: [at(1)],
+        truckCount: 1,
+        windowStart: at(0).start,
+        windowEnd: at(5).start,
+      }),
+    ).toEqual([at(1)]);
+  });
+});
+
+describe('subtractIntervals', () => {
+  it('removes our own appointment from what Google reports', () => {
+    expect(subtractIntervals([at(0)], [at(0)])).toEqual([]);
+  });
+  it('keeps the parts of a merged busy block that are not ours', () => {
+    expect(subtractIntervals([at(0, 3)], [at(1)])).toEqual([at(0), at(2)]);
+  });
+});
+
+describe('what the caller is offered and what can be booked agree', () => {
+  it('every slot outside the busy blocks has capacity', () => {
+    const existing = [at(2), at(6)];
+    const external = [at(4)];
+    const busy = fullyBookedIntervals({
+      existing,
+      external,
+      truckCount: 1,
+      windowStart: at(0).start,
+      windowEnd: at(9).start,
+    });
+    for (let h = 0; h <= 8; h += 0.25) {
+      const candidate = at(h);
+      const offered = busy.every((b) => b.end <= candidate.start || b.start >= candidate.end);
+      expect([h, hasCapacity({ candidate, existing, external, truckCount: 1 })]).toEqual([h, offered]);
+    }
   });
 });

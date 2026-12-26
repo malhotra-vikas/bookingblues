@@ -14,7 +14,9 @@ function make(): { service: HandoffNotifierService; send: jest.Mock; sendSms: je
   const sendSms = jest.fn().mockResolvedValue({ sid: 'SM1' });
   const claim = jest.fn().mockResolvedValue({ data: [{ id: 'conv_1' }], error: null });
   const db = {
-    from: () => ({ update: () => ({ eq: () => ({ or: () => ({ select: claim }) }) }) }),
+    from: () => ({
+      update: () => ({ eq: () => ({ is: () => ({ select: claim }), lt: () => ({ select: claim }) }) }),
+    }),
     auth: {
       admin: {
         listUsers: jest.fn().mockResolvedValue({ data: { users: [] }, error: null }),
@@ -156,7 +158,7 @@ describe('notifyEmergency', () => {
 
   it('alerts once per emergency, but never goes quiet because the database failed', async () => {
     const { service, sendSms, claim } = make();
-    claim.mockResolvedValueOnce({ data: [], error: null });
+    claim.mockResolvedValueOnce({ data: [], error: null }).mockResolvedValueOnce({ data: [], error: null });
     await service.notifyEmergency(emergency);
     expect(sendSms).not.toHaveBeenCalled();
     claim.mockResolvedValueOnce({ data: null, error: { message: 'down' } });

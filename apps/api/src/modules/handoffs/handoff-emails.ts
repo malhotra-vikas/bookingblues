@@ -59,6 +59,39 @@ export function assistantDownEmailContent(error: string): HandoffEmailContent {
   };
 }
 
+/** A caller paid the deposit but isn't on the calendar. */
+export function paidNotBookedEmailContent(args: {
+  businessName: string;
+  when: string;
+  slotTaken: boolean;
+  err?: unknown;
+}): HandoffEmailContent {
+  const why = args.slotTaken
+    ? `The caller paid the deposit for ${args.when} after the hold on that time had run out, and the time is no longer free.`
+    : `The caller paid the deposit for ${args.when}, but the appointment couldn't be added to the calendar.`;
+  return {
+    operator: {
+      why,
+      steps: args.slotTaken
+        ? ['Agree on another time and add it to your calendar, or refund the deposit from the appointment on your dashboard.']
+        : [
+            `Confirm ${args.when} with the caller. We keep trying to add it to your calendar.`,
+            'If Google Calendar shows as disconnected in Settings, reconnect it.',
+          ],
+    },
+    admin: {
+      why,
+      steps: ['Check that the operator contacts this caller: they have paid.'],
+      ...(args.err
+        ? { technical: String(args.err instanceof Error ? args.err.message : args.err).replace(/\s+/g, ' ').slice(0, 160) }
+        : {}),
+    },
+    sms: args.slotTaken
+      ? `They paid the deposit for ${args.when}, but that time is taken. Offer another time or refund them.`
+      : `They paid the deposit for ${args.when}, but it isn't on your calendar yet.`,
+  };
+}
+
 function formatPhone(e164: string): string {
   try {
     return parsePhoneNumber(e164)?.formatNational() ?? e164;

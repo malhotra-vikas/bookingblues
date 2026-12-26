@@ -61,10 +61,7 @@ export class SmsConsentController {
       return { ok: true };
     }
 
-    const ipAddress =
-      (req.headers['x-forwarded-for'] as string | undefined)?.split(',')[0]?.trim() ||
-      req.ip ||
-      null;
+    const ipAddress = req.ip ?? null; // not the raw X-Forwarded-For, which the sender can fill in (main.ts)
     const userAgent = (req.headers['user-agent'] as string | undefined) ?? null;
 
     const { error } = await this.supabase

@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Param, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import type { Tables } from '@bookingblues/db-types';
 
 import { AuthGuard } from '../../common/auth/auth.guard';
@@ -8,11 +8,14 @@ import { ConflictError, NotFoundError, ValidationError } from '../../common/erro
 import { ZodBodyPipe } from '../../common/pipes/zod-body.pipe';
 import { SupabaseService } from '../../common/supabase/supabase.service';
 import { BookingsService } from '../appointments/bookings.service';
+import { CancellationsService, type CancelResult } from '../appointments/cancellations.service';
 import { type IntakeAnswers, intakeAnswerRows } from '../appointments/intake-answers';
 import { IntakeAnswersService } from '../appointments/intake-answers.service';
 import { EscalationsService } from '../handoffs/escalations.service';
 import { NEEDS_OPERATOR_FILTER, OperatorRepliesService } from '../handoffs/operator-replies.service';
 import {
+  type CancelAppointment,
+  CancelAppointmentSchema,
   type ReplyToCaller,
   ReplyToCallerSchema,
   type ResolveConversation,
@@ -47,6 +50,7 @@ export class DashboardController {
     private readonly intakeAnswers: IntakeAnswersService,
     private readonly escalations: EscalationsService,
     private readonly operatorReplies: OperatorRepliesService,
+    private readonly cancellations: CancellationsService,
   ) {}
 
   @Get('dashboard/metrics')
@@ -273,6 +277,21 @@ export class DashboardController {
         };
       }),
     };
+  }
+
+  /** Cancel an appointment (removes the calendar event, texts the caller) or refund a cancelled one. */
+  @Patch('appointments/:id')
+  async cancelAppointment(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') appointmentId: string,
+    @Body(new ZodBodyPipe(CancelAppointmentSchema)) body: CancelAppointment,
+  ): Promise<CancelResult> {
+    return this.cancellations.cancel({
+      operatorId: await this.requireOperatorId(user.userId),
+      actorUserId: user.userId,
+      appointmentId,
+      refundDeposit: body.refund_deposit,
+    });
   }
 
   private async requireOperatorId(userId: string): Promise<string> {

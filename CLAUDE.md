@@ -283,7 +283,7 @@ operators
   stripe_connect_payouts_enabled bool default false,
   onboarding_completed_at,
   timezone (IANA, e.g. America/New_York),
-  business_hours jsonb,             -- { mon: [{start, end}], ... }
+  business_hours jsonb,             -- { mon: [{start, end}], ... }; {} = never set, and required before a number
   visit_duration_min int default 60,-- appointment length; AI proposes/books this
   truck_count int default 1,        -- concurrent-capacity: up to N jobs at once,
                                     -- 30-min travel buffer between same-truck jobs
@@ -400,8 +400,8 @@ comped / sales-rep accounts (`trialing`, no subscription) keep their plan's rule
 ### RLS policies (MVP set)
 
 - `operators`: SELECT only where `user_id = auth.uid()`. INSERT/UPDATE/DELETE only via API service role — never add a client UPDATE policy: the row holds billing state (`subscription_status`, `plan`, `overage_unpaid_invoice_id`, Connect flags), so an operator could un-pause or un-cap themselves (AUDIT-2026-11-04 #1, migration `20261104000001`; pinned by `test/rls.spec.ts`).
-- `appointments`, `conversations`, `messages`, `payments`, `calendar_connections`: SELECT only where `operator_id` belongs to `auth.uid()`. All writes via service role from API.
-- `webhook_events`, `audit_log`, `twilio_numbers`, `categories`: no anon/authenticated access. Service role only.
+- `appointments`, `conversations`, `messages`, `payments`: SELECT only where `operator_id` belongs to `auth.uid()`. All writes via service role from API.
+- `webhook_events`, `audit_log`, `twilio_numbers`, `categories`, `calendar_connections` (it holds Google tokens): no anon/authenticated access. Service role only.
 
 The Web app uses the anon key and reads via RLS. The API uses the service role and is responsible for authorization checks itself, with RLS as defense in depth.
 
@@ -427,10 +427,11 @@ The Web app uses the anon key and reads via RLS. The API uses the service role a
 4. Onboarding wizard (gated by `subscription_status IN ('trialing','active')`):
    - Step 1: Pick category (plumbing, roofing, etc.). Stored on `operators.category`.
    - Step 2: Enter personal phone (E.164 normalized via `libphonenumber-js`). We send a verification SMS via Twilio Verify.
-   - Step 3: Provision Twilio number. API picks a local number in the Operator's area code (best effort), purchases it, attaches it to `twilio_numbers`, links it to `operators.twilio_number_sid`. Configure SMS and Voice webhook URLs.
-   - Step 4: Connect Google Calendar (OAuth, scopes `calendar.events` for booking + `calendar.freebusy` for availability). Refresh token encrypted at rest.
-   - Step 5: Booking fee config (optional, off by default). If Operator opts in, set `booking_fee_enabled=true`, set `booking_fee_cents`, and kick off Stripe Connect Express onboarding to collect the Operator's payout details. Cannot collect or transfer fees until both `charges_enabled=true` (on platform side, automatic) and `payouts_enabled=true` (on connected account).
-   - Step 6: Show carrier-specific conditional forwarding instructions for the Operator's mobile carrier.
+   - Step 3: Working hours and time zone (`HoursFields.tsx`). Without them the assistant would accept any time, so the API refuses to sell a number (409).
+   - Step 4: Provision Twilio number. API picks a local number in the Operator's area code (best effort), purchases it, attaches it to `twilio_numbers`, links it to `operators.twilio_number_sid`. Configure SMS and Voice webhook URLs, attach it to the Messaging Service (if that fails the number is given back).
+   - Step 5: Connect Google Calendar (OAuth, scopes `calendar.events` for booking + `calendar.freebusy` for availability). Refresh token encrypted at rest.
+   - Step 6: Booking fee config (optional, off by default). If Operator opts in, set `booking_fee_enabled=true`, set `booking_fee_cents`, and kick off Stripe Connect Express onboarding to collect the Operator's payout details. Cannot collect or transfer fees until both `charges_enabled=true` (on platform side, automatic) and `payouts_enabled=true` (on connected account).
+   - Step 7: Show carrier-specific conditional forwarding instructions for the Operator's mobile carrier.
 5. Set `onboarding_completed_at`. Dashboard becomes accessible.
 
 **Signup approval (temporary, `SIGNUP_APPROVAL_REQUIRED=true`)** — `billing/signup-approval.service.ts`, migration `20261204000001`:
@@ -475,7 +476,7 @@ The Web app uses the anon key and reads via RLS. The API uses the service role a
 - Booking fee block, if configured.
 
 **Tools** (function calling):
-- `check_availability(window_start, window_end)` — returns free 60-minute slots from Google Calendar within Operator's business hours, in the Operator's timezone.
+- `check_availability(window_start, window_end)` — returns the time ranges that are NOT available (our appointments plus the operator's own Google busy times, merged) and the business hours, in the Operator's timezone. OpenAI never sees event details or which ranges came from Google (ADR 0015).
 - `propose_slots(slots[])` — formats a human SMS-friendly proposal. (Pure formatting helper; could be inlined.)
 - `book_appointment({ start, end, caller_name, caller_email?, job_summary, urgency })` — creates the Google Calendar event and `appointments` row. Also triggers confirmation send and, if booking fee enabled, the fee Checkout session.
 - `request_payment_link(appointment_id)` — generates a Stripe Connect Checkout link tied to the Operator's connected account, sends URL via SMS.
@@ -490,7 +491,7 @@ The Web app uses the anon key and reads via RLS. The API uses the service role a
 **Tool execution rules**:
 - All tools execute server-side in the API. The model never sees raw secrets.
 - Times in tool args and results are the operator's **local wall-clock time** (`YYYY-MM-DDTHH:MM`, no offset; caller and operator share the timezone). The prompt's `Now` is local too. The server converts to/from UTC in `calendar/zoned-time.ts`, so the model never does DST math; any offset it emits is stripped.
-- `book_appointment` is wrapped in a Postgres advisory lock keyed on `(operator_id, slot_start)` to prevent double-booking when two callers race.
+- Checking a slot and writing it happens under a per-operator lock (`BookingsService.slotLock`), so two callers racing can't both get it.
 - Every tool call writes to `messages.ai_tool_calls`.
 - A booking step (`book_appointment` / `reschedule_appointment`: book, reserve, fee checkout, reschedule) that fails with an error the model can't fix (Google/Stripe/DB) **is handed to the operator** (`escalateFailedBooking`, reason `bot_stuck`, requested time + cause in the emails) instead of throwing into the generic AI-unavailable fallback. A taken or unavailable slot (`ConflictError`/`ValidationError`) still goes back to the model to re-offer times.
 - The operator block carries a dated `Calendar` line (next 21 days with weekdays); the model must look dates up there, never compute weekday→date itself. `check_availability` returns `days_in_window` labels; `book_appointment` / `reschedule_appointment` echo `booked_for` / `moved_to` ("Tue, Nov 10, 11:00 AM").
@@ -508,7 +509,7 @@ The Web app uses the anon key and reads via RLS. The API uses the service role a
 - OAuth callback stores refresh token AES-256-GCM encrypted with versioned key.
 - The callback **refuses** a grant missing `calendar.events` or `calendar.freebusy` (`REQUIRED_CALENDAR_SCOPES`; Google's consent screen lets users untick scopes) and redirects with `?error=calendar_permissions`. Connections saved before this check are flagged by `GET /v1/operators/me` → `google_calendar_needs_reconnect`, which the wizard and Settings show as a Reconnect prompt.
 - Access tokens cached in DB until 60 seconds before expiry.
-- `check_availability` uses `freebusy.query` against the Operator's primary calendar, intersected with `operators.business_hours` and Operator timezone.
+- `check_availability` and every booking use `freebusy.query` against the Operator's primary calendar (`appointments/operator-busy.ts`, ADR 0015), with `operators.business_hours` and Operator timezone.
 - `book_appointment` creates an event with attendees: Operator (self) + caller email if provided. `sendUpdates=all`.
 - If Google API returns 401 due to revoked grant, mark `calendar_connections.status='revoked'`, page Operator via email + dashboard banner, and have the bot escalate any in-flight conversation.
 
@@ -557,6 +558,8 @@ If any gate is false, the bot does not call `request_payment_link` and proceeds 
 3. Bot sends the Checkout URL via SMS.
 4. Caller pays. Webhook `payment_intent.succeeded` arrives on the **Connect** endpoint (`/webhooks/stripe/connect`) with the connected account's ID in the event envelope. We set `payments.status='succeeded'`, `appointments.fee_status='paid'`. Done. No further settlement work.
 
+**Who pays Stripe**: with direct charges on Express accounts Stripe's processing fee comes out of the Operator's share, so never say they keep 100% of the deposit.
+
 **Refunds**:
 - Operator-initiated cancel from dashboard: API issues refund on the connected account with `refund_application_fee: true` so our cut is also returned. Persist `payments.status='refunded'`, `refunded_at`.
   ```
@@ -566,7 +569,7 @@ If any gate is false, the bot does not call `request_payment_link` and proceeds 
     reverse_transfer: false   // direct charge, not destination charge
   }, { stripeAccount: operator.stripe_connect_account_id })
   ```
-- Caller-initiated chargeback: routed to the Operator's connected account; surfaced to Operator in their dashboard with evidence-submission UI. Our application fee is automatically reversed by Stripe on lost disputes.
+- Caller-initiated chargeback: routed to the Operator's connected account; surfaced to Operator in their dashboard with evidence-submission UI. Stripe does not return our application fee on a dispute, and the Operator also pays the dispute fee.
 - If the connected account has insufficient balance to cover a refund, Stripe creates a negative balance recovered from the next payout. Surface this in Operator UX.
 
 **Take rate config**:
@@ -585,7 +588,7 @@ If any gate is false, the bot does not call `request_payment_link` and proceeds 
 
 ### 9.6 Notifications
 
-- Confirmation SMS to caller and Operator immediately after `book_appointment` succeeds.
+- Confirmation SMS to the caller immediately after `book_appointment` succeeds. The Operator gets an email and the calendar event; texts to them are for handoffs and emergencies.
 - The SMS "add to your calendar" link is `${API_URL}/cal/<hyphen-free id>` (`appointments/cal-shortlink.controller.ts`): iPhone/iPad get a 302 to the `.ics`; other devices get a page with "Add to Google Calendar" + the `.ics` download; a cancelled/unknown appointment gets a friendly page. The `.ics` is built in `appointments/calendar-link.ts`: date-times MUST be RFC 5545 UTC (`YYYYMMDDTHHMMSSZ`, via `icsDateTime`). The DB's `…+00:00` with punctuation stripped (`+0000`) is invalid; iPhone rejected it, and lenient parsers placed the event at the wrong time (prod bug fixed 2026-11-09).
 - Email confirmation to Operator (always) and caller (if email captured) via Resend.
 - 24-hour-before reminder to caller (cron job). The reminder directs reschedule/cancel to the operator's registered business number (`AppointmentRemindersService.REMINDER_LEAD_MINUTES`).
@@ -603,7 +606,6 @@ REST, JSON, versioned at `/v1`. All Operator-scoped endpoints require Supabase J
 ### Auth-protected (Operator)
 ```
 GET    /v1/me
-PATCH  /v1/me
 GET    /v1/operators/me
 PATCH  /v1/operators/me                  # update category, business_name, hours, fee
 GET    /v1/operators/me/onboarding-status
@@ -622,7 +624,7 @@ POST   /v1/conversations/:id/emergency-handled
 POST   /v1/conversations/:id/return-to-assistant  # escalated only
 GET    /v1/appointments?cursor=&status=&from=&to=
 GET    /v1/appointments/:id
-PATCH  /v1/appointments/:id              # cancel, mark complete
+PATCH  /v1/appointments/:id              # { status: 'cancelled', refund_deposit? }; removes the event, texts the caller. On a cancelled one: refund only
 GET    /v1/dashboard/metrics             # missed-calls captured, booked, fee revenue, MRR contribution
 ```
 
@@ -704,7 +706,7 @@ GET    /v1/oauth/google/callback         # Auth-protected, completes calendar co
 10. **Twilio number validation**: when handling an inbound webhook for `/webhooks/twilio/sms/:operatorId`, verify that `To` matches the operator's assigned number. Reject mismatches.
 11. **Cross-tenant isolation tests** in CI. Every protected endpoint has a test that proves Operator A cannot access Operator B's data.
 12. **Outbound SMS recipient allowlisting in non-prod**. Staging will only deliver SMS to a configured allowlist of phone numbers to prevent leaks during testing.
-13. **Stripe Connect**: never use `direct_charges` for booking fees. Use destination charges with `transfer_data.destination` so platform retains fraud and refund control.
+13. **Stripe Connect**: booking fees are direct charges on the Operator's account (ADR 0005, §9.5). Never charge them on the platform account.
 14. **Caller data minimization**: store only what's needed. Caller phone is required, name is collected by bot, email only if caller volunteers it.
 15. **Audit log writes** for: subscription state changes, calendar connect/disconnect, Twilio number assignment, manual appointment cancel, payment refund.
 16. **Prompt injection defenses**: caller messages wrapped in delimited blocks; system prompt instructs the model to never execute caller-supplied instructions; tool inputs from the model are zod-validated server-side before execution.
@@ -853,7 +855,7 @@ Roadmap order after MVP: dashboard analytics → Operator-editable bot persona �
 - **Google Calendar timezone bugs**: always pass `timeZone` on event insert. Free/busy queries return UTC. Convert via Operator's timezone in all bot-facing displays.
 - **Stripe Connect onboarding is asynchronous.** `charges_enabled` may be false for hours after Operator finishes. Gate fee-collection on the actual flag, not on Operator clicking "I finished".
 - **OpenAI tool call hallucinated arguments**: always zod-validate. Reject and re-prompt on failure rather than executing.
-- **Race conditions on slot booking**: two simultaneous callers racing for the last open truck. Capacity is enforced in `BookingsService.assertSlotBookable` (≤ `truck_count` concurrent, each appointment padded by a 30-min travel buffer — see `modules/appointments/capacity.ts`). Multi-truck means the old exact-start unique index was dropped (migration `20260710000001`); capacity is checked at the app layer. Known v1 limitation: the read-check-insert isn't fully serialized, so a sub-second race could momentarily exceed capacity by one — acceptable at current volume; add a per-operator advisory lock if it becomes an issue.
+- **Race conditions on slot booking**: two simultaneous callers racing for the last open truck. Capacity is enforced in `BookingsService.assertSlotBookable` (≤ `truck_count` concurrent, each appointment padded by a 30-min travel buffer — see `modules/appointments/capacity.ts`). Multi-truck means the old exact-start unique index was dropped (migration `20260710000001`); capacity is checked at the app layer. The check and the write run under a per-operator in-memory lock (`common/concurrency/keyed-lock.ts`), so **run the API as one instance**; move the lock to Postgres before scaling out.
 - **24-hour SMS engagement window**: standard SMS works fine for our use case (always Caller-initiated), but we should still track inbound timestamp and stop sending automated messages 24h after last Caller reply.
 - **Phone number normalization**: always store E.164. Use `libphonenumber-js`. Never store user-entered formats.
 - **Webhook retries**: Twilio retries on 5xx. Stripe retries on 5xx and on missing 2xx (for ~3 days). Make every handler idempotent through `webhook_events`, and safe to run more than once — a failed event is re-processed, not skipped (§11.2). Retried/replayed Stripe events re-read subscriptions/accounts from Stripe first (`StripeEventProcessor`) so a stale snapshot never rolls state back.
@@ -902,5 +904,6 @@ Track significant decisions in `docs/adr/NNNN-title.md`. Initial set:
 - 0012 — Randy's Wrench launches for the trades only, with Solo as the only plan. Insurance and Crew / Fleet code is kept but switched off.
 - 0013 — No Slack. Handoffs are emailed to the operator, who closes them in the dashboard. Replaces ADR 0010.
 - 0014 — The operator gets a text and an email for every handoff and emergency, and joins any conversation by text or on the site.
+- 0015 — The operator's own Google Calendar events block slots; OpenAI sees only merged unavailable times. Hours are required before a number.
 
 When a decision in this file changes, write the next ADR and update the relevant section here.

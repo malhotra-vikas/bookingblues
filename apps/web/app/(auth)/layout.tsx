@@ -35,18 +35,17 @@ export default function AuthLayout({ children }: { children: ReactNode }): JSX.E
               AI lead recovery for home service pros
             </p>
             <h2 className="text-3xl font-semibold leading-tight text-ink dark:text-slate-100 tracking-tight mb-4">
-              Never miss another job.
+              Stop losing jobs to voicemail.
             </h2>
             <p className="text-base text-muted dark:text-slate-400 leading-relaxed max-w-md">
               AI books your missed calls by text while you&apos;re on the job. Burst pipe at
-              11pm, AC out at 95°, storm damage on a roof — the caller gets a text in 10 seconds,
-              you get an SMS alert, and the appointment lands on your calendar before they call
-              the next contractor.
+              11pm, AC out at 95°, storm damage on a roof — the caller gets a text within seconds,
+              you get a text about emergencies, and the appointment lands on your calendar.
             </p>
             <ul className="mt-6 space-y-2 text-sm text-muted dark:text-slate-400">
-              <Bullet>Responds in under 10 seconds, 24/7</Bullet>
+              <Bullet>Texts back within seconds, 24/7</Bullet>
               <Bullet>Trade-specific vetting for plumbers, HVAC, roofers, and electricians</Bullet>
-              <Bullet>Emergency-keyword detection alerts you instantly</Bullet>
+              <Bullet>Texts and emails you when a caller has an emergency</Bullet>
               <Bullet>Syncs with Google Calendar; Jobber and HCP coming soon</Bullet>
               <Bullet>{TRIAL_COPY.durationLabel} · cancel anytime</Bullet>
             </ul>

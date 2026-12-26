@@ -308,6 +308,7 @@ export type Database = {
       };
       conversations: {
         Row: {
+          advance_locked_until: string | null;
           caller_phone_e164: string;
           completed_at: string | null;
           created_at: string;
@@ -325,6 +326,7 @@ export type Database = {
           updated_at: string;
         };
         Insert: {
+          advance_locked_until?: string | null;
           caller_phone_e164: string;
           completed_at?: string | null;
           created_at?: string;
@@ -342,6 +344,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          advance_locked_until?: string | null;
           caller_phone_e164?: string;
           completed_at?: string | null;
           created_at?: string;

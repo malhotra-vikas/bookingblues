@@ -3,6 +3,7 @@ import { PinoLogger } from 'nestjs-pino';
 import type { Tables } from '@bookingblues/db-types';
 
 import { AuditLogService } from '../../common/audit/audit-log.service';
+import { KeyedLock } from '../../common/concurrency/keyed-lock';
 import { EmailService } from '../../common/email/email.service';
 import { ConflictError, NotFoundError, ValidationError } from '../../common/errors/app-error';
 import { compactUuid } from '../../common/util/uuid';
@@ -15,6 +16,7 @@ import { asBusinessHours, slotWithinBusinessHours } from '../calendar/business-h
 import { isOfficeAppointmentCategory } from '../ai/category-profile';
 import { describeLocalWallTime, utcToLocalWallTime } from '../calendar/zoned-time';
 import { hasCapacity, travelBufferMinFor } from './capacity';
+import { loadOperatorBusy } from './operator-busy';
 import { earliestBookableMs, minLeadMinutesFor } from './lead-time';
 import {
   changedDetailLabels,
@@ -31,8 +33,13 @@ import {
   bookingConfirmationSms,
   callWindowFor,
   holdExpiredSms,
+  paidButNotBookedSms,
   rescheduleConfirmationSms,
 } from '../conversations/templates/sms-templates';
+import { paidNotBookedEmailContent } from '../handoffs/handoff-emails';
+import { EscalationsService } from '../handoffs/escalations.service';
+import { HandoffNotifierService } from '../handoffs/handoff-notifier.service';
+import { HOLD_TTL_MINUTES, PaymentsService } from '../payments/payments.service';
 import { operatorNetCents } from '../payments/pricing';
 import { renderBookingSummary } from '../summaries/email-templates';
 
@@ -55,6 +62,9 @@ export interface BookResult {
  */
 @Injectable()
 export class BookingsService {
+  /** Check-then-write on an operator's slots, one at a time, so two callers can't both get the last one. */
+  private readonly slotLock = new KeyedLock();
+
   constructor(
     private readonly supabase: SupabaseService,
     private readonly calendar: CalendarService,
@@ -63,6 +73,9 @@ export class BookingsService {
     private readonly audit: AuditLogService,
     private readonly email: EmailService,
     private readonly intakeAnswers: IntakeAnswersService,
+    private readonly payments: PaymentsService,
+    private readonly escalations: EscalationsService,
+    private readonly handoffNotifier: HandoffNotifierService,
     private readonly logger: PinoLogger,
     @Inject(ENV_TOKEN) private readonly env: Env,
   ) {
@@ -87,29 +100,30 @@ export class BookingsService {
     /** Amount owed, recorded on the appointment (used with collectPaymentOnSite). */
     feeCents?: number;
   }): Promise<BookResult> {
-    await this.assertSlotBookable(args.operator, args.startIso, args.endIso);
-
     // 1. Insert appointment row. Capacity (≤ truck_count concurrent, with travel
-    //    buffer) is enforced in assertSlotBookable above; the old exact-start
+    //    buffer) is enforced in assertSlotBookable, under the lock; the old exact-start
     //    unique index was dropped for multi-truck (migration 20260710000001).
-    const { data: appt, error: insertErr } = await this.supabase
-      .db()
-      .from('appointments')
-      .insert({
-        operator_id: args.operator.id,
-        conversation_id: args.conversationId,
-        caller_phone_e164: args.callerPhoneE164,
-        caller_name: args.callerName,
-        ...(args.callerEmail ? { caller_email: args.callerEmail } : {}),
-        job_summary: args.jobSummary,
-        scheduled_for_start: args.startIso,
-        scheduled_for_end: args.endIso,
-        status: 'confirmed',
-        ...(args.collectPaymentOnSite ? { collect_payment_on_site: true } : {}),
-        ...(args.feeCents != null ? { fee_cents: args.feeCents } : {}),
-      })
-      .select('id')
-      .single();
+    const { data: appt, error: insertErr } = await this.slotLock.run(args.operator.id, async () => {
+      await this.assertSlotBookable(args.operator, args.startIso, args.endIso);
+      return this.supabase
+        .db()
+        .from('appointments')
+        .insert({
+          operator_id: args.operator.id,
+          conversation_id: args.conversationId,
+          caller_phone_e164: args.callerPhoneE164,
+          caller_name: args.callerName,
+          ...(args.callerEmail ? { caller_email: args.callerEmail } : {}),
+          job_summary: args.jobSummary,
+          scheduled_for_start: args.startIso,
+          scheduled_for_end: args.endIso,
+          status: 'confirmed',
+          ...(args.collectPaymentOnSite ? { collect_payment_on_site: true } : {}),
+          ...(args.feeCents != null ? { fee_cents: args.feeCents } : {}),
+        })
+        .select('id')
+        .single();
+    });
     if (insertErr) {
       if (insertErr.code === '23505') {
         throw new ConflictError('That slot was just taken — pick another time.');
@@ -388,29 +402,31 @@ export class BookingsService {
       );
     }
 
-    await this.assertSlotBookable(args.operator, args.startIso, args.endIso, appt.id);
+    await this.slotLock.run(args.operator.id, async () => {
+      await this.assertSlotBookable(args.operator, args.startIso, args.endIso, appt.id);
 
-    if (appt.google_event_id) {
-      await this.calendar.patchEvent({
-        operatorId: args.operator.id,
-        eventId: appt.google_event_id,
-        startIso: args.startIso,
-        endIso: args.endIso,
-        timeZone: args.operator.timezone,
-      });
-    }
+      if (appt.google_event_id) {
+        await this.calendar.patchEvent({
+          operatorId: args.operator.id,
+          eventId: appt.google_event_id,
+          startIso: args.startIso,
+          endIso: args.endIso,
+          timeZone: args.operator.timezone,
+        });
+      }
 
-    const { error: updErr } = await this.supabase
-      .db()
-      .from('appointments')
-      .update({
-        scheduled_for_start: args.startIso,
-        scheduled_for_end: args.endIso,
-        // The new time needs its own 24h reminder.
-        reminder_sent_at: null,
-      })
-      .eq('id', appt.id);
-    if (updErr) throw updErr;
+      const { error: updErr } = await this.supabase
+        .db()
+        .from('appointments')
+        .update({
+          scheduled_for_start: args.startIso,
+          scheduled_for_end: args.endIso,
+          // The new time needs its own 24h reminder.
+          reminder_sent_at: null,
+        })
+        .eq('id', appt.id);
+      if (updErr) throw updErr;
+    });
 
     await this.audit.write({
       actorUserId: null,
@@ -503,37 +519,36 @@ export class BookingsService {
       throw new ValidationError(`That time isn't available: ${check.reason}`);
     }
 
-    // Multi-truck capacity: allow up to `truck_count` concurrent appointments,
-    // with a travel buffer between same-truck jobs (none for office
-    // appointments). Load the operator's active appointments that could
-    // overlap the candidate's padded window and check.
-    const truckCount = operator.truck_count ?? 1;
-    const bufferMin = travelBufferMinFor(isOfficeAppointmentCategory(operator.category));
-    const bufferMs = bufferMin * 60_000;
-    const overlapFrom = new Date(startMs - bufferMs - 12 * 3_600_000).toISOString();
-    const overlapTo = new Date(endMs + bufferMs).toISOString();
-    const { data: rows, error } = await this.supabase
-      .db()
-      .from('appointments')
-      .select('id, scheduled_for_start, scheduled_for_end')
-      .eq('operator_id', operator.id)
-      .in('status', ['proposed', 'confirmed'])
-      .lt('scheduled_for_start', overlapTo)
-      .gt('scheduled_for_end', overlapFrom);
-    if (error) throw error;
-    const existing = (rows ?? []).filter((r) => r.id !== excludeAppointmentId).map((r) => ({
-      start: new Date(r.scheduled_for_start).getTime(),
-      end: new Date(r.scheduled_for_end).getTime(),
-    }));
-    const ok = hasCapacity({
-      candidate: { start: startMs, end: endMs },
-      existing,
-      truckCount,
-      bufferMin,
-    });
-    if (!ok) {
+    if (!(await this.isSlotFree(operator, startMs, endMs, excludeAppointmentId))) {
       throw new ConflictError('That slot was just taken — pick another time.');
     }
+  }
+
+  private async isSlotFree(
+    operator: OperatorRow,
+    startMs: number,
+    endMs: number,
+    excludeAppointmentId?: string,
+  ): Promise<boolean> {
+    // Up to `truck_count` jobs at once, with a travel buffer between same-truck
+    // jobs (none for office appointments). The operator's own calendar events
+    // take a truck too.
+    const { existing, external } = await loadOperatorBusy({
+      supabase: this.supabase,
+      calendar: this.calendar,
+      operator,
+      fromMs: startMs,
+      // An hour past the end covers the travel buffer.
+      toMs: endMs + 3_600_000,
+      ...(excludeAppointmentId ? { excludeAppointmentId } : {}),
+    });
+    return hasCapacity({
+      candidate: { start: startMs, end: endMs },
+      existing,
+      external,
+      truckCount: operator.truck_count ?? 1,
+      bufferMin: travelBufferMinFor(isOfficeAppointmentCategory(operator.category)),
+    });
   }
 
   /**
@@ -555,25 +570,26 @@ export class BookingsService {
     startIso: string;
     endIso: string;
   }): Promise<{ appointmentId: string }> {
-    await this.assertSlotBookable(args.operator, args.startIso, args.endIso);
-
-    const { data: appt, error } = await this.supabase
-      .db()
-      .from('appointments')
-      .insert({
-        operator_id: args.operator.id,
-        conversation_id: args.conversationId,
-        caller_phone_e164: args.callerPhoneE164,
-        caller_name: args.callerName,
-        ...(args.callerEmail ? { caller_email: args.callerEmail } : {}),
-        job_summary: args.jobSummary,
-        scheduled_for_start: args.startIso,
-        scheduled_for_end: args.endIso,
-        status: 'proposed',
-        fee_status: 'pending',
-      })
-      .select('id')
-      .single();
+    const { data: appt, error } = await this.slotLock.run(args.operator.id, async () => {
+      await this.assertSlotBookable(args.operator, args.startIso, args.endIso);
+      return this.supabase
+        .db()
+        .from('appointments')
+        .insert({
+          operator_id: args.operator.id,
+          conversation_id: args.conversationId,
+          caller_phone_e164: args.callerPhoneE164,
+          caller_name: args.callerName,
+          ...(args.callerEmail ? { caller_email: args.callerEmail } : {}),
+          job_summary: args.jobSummary,
+          scheduled_for_start: args.startIso,
+          scheduled_for_end: args.endIso,
+          status: 'proposed',
+          fee_status: 'pending',
+        })
+        .select('id')
+        .single();
+    });
     if (error) {
       if (error.code === '23505') {
         throw new ConflictError('That slot was just taken — pick another time.');
@@ -617,6 +633,27 @@ export class BookingsService {
       .single();
     if (opErr) throw opErr;
 
+    // Paid after the hold lapsed. The payment page closes before the hold does, so
+    // this is rare, but the time may have gone to someone else.
+    if (appt.status === 'cancelled') {
+      const free = await this.slotLock.run(operator.id, async () => {
+        const startMs = new Date(appt.scheduled_for_start).getTime();
+        const endMs = new Date(appt.scheduled_for_end).getTime();
+        if (startMs <= Date.now() || !(await this.isSlotFree(operator, startMs, endMs))) return false;
+        const { error: holdErr } = await this.supabase
+          .db()
+          .from('appointments')
+          .update({ status: 'proposed' })
+          .eq('id', appt.id);
+        if (holdErr) throw holdErr;
+        return true;
+      });
+      if (!free) {
+        await this.handOverPaidBooking({ operator, appt, slotTaken: true });
+        return;
+      }
+    }
+
     // Operator payout line for the invite — what they net after our fee + Stripe.
     const { data: pay } = await this.supabase
       .db()
@@ -647,16 +684,19 @@ export class BookingsService {
         endIso: appt.scheduled_for_end,
         timeZone: operator.timezone,
         attendeeEmails: appt.caller_email ? [appt.caller_email] : [],
+        eventId: compactUuid(appt.id),
       });
       operatorEventUrl = calendarRes.htmlLink;
-      await this.supabase
+      const { error: confirmErr } = await this.supabase
         .db()
         .from('appointments')
         .update({ google_event_id: calendarRes.id, status: 'confirmed' })
         .eq('id', appt.id);
+      if (confirmErr) throw confirmErr;
     } catch (err) {
-      // Payment succeeded but calendar failed — DO NOT cancel (the caller paid).
-      // Leave the row paid+proposed and alert via logs so a human can recover.
+      // The caller paid, so DO NOT cancel. Tell the operator and the caller, and
+      // throw: the webhook replay keeps trying, and confirms it when Google is back.
+      await this.handOverPaidBooking({ operator, appt, slotTaken: false, err });
       this.logger.error(
         { appointmentId, err: (err as Error).message },
         'confirmPaidBooking: calendar insert failed after payment — needs manual follow-up',
@@ -688,7 +728,8 @@ export class BookingsService {
         .db()
         .from('conversations')
         .update({ status: 'awaiting_caller', started_at: new Date().toISOString() })
-        .eq('id', appt.conversation_id);
+        .eq('id', appt.conversation_id)
+        .neq('status', 'escalated');
     }
 
     void this.sendOperatorBookingEmail({
@@ -711,17 +752,84 @@ export class BookingsService {
   }
 
   /**
+   * A caller paid but has no appointment: hand them to the operator and tell them
+   * what happens next. Once per conversation, because the webhook is retried.
+   */
+  private async handOverPaidBooking(args: {
+    operator: OperatorRow;
+    appt: Pick<
+      Tables<'appointments'>,
+      'id' | 'conversation_id' | 'caller_phone_e164' | 'scheduled_for_start'
+    >;
+    slotTaken: boolean;
+    err?: unknown;
+  }): Promise<void> {
+    const { operator, appt, slotTaken } = args;
+    const log = { appointmentId: appt.id, operatorId: operator.id, slotTaken };
+    this.logger.error(log, 'deposit paid but the appointment is not booked');
+    if (!appt.conversation_id) return;
+
+    const when = this.friendlyTime(appt.scheduled_for_start, operator.timezone);
+    const body = paidButNotBookedSms({
+      businessName: operator.business_name,
+      friendlyTime: when,
+      slotTaken,
+    });
+    try {
+      const { created } = await this.escalations.openEscalation({
+        operator,
+        conversation: { id: appt.conversation_id },
+        callerPhoneE164: appt.caller_phone_e164,
+        reason: 'bot_stuck',
+        openedBy: 'bot',
+      });
+      if (!created) return;
+    } catch (err) {
+      this.logger.error({ ...log, err: (err as Error).message }, 'paid booking: escalation failed; alerting anyway');
+    }
+    await this.handoffNotifier.notify({
+      operator,
+      conversationId: appt.conversation_id,
+      callerPhoneE164: appt.caller_phone_e164,
+      content: paidNotBookedEmailContent({
+        businessName: operator.business_name,
+        when,
+        slotTaken,
+        ...(args.err ? { err: args.err } : {}),
+      }),
+    });
+    if (!operator.twilio_number_e164) return;
+    try {
+      const send = await this.twilio.sendSms({
+        from: operator.twilio_number_e164,
+        to: appt.caller_phone_e164,
+        body,
+      });
+      await this.conversations.appendMessage({
+        conversationId: appt.conversation_id,
+        role: 'system',
+        body: 'sid' in send ? body : `[skipped: ${send.skipped}] ${body}`,
+        ...('sid' in send ? { twilioMessageSid: send.sid } : {}),
+      });
+    } catch (err) {
+      this.logger.error({ ...log, err: (err as Error).message }, 'paid booking: caller text failed');
+    }
+  }
+
+  /**
    * Sweep reserved-but-unpaid holds older than the TTL, cancel them (freeing the
    * slot via the partial unique index), and text the caller that the hold
    * lapsed. Driven by an internal cron endpoint (same pattern as reminders).
    * Idempotent: only acts on rows still `proposed` + fee `pending`.
    */
-  async releaseExpiredHolds(ttlMinutes = 30): Promise<{ released: number }> {
+  async releaseExpiredHolds(ttlMinutes = HOLD_TTL_MINUTES): Promise<{ released: number }> {
     const cutoffIso = new Date(Date.now() - ttlMinutes * 60_000).toISOString();
     const { data: stale, error } = await this.supabase
       .db()
       .from('appointments')
-      .select('id, operator_id, conversation_id, caller_phone_e164, scheduled_for_start')
+      .select(
+        'id, operator_id, conversation_id, caller_phone_e164, scheduled_for_start, fee_checkout_session_id',
+      )
       .eq('status', 'proposed')
       .eq('fee_status', 'pending')
       .lt('created_at', cutoffIso)
@@ -731,12 +839,28 @@ export class BookingsService {
 
     let released = 0;
     for (const appt of stale) {
-      const { error: updErr } = await this.supabase
+      // Paid, but Stripe's webhook hasn't reached us yet: keep the time.
+      if (appt.fee_checkout_session_id) {
+        try {
+          if (await this.payments.isCheckoutPaid(appt.operator_id, appt.fee_checkout_session_id)) {
+            this.logger.warn({ appointmentId: appt.id }, 'hold kept: paid, waiting for the webhook');
+            continue;
+          }
+        } catch (err) {
+          this.logger.error(
+            { appointmentId: appt.id, err: (err as Error).message },
+            'hold kept: could not check the payment; will retry',
+          );
+          continue;
+        }
+      }
+      const { data: cancelled, error: updErr } = await this.supabase
         .db()
         .from('appointments')
         .update({ status: 'cancelled', fee_status: 'expired' })
         .eq('id', appt.id)
-        .eq('status', 'proposed'); // guard against a concurrent confirm
+        .eq('status', 'proposed') // guard against a concurrent confirm
+        .select('id');
       if (updErr) {
         this.logger.warn(
           { appointmentId: appt.id, err: updErr.message },
@@ -744,6 +868,7 @@ export class BookingsService {
         );
         continue;
       }
+      if (cancelled.length === 0) continue;
       released += 1;
 
       const { data: operator } = await this.supabase

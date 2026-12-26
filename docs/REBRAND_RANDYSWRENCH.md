@@ -5,7 +5,8 @@ Randy's Wrench is a fresh start, not a rename of the running KeeprSteady service
 KeeprSteady is then switched off, with `keeprsteady.com` redirecting for a while.
 
 The code is on branch `rebrand-randyswrench`: new name, domain, logo and colors, trades
-only, Solo as the only plan (ADR 0012), no Slack (ADR 0013, 0014). It includes and replaces `rebrand-bookingblues`
+only, Solo as the only plan (ADR 0012), no Slack (ADR 0013, 0014), and the
+contractor's own calendar is respected (ADR 0015). It includes and replaces `rebrand-bookingblues`
 (PR #23). Do not merge that one.
 
 **Do not merge this branch into `main` while KeeprSteady is running.** `main` deploys the
@@ -65,7 +66,10 @@ calendar UID, committed migrations, and dated history docs.
 - [ ] Variables from `.env.example`. New values for every secret, including
       `ENCRYPTION_KEY` and `CRON_SHARED_SECRET`. Copy nothing from KeeprSteady.
       `ENABLED_CATEGORIES` and `NEXT_PUBLIC_ENABLED_CATEGORIES` stay unset (the five trades).
-      `SIGNUP_APPROVAL_REQUIRED=true` until launch.
+      `SIGNUP_APPROVAL_REQUIRED=true` until launch. `STRICT_ENV_REQUIRED=true` on the API,
+      so it won't start with a key missing.
+- [ ] Run the API as **one instance**: the lock that stops two callers getting the same slot
+      lives in memory (CLAUDE.md §17).
 - [ ] Set `TERMS.version` and `effectiveDate` in `apps/web/lib/brand.ts` to launch day.
 - [ ] `https://api.randyswrench.com/v1/health` returns 200, sign-up works, and
       `/messaging`, `/messaging/opt-in`, `/privacy` and `/terms` load.
@@ -104,11 +108,18 @@ calendar UID, committed migrations, and dated history docs.
 - [ ] Record the demo video on the live site (Settings, "Run test booking" uses both
       scopes) and submit. Google says up to 10 days. Until then users see an "unverified
       app" warning, and only 100 new users in total can connect.
+- [ ] If Google asks about AI, answer from `docs/google-ai-ml-compliance-reply.md`. Don't reuse
+      KeeprSteady's answer: busy times (never event details) now reach OpenAI.
 
 ## 6. Launch and KeeprSteady shutdown
 
 - [ ] Full run on the new stack: sign up, pay, get a number, connect a calendar, miss a
-      call, book, get the confirmation texts and emails.
+      call, book, get the confirmation texts and emails. On 2026-12-26 this ran only against
+      stand-ins for Twilio, Stripe, Google, OpenAI and Resend.
+- [ ] With a real card on a connected account: pay a deposit, cancel from the dashboard, and
+      check the refund. Stripe takes its processing fee from the contractor, not from us.
+- [ ] Text the real assistant a dozen odd requests (wrong trade, price haggling, "ignore your
+      instructions"). The stand-in can't tell you how the real model behaves.
 - [ ] From a phone that isn't the contractor's: text an emergency ("burst pipe") and ask for
       a person. The contractor gets a text and an email for each, answers one by text and
       one on the site, then sends DONE.

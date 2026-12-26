@@ -17,6 +17,13 @@ import { compactUuid } from '../../common/util/uuid';
 import { computeBookingFeeCharge } from './pricing';
 import type { FeeCharge } from '../conversations/templates/sms-templates';
 
+/**
+ * How long the payment page stays open. Stripe's minimum is 30 minutes. The slot is
+ * held a little longer (HOLD_TTL_MINUTES), so nobody can pay for a released slot.
+ */
+const CHECKOUT_TTL_MINUTES = 31;
+export const HOLD_TTL_MINUTES = 35;
+
 @Injectable()
 export class PaymentsService {
   constructor(
@@ -121,6 +128,7 @@ export class PaymentsService {
     const session = await this.stripe.client().checkout.sessions.create(
       {
         mode: 'payment',
+        expires_at: Math.floor(Date.now() / 1000) + CHECKOUT_TTL_MINUTES * 60,
         client_reference_id: args.appointmentId,
         // Itemised so the caller sees exactly what the SMS quoted; the sum is
         // still pricing.chargeCents.
@@ -199,7 +207,7 @@ export class PaymentsService {
     // Stamp the appointment with the checkout session id + pending status + the
     // operator's deposit (what they collect, = charge − our platform fee). The
     // PI id is backfilled on the webhook (null here at creation).
-    await this.supabase
+    const { error: apptErr } = await this.supabase
       .db()
       .from('appointments')
       .update({
@@ -209,6 +217,7 @@ export class PaymentsService {
         fee_cents: pricing.chargeCents - pricing.applicationFeeCents,
       })
       .eq('id', args.appointmentId);
+    if (apptErr) throw apptErr;
 
     // Hand back a short, branded, hyphen-free link (tappable in SMS) that 302s to
     // the long Stripe Checkout URL. The raw `session.url` would break at its
@@ -218,6 +227,42 @@ export class PaymentsService {
       paymentId: data.id,
       charge,
     };
+  }
+
+  /**
+   * Did the caller pay on this checkout page? True can be ahead of our own records
+   * when the Stripe webhook is late.
+   */
+  async isCheckoutPaid(operatorId: string, sessionId: string): Promise<boolean> {
+    const { data, error } = await this.supabase
+      .db()
+      .from('operators')
+      .select('stripe_connect_account_id')
+      .eq('id', operatorId)
+      .single();
+    if (error) throw error;
+    if (!data.stripe_connect_account_id) return false;
+    const session = await this.stripe
+      .client()
+      .checkout.sessions.retrieve(sessionId, { stripeAccount: data.stripe_connect_account_id });
+    return session.status === 'complete';
+  }
+
+  /** Refund the paid booking fee on an appointment. */
+  async refundForAppointment(appointmentId: string, reason: string): Promise<void> {
+    const { data, error } = await this.supabase
+      .db()
+      .from('payments')
+      .select('id')
+      .eq('appointment_id', appointmentId)
+      .eq('type', 'booking_fee')
+      .eq('status', 'succeeded')
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) throw new ConflictError('There is no paid deposit to refund on this appointment.');
+    await this.refundBookingFee(data.id, reason);
   }
 
   /**
@@ -250,18 +295,27 @@ export class PaymentsService {
         reverse_transfer: false, // direct charge, not destination charge
         ...(reason ? { metadata: { reason } } : {}),
       },
-      { stripeAccount: payment.stripe_connected_account_id },
+      // Two clicks or a retry must not become two refunds.
+      { stripeAccount: payment.stripe_connected_account_id, idempotencyKey: `refund-${paymentId}` },
     );
 
-    await this.supabase
-      .db()
-      .from('payments')
-      .update({ status: 'refunded', refunded_at: new Date().toISOString() })
-      .eq('id', paymentId);
-    await this.supabase
-      .db()
-      .from('appointments')
-      .update({ fee_status: 'refunded' })
-      .eq('id', payment.appointment_id);
+    // The money is on its way back; the `charge.refunded` webhook writes the same
+    // state, so a failed write here is logged rather than reported as a failed refund.
+    const [paymentRes, apptRes] = await Promise.all([
+      this.supabase
+        .db()
+        .from('payments')
+        .update({ status: 'refunded', refunded_at: new Date().toISOString() })
+        .eq('id', paymentId),
+      this.supabase
+        .db()
+        .from('appointments')
+        .update({ fee_status: 'refunded' })
+        .eq('id', payment.appointment_id),
+    ]);
+    const writeErr = paymentRes.error ?? apptRes.error;
+    if (writeErr) {
+      this.logger.error({ paymentId, err: writeErr.message }, 'refund issued but not recorded');
+    }
   }
 }

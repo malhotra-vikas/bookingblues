@@ -15,3 +15,9 @@ export const ReplyToCallerSchema = z.object({
 export type ReplyToCaller = z.infer<typeof ReplyToCallerSchema>;
 
 export type ResolveConversation = z.infer<typeof ResolveConversationSchema>;
+
+export const CancelAppointmentSchema = z.object({
+  status: z.literal('cancelled'),
+  refund_deposit: z.boolean().default(false),
+});
+export type CancelAppointment = z.infer<typeof CancelAppointmentSchema>;

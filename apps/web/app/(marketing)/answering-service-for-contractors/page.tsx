@@ -8,7 +8,7 @@ import { getPromo } from '../../../lib/plans';
 import { TRADES } from '../../../lib/trades';
 
 export const metadata: Metadata = {
-  title: 'AI Answering Service for Contractors — Never Miss a Job',
+  title: 'AI Answering Service for Contractors — Book the Jobs You Miss',
   description:
     'What’s the best answering service for contractors? A plain-English comparison of voicemail, traditional answering services, and AI missed-call text-back — and why home-service pros are switching to AI that books the job.',
   alternates: { canonical: '/answering-service-for-contractors' },
@@ -60,7 +60,7 @@ export default async function AnsweringServicePage(): Promise<JSX.Element> {
         room of human operators taking messages — it&apos;s an <strong>AI missed-call text-back</strong>{' '}
         service that replies in seconds, qualifies the job, and books it straight onto your calendar.{' '}
         {BRAND.name} does exactly this for plumbers, HVAC techs, electricians, roofers, and garage-door
-        companies: when you can&apos;t pick up, it texts the caller back within 10 seconds, asks the right
+        companies: when you can&apos;t pick up, it texts the caller back within seconds, asks the right
         questions for your trade, and books the appointment — so you stop losing jobs to voicemail and to
         whoever answered first.
       </p>
@@ -81,7 +81,7 @@ export default async function AnsweringServicePage(): Promise<JSX.Element> {
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-ink dark:text-slate-100">
             {[
-              ['Response time', 'None (most hang up)', 'Rings, then a human picks up', 'Under 10 seconds, by text'],
+              ['Response time', 'None (most hang up)', 'Rings, then a human picks up', 'Within seconds, by text'],
               ['Books the job?', 'No', 'Takes a message — you call back', 'Yes — onto your calendar'],
               ['Works 24/7?', 'Yes (but captures nothing)', 'Often extra cost after hours', 'Yes'],
               ['Cost', 'Free', 'Per-minute / per-call — spikes in busy season', 'Flat monthly'],

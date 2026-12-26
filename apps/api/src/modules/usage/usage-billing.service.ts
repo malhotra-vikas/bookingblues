@@ -11,7 +11,7 @@ import {
   overageFor,
   overLimitPolicyForPlan,
 } from '../billing/plan-limits';
-import { accountResumedEmail, paymentFailedEmail } from './usage-emails';
+import { accountResumedEmail, paymentFailedEmail, trialEndingEmail } from './usage-emails';
 import { UsageNotifierService } from './usage-notifier.service';
 import { UsageService } from './usage.service';
 import { type UsageWindow, addMonthsClamped, usageWindow } from './usage-window';
@@ -25,6 +25,7 @@ export interface BillingEventHooks {
   onInvoicePaymentFailed(invoice: Stripe.Invoice): Promise<void>;
   onInvoicePaymentSucceeded(invoice: Stripe.Invoice): Promise<void>;
   onSubscriptionStatusChanged(operatorId: string, from: string | null, to: string): Promise<void>;
+  onTrialWillEnd(sub: Stripe.Subscription): Promise<void>;
 }
 
 export interface ReconcileResult {
@@ -528,6 +529,38 @@ export class UsageBillingService implements BillingEventHooks {
     if (error) throw error;
     if (data?.overage_unpaid_invoice_id) return; // still paused for an unpaid overage invoice
     await this.notifyResumed(operatorId);
+  }
+
+  /** Stripe sends this 3 days before a trial ends, and also when one is ended on the spot. */
+  async onTrialWillEnd(sub: Stripe.Subscription): Promise<void> {
+    if (!sub.trial_end || sub.cancel_at || sub.cancel_at_period_end) return;
+    const endsAt = new Date(sub.trial_end * 1000);
+    if (endsAt.getTime() - Date.now() < 60 * 60_000) return;
+    const { data, error } = await this.supabase
+      .db()
+      .from('operators')
+      .select('id')
+      .eq('stripe_subscription_id', sub.id)
+      .maybeSingle();
+    if (error) throw error;
+    const target = data && (await this.notifier.loadOperatorRef(data.id));
+    if (!target) return;
+
+    let amountDueCents: number | null = null;
+    try {
+      const preview = await this.stripe.client().invoices.createPreview({ subscription: sub.id });
+      amountDueCents = preview.amount_due;
+    } catch (err) {
+      this.logger.error(
+        { operatorId: target.id, err: (err as Error).message },
+        'trial reminder: first charge lookup failed; sending without the amount',
+      );
+    }
+    await this.notifier.send(
+      'trial_ending',
+      target,
+      trialEndingEmail({ operator: target, endsAt, amountDueCents, appUrl: this.notifier.appUrl }),
+    );
   }
 
   // ── helpers ────────────────────────────────────────────────────────────────

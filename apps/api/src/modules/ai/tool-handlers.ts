@@ -52,6 +52,7 @@ import type {
 } from './tool-definitions';
 import { describeServiceArea, isZipInServiceArea, parseRadiusZones } from './service-area';
 import { fullyBookedIntervals, travelBufferMinFor } from '../appointments/capacity';
+import { loadOperatorBusy } from '../appointments/operator-busy';
 import { earliestBookableMs } from '../appointments/lead-time';
 import {
   describeLocalWallTime,
@@ -122,52 +123,48 @@ export interface ToolResult {
   readonly stopLoop?: boolean;
 }
 
+const MAX_WINDOW_MS = 31 * 86_400_000;
+
 export async function checkAvailability(
   args: CheckAvailabilityArgs,
   ctx: ToolContext,
 ): Promise<ToolResult> {
-  const conn = await ctx.calendar.getConnection(ctx.operator.id);
-  if (!conn || conn.status === 'revoked') {
-    return {
-      content: {
-        error: 'calendar_not_connected',
-        message: 'Operator has not connected a calendar; cannot check availability.',
-      },
-    };
-  }
-
-  // Capacity-aware availability (multi-truck, 2026-07-10). "Busy" = times where
-  // ALL of the operator's trucks are already committed (each existing Randy's Wrench
-  // appointment padded by the travel buffer). With N trucks, up to N jobs run at
-  // once, so a time is only unavailable when the Nth truck is taken. External
-  // Google events are intentionally not counted here (product decision).
   const truckCount = ctx.operator.truck_count ?? 1;
   const tz = ctx.operator.timezone;
   const windowStartMs = new Date(localWallTimeToUtcIso(args.window_start, tz)).getTime();
   const windowEndMs = new Date(localWallTimeToUtcIso(args.window_end, tz)).getTime();
-  const bufferMin = travelBufferMinFor(isOfficeAppointmentCategory(ctx.operator.category));
-  const bufferMs = bufferMin * 60_000;
+  if (windowEndMs <= windowStartMs || windowEndMs - windowStartMs > MAX_WINDOW_MS) {
+    return {
+      content: {
+        error: 'invalid_window',
+        message: 'window_end must be after window_start, and at most 31 days later.',
+      },
+    };
+  }
 
-  const { data: rows, error } = await ctx.supabase
-    .db()
-    .from('appointments')
-    .select('scheduled_for_start, scheduled_for_end')
-    .eq('operator_id', ctx.operator.id)
-    .in('status', ['proposed', 'confirmed'])
-    .lt('scheduled_for_start', new Date(windowEndMs).toISOString())
-    .gt('scheduled_for_end', new Date(windowStartMs - bufferMs - 12 * 3_600_000).toISOString());
-  if (error) throw error;
+  // Without the calendar we can't know what is free, so nothing may be offered: a
+  // person takes over (calendar never connected, access removed, Google down).
+  let taken: Awaited<ReturnType<typeof loadOperatorBusy>>;
+  try {
+    taken = await loadOperatorBusy({
+      supabase: ctx.supabase,
+      calendar: ctx.calendar,
+      operator: ctx.operator,
+      fromMs: windowStartMs,
+      toMs: windowEndMs,
+    });
+  } catch (err) {
+    return escalateFailedBooking('availability', args.window_start, err, ctx);
+  }
 
-  const existing = (rows ?? []).map((r) => ({
-    start: new Date(r.scheduled_for_start).getTime(),
-    end: new Date(r.scheduled_for_end).getTime(),
-  }));
+  // "Busy" = times when ALL of the operator's trucks are committed. Up to
+  // `truck_count` jobs run at once; an event on their own calendar takes one truck.
   const busy = fullyBookedIntervals({
-    existing,
+    ...taken,
     truckCount,
     windowStart: windowStartMs,
     windowEnd: windowEndMs,
-    bufferMin,
+    bufferMin: travelBufferMinFor(isOfficeAppointmentCategory(ctx.operator.category)),
   }).map((iv) => ({
     start: utcToLocalWallTime(new Date(iv.start).toISOString(), tz),
     end: utcToLocalWallTime(new Date(iv.end).toISOString(), tz),
@@ -642,6 +639,18 @@ export async function requestPaymentLink(
   ctx: ToolContext,
 ): Promise<ToolResult> {
   try {
+    // The model supplies the id, so check it's this caller's own unpaid hold.
+    const { data: appt, error } = await ctx.supabase
+      .db()
+      .from('appointments')
+      .select('id')
+      .eq('id', args.appointment_id)
+      .eq('operator_id', ctx.operator.id)
+      .eq('caller_phone_e164', ctx.callerPhoneE164)
+      .eq('status', 'proposed')
+      .maybeSingle();
+    if (error) throw error;
+    if (!appt) throw new ValidationError('No unpaid held appointment with that id for this caller.');
     const session = await ctx.payments.createBookingFeeCheckout({
       operatorId: ctx.operator.id,
       appointmentId: args.appointment_id,

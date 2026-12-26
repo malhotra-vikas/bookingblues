@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
 import { publicEnv } from '../../../lib/env';
+import { safeNextPath } from '../../../lib/safe-next-path';
 import { getSupabaseServerClient } from '../../../lib/supabase/server';
 
 /**
@@ -17,9 +18,7 @@ import { getSupabaseServerClient } from '../../../lib/supabase/server';
 export async function GET(req: NextRequest): Promise<NextResponse> {
   const url = new URL(req.url);
   const code = url.searchParams.get('code');
-  const nextParam = url.searchParams.get('next') ?? '/dashboard';
-  // Open-redirect guard: only same-site relative paths.
-  const dest = nextParam.startsWith('/') ? nextParam : '/dashboard';
+  const dest = safeNextPath(url.searchParams.get('next'));
   const base = publicEnv.NEXT_PUBLIC_APP_URL;
 
   if (code) {

@@ -6,6 +6,15 @@ import { useState } from 'react';
 
 import { getSupabaseBrowserClient } from '../lib/supabase/browser';
 import { CallQrCard } from './CallQrCard';
+import {
+  HoursFields,
+  TimeZoneSelect,
+  toStoredHours,
+  toWeekHours,
+  weekHoursInvalid,
+  type StoredHours,
+  type WeekHours,
+} from './HoursFields';
 import { publicEnv } from '../lib/env';
 import { PLANS, depositLabel } from '../lib/brand';
 import { isOfficeCategory } from '../lib/category-profile';
@@ -32,7 +41,7 @@ interface Operator extends SpecialPricingFields {
   allow_unpaid_emergency_booking: boolean;
   visit_duration_min: number;
   truck_count: number;
-  business_hours: Record<string, { start: string; end: string }[]> | null;
+  business_hours: StoredHours;
   service_zip_codes: string[] | null;
   service_radius_zones: Array<{ center_zip: string; radius_miles: number }> | null;
   subscription_status: string | null;
@@ -45,34 +54,6 @@ interface Operator extends SpecialPricingFields {
   stripe_connect_account_id: string | null;
   stripe_connect_charges_enabled: boolean;
   stripe_connect_payouts_enabled: boolean;
-}
-
-const DAYS: ReadonlyArray<{ key: string; label: string }> = [
-  { key: 'mon', label: 'Monday' },
-  { key: 'tue', label: 'Tuesday' },
-  { key: 'wed', label: 'Wednesday' },
-  { key: 'thu', label: 'Thursday' },
-  { key: 'fri', label: 'Friday' },
-  { key: 'sat', label: 'Saturday' },
-  { key: 'sun', label: 'Sunday' },
-];
-
-interface DayHours {
-  open: boolean;
-  start: string;
-  end: string;
-}
-
-/** Seed the per-day editor from the stored business_hours (first interval/day). */
-function initDayHours(bh: Operator['business_hours']): Record<string, DayHours> {
-  const out: Record<string, DayHours> = {};
-  for (const { key } of DAYS) {
-    const interval = bh?.[key]?.[0];
-    out[key] = interval
-      ? { open: true, start: interval.start, end: interval.end }
-      : { open: false, start: '09:00', end: '17:00' };
-  }
-  return out;
 }
 
 async function authedFetch(path: string, init?: RequestInit): Promise<Response> {
@@ -127,9 +108,7 @@ export function SettingsPanel({ operator }: { operator: Operator }): JSX.Element
   );
   const [visitDuration, setVisitDuration] = useState(String(operator.visit_duration_min ?? 60));
   const [truckCount, setTruckCount] = useState(String(operator.truck_count ?? 1));
-  const [hours, setHours] = useState<Record<string, DayHours>>(() =>
-    initDayHours(operator.business_hours),
-  );
+  const [hours, setHours] = useState<WeekHours>(() => toWeekHours(operator.business_hours));
 
   // Service area (lifted from the onboarding wizard so coverage is editable later).
   const [zipsText, setZipsText] = useState((operator.service_zip_codes ?? []).join(', '));
@@ -138,10 +117,7 @@ export function SettingsPanel({ operator }: { operator: Operator }): JSX.Element
   );
   const [zoneCenter, setZoneCenter] = useState('');
   const [zoneRadius, setZoneRadius] = useState('30');
-  const hoursInvalid = DAYS.some(({ key }) => {
-    const d = hours[key];
-    return d?.open && !(d.start < d.end);
-  });
+  const hoursInvalid = weekHoursInvalid(hours);
 
   // Per-plan take rate (brand.ts platformFeePct), charged ON TOP of the
   // deposit and paid by the customer. Mirrors computeBookingFeeCharge on the API.
@@ -274,16 +250,9 @@ export function SettingsPanel({ operator }: { operator: Operator }): JSX.Element
 
   async function saveHours(): Promise<void> {
     await run('save-hours', async () => {
-      // Build business_hours: each open day → one [{start,end}] interval; closed
-      // days are omitted. Matches BusinessHoursSchema on the API.
-      const business_hours: Record<string, { start: string; end: string }[]> = {};
-      for (const { key } of DAYS) {
-        const d = hours[key];
-        if (d?.open) business_hours[key] = [{ start: d.start, end: d.end }];
-      }
       const res = await authedFetch('/v1/operators/me', {
         method: 'PATCH',
-        body: JSON.stringify({ business_hours }),
+        body: JSON.stringify({ business_hours: toStoredHours(hours) }),
       });
       if (!res.ok) {
         const detail = await res.json().catch(() => ({}));
@@ -292,10 +261,6 @@ export function SettingsPanel({ operator }: { operator: Operator }): JSX.Element
       setInfo('Business hours saved.');
       router.refresh();
     });
-  }
-
-  function setDay(key: string, patch: Partial<DayHours>): void {
-    setHours((prev) => ({ ...prev, [key]: { ...prev[key]!, ...patch } }));
   }
 
   async function startStripeConnect(): Promise<void> {
@@ -361,12 +326,8 @@ export function SettingsPanel({ operator }: { operator: Operator }): JSX.Element
             className="rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 dark:text-slate-100 px-3 py-2 text-sm w-full"
           />
         </Field>
-        <Field label="Timezone" hint="IANA name — e.g. America/New_York, America/Los_Angeles">
-          <input
-            value={timezone}
-            onChange={(e) => setTimezone(e.target.value)}
-            className="rounded-md border border-slate-300 px-3 py-2 text-sm w-full font-mono"
-          />
+        <Field label="Time zone">
+          <TimeZoneSelect value={timezone} onChange={setTimezone} />
         </Field>
         <Field label="Your mobile (read-only)" hint="Set at signup. Reach us to change.">
           <div className="text-sm font-mono text-muted dark:text-slate-300">{formatE164(operator.personal_phone_e164)}</div>
@@ -414,46 +375,7 @@ export function SettingsPanel({ operator }: { operator: Operator }): JSX.Element
         title="Business hours"
         description="When the AI may book appointments. Callers are only offered slots inside these hours (in your timezone)."
       >
-        <div className="space-y-2">
-          {DAYS.map(({ key, label }) => {
-            const d = hours[key]!;
-            const invalid = d.open && !(d.start < d.end);
-            return (
-              <div key={key} className="flex items-center gap-3 text-sm">
-                <label className="flex items-center gap-2 w-32 shrink-0">
-                  <input
-                    type="checkbox"
-                    checked={d.open}
-                    onChange={(e) => setDay(key, { open: e.target.checked })}
-                  />
-                  <span className="text-ink dark:text-slate-100">{label}</span>
-                </label>
-                {d.open ? (
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="time"
-                      value={d.start}
-                      onChange={(e) => setDay(key, { start: e.target.value })}
-                      className="rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 dark:text-slate-100 px-2 py-1 text-sm"
-                    />
-                    <span className="text-muted dark:text-slate-400">to</span>
-                    <input
-                      type="time"
-                      value={d.end}
-                      onChange={(e) => setDay(key, { end: e.target.value })}
-                      className="rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 dark:text-slate-100 px-2 py-1 text-sm"
-                    />
-                    {invalid ? (
-                      <span className="text-xs text-red-600">end must be after start</span>
-                    ) : null}
-                  </div>
-                ) : (
-                  <span className="text-xs text-muted dark:text-slate-400">Closed</span>
-                )}
-              </div>
-            );
-          })}
-        </div>
+        <HoursFields value={hours} onChange={setHours} />
         <SaveButton busy={busy === 'save-hours'} onClick={saveHours} disabled={hoursInvalid} />
       </Card>
 

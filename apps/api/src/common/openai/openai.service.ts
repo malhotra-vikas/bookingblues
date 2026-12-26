@@ -18,7 +18,12 @@ export class OpenAIService {
   private readonly client: OpenAI | null;
 
   constructor(@Inject(ENV_TOKEN) env: Env) {
-    this.client = env.OPENAI_API_KEY ? new OpenAI({ apiKey: env.OPENAI_API_KEY }) : null;
+    this.client = env.OPENAI_API_KEY ? new OpenAI({
+          apiKey: env.OPENAI_API_KEY,
+          // The SDK waits 10 minutes by default; a caller is waiting for a text.
+          timeout: 30_000,
+          maxRetries: 1,
+        }) : null;
   }
 
   /**

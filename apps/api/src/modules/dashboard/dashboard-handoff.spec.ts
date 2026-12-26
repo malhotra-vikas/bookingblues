@@ -2,6 +2,7 @@ import { ConflictError, NotFoundError } from '../../common/errors/app-error';
 import type { AuthenticatedUser } from '../../common/auth/jwt-verifier.service';
 import type { SupabaseService } from '../../common/supabase/supabase.service';
 import type { BookingsService } from '../appointments/bookings.service';
+import type { CancellationsService } from '../appointments/cancellations.service';
 import type { IntakeAnswersService } from '../appointments/intake-answers.service';
 import type { EscalationsService } from '../handoffs/escalations.service';
 import { DashboardController } from './dashboard.controller';
@@ -40,6 +41,7 @@ function make(convo: { operator_id: string; status: string; outcome: string | nu
     {} as IntakeAnswersService,
     { closeConversation, returnToAssistant, markEmergencyHandled } as unknown as EscalationsService,
     { replyToCaller } as unknown as OperatorRepliesService,
+    {} as CancellationsService,
   );
   return { controller, closeConversation, returnToAssistant, markEmergencyHandled, replyToCaller };
 }

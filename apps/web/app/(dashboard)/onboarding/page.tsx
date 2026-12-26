@@ -18,6 +18,8 @@ interface Operator {
   service_zip_codes: string[];
   service_radius_zones: Array<{ center_zip: string; radius_miles: number }>;
   truck_count: number | null;
+  timezone: string;
+  business_hours: Record<string, { start: string; end: string }[]> | null;
   subscription_status: string | null;
   stripe_subscription_id: string | null;
   plan: string | null;
@@ -66,7 +68,7 @@ export default async function OnboardingPage(): Promise<JSX.Element> {
       <header>
         <h1 className="text-2xl font-semibold dark:text-slate-100">Onboarding</h1>
         <p className="text-sm text-muted dark:text-slate-400 mt-1">
-          Eight steps to start booking missed calls. You can come back to this page anytime.
+          Nine steps to start booking missed calls. You can come back to this page anytime.
         </p>
       </header>
 

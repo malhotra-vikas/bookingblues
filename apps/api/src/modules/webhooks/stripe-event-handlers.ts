@@ -122,6 +122,12 @@ function cadenceFromMetadata(meta: Stripe.Metadata | null): 'monthly' | 'annual'
   return v === 'monthly' || v === 'annual' ? v : null;
 }
 
+const NOT_LIVE_STATUSES: ReadonlySet<string> = new Set([
+  'canceled',
+  'incomplete',
+  'incomplete_expired',
+]);
+
 export async function onSubscriptionUpserted(
   sub: Stripe.Subscription,
   deps: HandlerDeps,
@@ -130,7 +136,7 @@ export async function onSubscriptionUpserted(
 
   const { data: operator, error: lookupErr } = await deps.db
     .from('operators')
-    .select('id, subscription_status')
+    .select('id, subscription_status, stripe_subscription_id')
     .eq('stripe_customer_id', customerId)
     .maybeSingle();
   if (lookupErr) throw lookupErr;
@@ -138,6 +144,21 @@ export async function onSubscriptionUpserted(
     deps.logger.warn(
       { customerId, subscriptionId: sub.id, status: sub.status },
       'No operator matches subscription customer; ignoring',
+    );
+    return;
+  }
+
+  // A returning customer has a new subscription; late events about the old one (or an
+  // abandoned checkout) must not switch the paying account off.
+  if (
+    operator.stripe_subscription_id &&
+    operator.stripe_subscription_id !== sub.id &&
+    NOT_LIVE_STATUSES.has(sub.status) &&
+    (operator.subscription_status === 'trialing' || operator.subscription_status === 'active')
+  ) {
+    deps.logger.info(
+      { operatorId: operator.id, subscriptionId: sub.id, status: sub.status },
+      'Event for a subscription that is no longer the current one; ignoring',
     );
     return;
   }
@@ -198,7 +219,9 @@ export async function onSubscriptionDeleted(
       trial_ends_at: null,
       subscription_cancel_at: null,
     })
-    .eq('stripe_customer_id', customerId);
+    .eq('stripe_customer_id', customerId)
+    // Not when they already have a newer subscription.
+    .or(`stripe_subscription_id.is.null,stripe_subscription_id.eq.${sub.id}`);
   if (error) throw error;
 }
 
@@ -218,11 +241,7 @@ export async function dispatchPlatformEvent(
       await onSubscriptionDeleted(event.data.object, deps);
       return;
     case 'customer.subscription.trial_will_end':
-      // Slice 10 (Resend) will send the day-4 reminder email here.
-      deps.logger.info(
-        { subscriptionId: (event.data.object as Stripe.Subscription).id },
-        'trial_will_end — TODO: send reminder email (Slice 10)',
-      );
+      await deps.billing?.onTrialWillEnd(event.data.object);
       return;
     // Subscription status transitions arrive via customer.subscription.updated.
     // The invoice events drive usage overage billing and the failed-payment

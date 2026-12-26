@@ -11,6 +11,7 @@ import {
   NotFoundError,
   ValidationError,
 } from '../../common/errors/app-error';
+import { findUserByEmail } from '../../common/email/staff-recipients';
 import { StripeService } from '../../common/stripe/stripe.service';
 import { SupabaseService } from '../../common/supabase/supabase.service';
 import { TwilioService } from '../../common/twilio/twilio.service';
@@ -127,11 +128,7 @@ export class AdminWriteService {
     user_id: string;
   }> {
     // Find user first so we can write a clean audit entry and a useful 404.
-    const { data: userResp, error: lookupErr } = await this.supabase
-      .db()
-      .auth.admin.listUsers({ page: 1, perPage: 200 });
-    if (lookupErr) throw lookupErr;
-    const target = userResp.users.find((u) => u.email === args.email);
+    const target = await findUserByEmail(this.supabase.db(), args.email);
     if (!target) throw new NotFoundError(`No user with email ${args.email}`);
 
     const next = {
@@ -197,11 +194,7 @@ export class AdminWriteService {
     email: string;
     actor: AdminActorContext;
   }): Promise<{ user_id: string }> {
-    const { data: userResp, error: lookupErr } = await this.supabase
-      .db()
-      .auth.admin.listUsers({ page: 1, perPage: 200 });
-    if (lookupErr) throw lookupErr;
-    const target = userResp.users.find((u) => u.email === args.email);
+    const target = await findUserByEmail(this.supabase.db(), args.email);
     if (!target) throw new NotFoundError(`No user with email ${args.email}`);
 
     const next = { ...(target.app_metadata ?? {}), role: 'sales' };

@@ -48,7 +48,7 @@ export default function CareersPage(): JSX.Element {
         <h2 className="mt-2 text-2xl font-semibold text-ink dark:text-slate-100">Direct Marketing Representative</h2>
         <p className="mt-3 text-sm text-muted leading-relaxed">
           {BRAND.name} is an AI assistant that texts back missed calls for home-service businesses,
-          books the job, and puts it on the calendar in under 10 seconds. Your job is to get it in
+          books the job, and puts it on the calendar. Your job is to get it in
           front of the people who need it most: plumbers, HVAC techs, roofers, electricians, and
           locksmiths who are bleeding emergency calls to voicemail every week.
         </p>

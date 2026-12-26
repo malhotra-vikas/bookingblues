@@ -1,9 +1,7 @@
-import { Controller, ForbiddenException, HttpCode, Inject, Post, Req } from '@nestjs/common';
+import { Controller, HttpCode, Post, UseGuards } from '@nestjs/common';
 import { SkipThrottle } from '@nestjs/throttler';
-import type { Request } from 'express';
 
-import { ENV_TOKEN } from '../../config/config.module';
-import type { Env } from '../../config/env';
+import { CronGuard } from '../../common/auth/cron.guard';
 
 import { DailySummariesService } from './daily-summaries.service';
 
@@ -17,25 +15,13 @@ import { DailySummariesService } from './daily-summaries.service';
  */
 @Controller('internal/daily-summaries')
 @SkipThrottle()
+@UseGuards(CronGuard)
 export class SummariesController {
-  constructor(
-    private readonly daily: DailySummariesService,
-    @Inject(ENV_TOKEN) private readonly env: Env,
-  ) {}
+  constructor(private readonly daily: DailySummariesService) {}
 
   @Post('run')
   @HttpCode(200)
-  async run(@Req() req: Request): Promise<unknown> {
-    const expected = this.env.CRON_SHARED_SECRET;
-    if (!expected) {
-      throw new ForbiddenException('CRON_SHARED_SECRET not configured');
-    }
-    const got = req.header('x-cron-secret') ?? '';
-    // Constant-time-ish compare. The strings are short and the secret is
-    // not user-supplied — exact equality is fine in practice.
-    if (got !== expected) {
-      throw new ForbiddenException('bad cron secret');
-    }
+  async run(): Promise<unknown> {
     return this.daily.runForYesterday();
   }
 }

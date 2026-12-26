@@ -21,7 +21,7 @@ function makeCtx(): ToolContext {
     conversation: { id: 'conv_1' } as unknown as ToolContext['conversation'],
     callerPhoneE164: '+15555550002',
     supabase: { db: () => q } as unknown as ToolContext['supabase'],
-    calendar: { getConnection: jest.fn().mockResolvedValue({ status: 'active' }) } as unknown as ToolContext['calendar'],
+    calendar: { freeBusy: jest.fn().mockResolvedValue([]) } as unknown as ToolContext['calendar'],
     twilio: {} as never,
     conversations: {} as never,
     payments: {} as never,

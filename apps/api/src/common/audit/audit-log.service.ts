@@ -73,10 +73,8 @@ export class AuditLogService {
    * pass them through `write()` for free.
    */
   fromRequest(req: Request): { ipAddress: string | null; userAgent: string | null } {
-    const ipAddress =
-      (req.headers['x-forwarded-for'] as string | undefined)?.split(',')[0]?.trim() ||
-      req.ip ||
-      null;
+    // `req.ip` comes from the trusted proxy (main.ts); the raw header can be forged.
+    const ipAddress = req.ip ?? null;
     const userAgent = (req.headers['user-agent'] as string | undefined) ?? null;
     return { ipAddress, userAgent };
   }

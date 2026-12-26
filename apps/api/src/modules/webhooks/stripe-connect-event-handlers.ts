@@ -105,7 +105,7 @@ export async function onPaymentIntentSucceeded(
 
   const chargeId = typeof pi.latest_charge === 'string' ? pi.latest_charge : pi.latest_charge?.id;
 
-  await deps.db
+  const { error: paidErr } = await deps.db
     .from('payments')
     .update({
       status: 'succeeded',
@@ -114,11 +114,13 @@ export async function onPaymentIntentSucceeded(
       raw_event: pi as unknown as Database['public']['Tables']['payments']['Row']['raw_event'],
     })
     .eq('id', payment.id);
+  if (paidErr) throw paidErr;
 
-  await deps.db
+  const { error: feeErr } = await deps.db
     .from('appointments')
     .update({ fee_status: 'paid' })
     .eq('id', payment.appointment_id);
+  if (feeErr) throw feeErr;
 
   // Reserve→Pay→Confirm: the slot was only HELD (status 'proposed', no calendar
   // event) pending this payment. Now finalize — create the Google event, send
@@ -144,17 +146,19 @@ export async function onChargeRefunded(
   if (payment.stripe_connected_account_id !== envelopeAccountId) return;
 
   const fullyRefunded = charge.amount_refunded >= payment.amount_cents;
-  await deps.db
+  const { error: refundErr } = await deps.db
     .from('payments')
     .update({
       status: fullyRefunded ? 'refunded' : 'partially_refunded',
       refunded_at: new Date().toISOString(),
     })
     .eq('id', payment.id);
-  await deps.db
+  if (refundErr) throw refundErr;
+  const { error: feeErr } = await deps.db
     .from('appointments')
     .update({ fee_status: fullyRefunded ? 'refunded' : 'paid' })
     .eq('id', payment.appointment_id);
+  if (feeErr) throw feeErr;
 }
 
 export async function dispatchConnectEvent(

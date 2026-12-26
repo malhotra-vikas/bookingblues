@@ -1,9 +1,7 @@
-import { Controller, ForbiddenException, HttpCode, Inject, Post, Req } from '@nestjs/common';
+import { Controller, HttpCode, Post, UseGuards } from '@nestjs/common';
 import { SkipThrottle } from '@nestjs/throttler';
-import type { Request } from 'express';
 
-import { ENV_TOKEN } from '../../config/config.module';
-import type { Env } from '../../config/env';
+import { CronGuard } from '../../common/auth/cron.guard';
 
 import { type ReplayResult, WebhookReplayService } from './webhook-replay.service';
 
@@ -14,18 +12,13 @@ import { type ReplayResult, WebhookReplayService } from './webhook-replay.servic
  */
 @Controller('internal/webhooks')
 @SkipThrottle()
+@UseGuards(CronGuard)
 export class WebhookReplayController {
-  constructor(
-    private readonly replay: WebhookReplayService,
-    @Inject(ENV_TOKEN) private readonly env: Env,
-  ) {}
+  constructor(private readonly replay: WebhookReplayService) {}
 
   @Post('replay')
   @HttpCode(200)
-  async replayFailed(@Req() req: Request): Promise<ReplayResult> {
-    const expected = this.env.CRON_SHARED_SECRET;
-    if (!expected) throw new ForbiddenException('CRON_SHARED_SECRET not configured');
-    if ((req.header('x-cron-secret') ?? '') !== expected) throw new ForbiddenException('bad cron secret');
+  async replayFailed(): Promise<ReplayResult> {
     return this.replay.replayUnprocessed();
   }
 }

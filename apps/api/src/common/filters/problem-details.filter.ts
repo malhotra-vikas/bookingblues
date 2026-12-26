@@ -123,6 +123,17 @@ function toProblem(exception: unknown, instance: string): ProblemDetails {
     };
   }
 
+  if (isMalformedId(exception)) {
+    return {
+      type: 'https://randyswrench.com/errors/not_found',
+      title: titleFor(404),
+      status: 404,
+      detail: 'Not found',
+      instance,
+      code: 'not_found',
+    };
+  }
+
   return {
     type: 'https://randyswrench.com/errors/internal',
     title: 'Internal Server Error',
@@ -131,6 +142,12 @@ function toProblem(exception: unknown, instance: string): ProblemDetails {
     instance,
     code: 'internal',
   };
+}
+
+/** Postgres refusing an id from the URL that isn't a UUID: a bad link, not a server fault. */
+function isMalformedId(exception: unknown): boolean {
+  const e = exception as { code?: unknown; message?: unknown } | null;
+  return e?.code === '22P02' && String(e.message).startsWith('invalid input syntax for type uuid');
 }
 
 function isExposedClientError(

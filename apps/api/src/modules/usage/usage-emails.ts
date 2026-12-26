@@ -172,6 +172,40 @@ export function paymentFailedEmail(args: {
   };
 }
 
+/** Sent a few days before the card is charged for the first time. */
+export function trialEndingEmail(args: {
+  operator: OperatorRef;
+  endsAt: Date;
+  /** What Stripe will charge, or null when it couldn't be looked up. */
+  amountDueCents: number | null;
+  appUrl: string;
+}): { operator: EmailContent; admin: EmailContent } {
+  const ends = dateLabel(args.endsAt);
+  const heading = `Your free trial ends on ${ends}`;
+  const amount = args.amountDueCents === null ? 'for your plan' : usd(args.amountDueCents);
+  const detail =
+    `That day we'll charge the card on file ${amount}, and the assistant keeps answering your missed calls. ` +
+    `If you don't want to continue, cancel in Settings before then and you won't be charged.`;
+  const href = `${args.appUrl}/settings`;
+  return {
+    operator: {
+      subject: heading,
+      html: brandedEmailHtml({
+        heading: escapeHtml(heading),
+        bodyHtml: `<p>${escapeHtml(detail)}</p>`,
+        cta: { label: 'Open Settings', href },
+      }),
+      text: `${heading}\n\n${detail}\n\n${href}`,
+    },
+    admin: adminEmail(
+      `[Trial ending] ${args.operator.businessName}: ${ends}`,
+      'They were emailed a reminder.',
+      args.operator,
+      args.appUrl,
+    ),
+  };
+}
+
 export function accountResumedEmail(args: {
   operator: OperatorRef;
   appUrl: string;

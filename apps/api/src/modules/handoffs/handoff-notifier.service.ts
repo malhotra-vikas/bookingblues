@@ -8,6 +8,7 @@ import { TwilioService } from '../../common/twilio/twilio.service';
 import { ENV_TOKEN } from '../../config/config.module';
 import type { Env } from '../../config/env';
 import { collectsIntakeAnswers } from '../ai/category-profile';
+import { claimConversation } from '../conversations/claim-conversation';
 import {
   emergencyAlertSms,
   handoffAlertSms,
@@ -213,22 +214,16 @@ export class HandoffNotifierService {
     log: { operatorId: string; conversationId: string },
   ): Promise<boolean> {
     const cutoff = new Date(Date.now() - EMERGENCY_REPEAT_MS).toISOString();
-    const { data, error } = await this.supabase
-      .db()
-      .from('conversations')
-      .update({
+    try {
+      return await claimConversation(this.supabase.db(), conversationId, 'emergency_at', cutoff, {
         emergency_at: new Date().toISOString(),
         emergency_reason: reason.slice(0, 300),
         emergency_handled_at: null,
-      })
-      .eq('id', conversationId)
-      .or(`emergency_at.is.null,emergency_at.lt.${cutoff}`)
-      .select('id');
-    if (error) {
-      this.logger.error({ ...log, err: error.message }, 'emergency flag failed; alerting anyway');
+      });
+    } catch (err) {
+      this.logger.error({ ...log, err: (err as Error).message }, 'emergency flag failed; alerting anyway');
       return true;
     }
-    return data.length > 0;
   }
 
   private conversationLink(conversationId: string): string {

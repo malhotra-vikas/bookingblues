@@ -8,8 +8,8 @@
  * share a truck only if their padded intervals do NOT overlap; the number of
  * padded intervals overlapping at any instant is the number of trucks needed.
  *
- * Capacity is computed from our own appointments only (external Google
- * Calendar events are intentionally not counted — product decision 2026-07-10).
+ * Events the operator put on their own Google Calendar (`external`) also take one
+ * truck each, without a travel buffer: we don't know where they are (ADR 0015).
  */
 
 export const TRAVEL_BUFFER_MIN = 30;
@@ -27,6 +27,35 @@ export interface Interval {
   start: number;
   /** epoch ms */
   end: number;
+}
+
+/**
+ * What is left of `busy` once `own` is cut out. Google's free/busy includes the
+ * events we created, so without this our own appointments would count twice.
+ */
+export function subtractIntervals(
+  busy: ReadonlyArray<Interval>,
+  own: ReadonlyArray<Interval>,
+): Interval[] {
+  return own.reduce<Interval[]>(
+    (left, cut) =>
+      left.flatMap((iv) =>
+        cut.end <= iv.start || cut.start >= iv.end
+          ? [iv]
+          : [
+              { start: iv.start, end: cut.start },
+              { start: cut.end, end: iv.end },
+            ].filter((part) => part.end > part.start),
+      ),
+    [...busy],
+  );
+}
+
+/** The parts of `intervals` inside `window`. */
+function clip(intervals: ReadonlyArray<Interval>, window: Interval): Interval[] {
+  return intervals
+    .map((iv) => ({ start: Math.max(iv.start, window.start), end: Math.min(iv.end, window.end) }))
+    .filter((iv) => iv.end > iv.start);
 }
 
 /** Pad an interval's END by the buffer (visit + travel-to-next). */
@@ -65,24 +94,33 @@ export function maxConcurrency(intervals: ReadonlyArray<Interval>): number {
 export function hasCapacity(args: {
   candidate: Interval;
   existing: ReadonlyArray<Interval>;
+  external?: ReadonlyArray<Interval>;
   truckCount: number;
   bufferMin?: number;
 }): boolean {
   const bufferMs = (args.bufferMin ?? TRAVEL_BUFFER_MIN) * 60_000;
   const trucks = Math.max(1, args.truckCount);
-  const padded = [args.candidate, ...args.existing].map((iv) => padEnd(iv, bufferMs));
-  return maxConcurrency(padded) <= trucks;
+  const visit = args.candidate;
+  const visitAndTravel = padEnd(visit, bufferMs);
+  const existing = args.existing.map((iv) => padEnd(iv, bufferMs));
+  // Travel after the visit has to clear our other jobs, but not the operator's own
+  // events: they can take the call or lunch from the road.
+  return (
+    1 + maxConcurrency(clip(existing, visitAndTravel)) <= trucks &&
+    1 + maxConcurrency(clip([...existing, ...(args.external ?? [])], visit)) <= trucks
+  );
 }
 
 /**
- * Intervals within `[windowStart, windowEnd]` where ALL trucks are committed —
- * i.e. a new appointment starting then could not be placed. Used to tell the AI
- * (check_availability) which times are fully booked. Each existing appointment
- * is padded by the buffer; a time is "full" when the padded concurrency reaches
- * `truckCount` (one more would exceed it).
+ * Intervals within `[windowStart, windowEnd]` that a new visit must not touch,
+ * because ALL trucks are committed. Shown to the AI (check_availability). Each of
+ * our appointments is padded on BOTH sides: a visit that ends right when another
+ * starts leaves no time to drive, and `hasCapacity` would refuse it after the
+ * caller had already picked it.
  */
 export function fullyBookedIntervals(args: {
   existing: ReadonlyArray<Interval>;
+  external?: ReadonlyArray<Interval>;
   truckCount: number;
   windowStart: number;
   windowEnd: number;
@@ -90,7 +128,10 @@ export function fullyBookedIntervals(args: {
 }): Interval[] {
   const bufferMs = (args.bufferMin ?? TRAVEL_BUFFER_MIN) * 60_000;
   const trucks = Math.max(1, args.truckCount);
-  const padded = args.existing.map((iv) => padEnd(iv, bufferMs));
+  const padded = [
+    ...args.existing.map((iv) => ({ start: iv.start - bufferMs, end: iv.end + bufferMs })),
+    ...(args.external ?? []),
+  ];
 
   const points: Array<{ t: number; delta: number }> = [];
   for (const iv of padded) {
@@ -112,8 +153,5 @@ export function fullyBookedIntervals(args: {
       fullSince = null;
     }
   }
-  // Clip to the requested window.
-  return busy
-    .map((b) => ({ start: Math.max(b.start, args.windowStart), end: Math.min(b.end, args.windowEnd) }))
-    .filter((b) => b.end > b.start);
+  return clip(busy, { start: args.windowStart, end: args.windowEnd });
 }

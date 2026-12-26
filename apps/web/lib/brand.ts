@@ -121,7 +121,7 @@ export const PLANS: readonly Plan[] = [
     features: [
       'Your own dedicated business text line',
       'AI qualifies, books & confirms every missed-call lead',
-      'Google Calendar booking — no double-bookings',
+      'Books around what’s already on your Google Calendar',
       'Confirmation texts + email to you and the customer',
       'No overage charges',
     ],

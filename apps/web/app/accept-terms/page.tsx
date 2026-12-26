@@ -6,6 +6,7 @@ import { Suspense, useEffect, useState } from 'react';
 
 import { BRAND, TERMS } from '../../lib/brand';
 import { publicEnv } from '../../lib/env';
+import { safeNextPath } from '../../lib/safe-next-path';
 import { getSupabaseBrowserClient } from '../../lib/supabase/browser';
 
 /**
@@ -29,7 +30,7 @@ export default function AcceptTermsPage(): JSX.Element {
 function AcceptTerms(): JSX.Element {
   const router = useRouter();
   const search = useSearchParams();
-  const next = search.get('next') ?? '/dashboard';
+  const next = safeNextPath(search.get('next'));
 
   const [checked, setChecked] = useState(false);
   const [busy, setBusy] = useState(false);

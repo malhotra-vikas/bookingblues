@@ -34,7 +34,18 @@ interface TwilioSmsForm {
   readonly From?: string;
   readonly To?: string;
   readonly Body?: string;
+  readonly NumMedia?: string;
   readonly [k: string]: string | undefined;
+}
+
+/**
+ * The words of the text. We don't store pictures, but the sender still needs an
+ * answer, so a picture shows up as a note the assistant and the operator can read.
+ */
+export function inboundText(form: { Body?: string; NumMedia?: string }): string {
+  const words = form.Body?.trim() ? form.Body : '';
+  if (!(Number(form.NumMedia) > 0)) return words;
+  return [words, "[They sent a picture, which can't be shown here]"].filter(Boolean).join('\n');
 }
 
 @Controller('webhooks/twilio/sms')
@@ -78,7 +89,8 @@ export class TwilioSmsController {
       to: form.To,
     });
 
-    if (!form.MessageSid || !form.From || !form.Body) {
+    const text = inboundText(form);
+    if (!form.MessageSid || !form.From || !text) {
       return this.emptyResponse();
     }
 
@@ -96,7 +108,8 @@ export class TwilioSmsController {
       const fromOperator = await this.operatorReplies.handleInboundText({
         operator,
         fromE164: form.From,
-        body: form.Body,
+        body: form.Body ?? '',
+        hasPicture: Number(form.NumMedia) > 0,
       });
       if (fromOperator) {
         await this.idempotency.markProcessed(recorded.id);
@@ -107,7 +120,7 @@ export class TwilioSmsController {
       await this.conversations.appendMessage({
         conversationId: convo.id,
         role: 'caller',
-        body: form.Body,
+        body: text,
         twilioMessageSid: form.MessageSid,
       });
       await this.idempotency.markProcessed(recorded.id);
@@ -161,13 +174,13 @@ export class TwilioSmsController {
                 reason,
               });
 
-            const keywordHit = detectEmergencyKeyword(form.Body);
+            const keywordHit = detectEmergencyKeyword(text);
             if (keywordHit) {
               void alert(`they wrote "${keywordHit}"`);
             } else {
               // Pass the operator's trade so the emergency definition is trade-aware.
               void this.emergencyClassifier
-                .classify(form.Body, operatorRow.category)
+                .classify(text, operatorRow.category)
                 .then((cls) => (cls?.is_emergency && cls.reason ? alert(cls.reason) : undefined))
                 .catch((err: Error) => {
                   this.logger.error(
@@ -190,7 +203,7 @@ export class TwilioSmsController {
               operator: operatorRow,
               conversationId: convoFull.id,
               callerPhoneE164: form.From,
-              messageBody: form.Body,
+              messageBody: text,
             });
           } else {
             // Debounce 2s — rapid-fire caller SMS bursts (common: "I need

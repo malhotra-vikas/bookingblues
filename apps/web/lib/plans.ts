@@ -30,6 +30,9 @@ export function usd(amount: number): string {
   return `$${amount.toLocaleString()}`;
 }
 
+/** The home page waits for these calls, so a slow API or Stripe must not hold it up. */
+const PRICE_TIMEOUT_MS = 3_000;
+
 /**
  * Founding Member promo state (server-side; from /v1/plans). Off on any error.
  * Fetched fresh per request (`no-store`) — NOT cached at build time — so toggling
@@ -38,7 +41,10 @@ export function usd(amount: number): string {
  */
 export async function getPromo(): Promise<Promo> {
   try {
-    const res = await fetch(`${publicEnv.NEXT_PUBLIC_API_URL}/v1/plans`, { cache: 'no-store' });
+    const res = await fetch(`${publicEnv.NEXT_PUBLIC_API_URL}/v1/plans`, {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(PRICE_TIMEOUT_MS),
+    });
     if (!res.ok) return PROMO_OFF;
     const { promo } = (await res.json()) as {
       promo?: { founding_active?: boolean; ends_at?: string | null; first_month_usd?: number };
@@ -72,6 +78,7 @@ export async function getPlanPrices(): Promise<Record<PlanSlug, PlanPrices>> {
   try {
     const res = await fetch(`${publicEnv.NEXT_PUBLIC_API_URL}/v1/plans`, {
       next: { revalidate: 900 },
+      signal: AbortSignal.timeout(PRICE_TIMEOUT_MS),
     });
     if (!res.ok) return fallback;
     const { plans } = (await res.json()) as { plans: ApiPlan[] };

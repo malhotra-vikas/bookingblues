@@ -105,7 +105,7 @@ export default async function TradePage({
             <Bullet key={j}>{j}</Bullet>
           ))}
         </Card>
-        <Card title="Emergencies it catches instantly">
+        <Card title="Emergencies it flags to you">
           {t.emergencies.map((e) => (
             <Bullet key={e}>{e}</Bullet>
           ))}
